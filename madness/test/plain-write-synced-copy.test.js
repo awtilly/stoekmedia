@@ -131,3 +131,33 @@ test('the offline save itself still sends what the screen shows (pin)', withTime
   await r.finish(1);
   assert.deepEqual(r.server().bracket.South.slice(0, 2), ['S1', 'S8']);
 }));
+
+/* Second cause: a bracket save of an EARLIER visit (Home and straight back) is still on its way when the offline save
+ * sends the whole screen. That older save kept every winner on this screen "until it lands", the ones the offline
+ * save had already sent included; replaced in the room by another phone's write, they stayed on this screen only. */
+const comeBack = r => {
+  r.app.db.collection = () => ({ doc: id => ({ id, onSnapshot: () => () => {}, set: async data => { r.srv.state = data.state; r.srv.v++; } }) });
+  r.app.connectToRoom('AAAA');
+  r.deliver(r.now());
+};
+
+test('an earlier visit\'s bracket save on its way does not keep winners an offline save has already sent', withTimers(async () => {
+  const r = bracketRoom();
+  fill(r, 0, 'S1');
+  await r.fire();                       // save 0 (the bracket) is on its way
+  comeBack(r);                          // Home and straight back: save 0 belongs to the earlier visit
+  r.set('ub', false);
+  await r.fire();                       // save 1
+  fill(r, 1, 'S8');
+  await r.refuse(1, 'unavailable');     // no connection: the plain write sends the whole screen, S1 and S8
+  assert.deepEqual(r.server().bracket.South.slice(0, 2), ['S1', 'S8']);
+  // another phone's whole copy replaces the room
+  r.deliver(r.elsewhere(room => { room.bracket.South[0] = null; room.bracket.South[1] = null; room.games = []; room.rp = [2, 3, 5, 8, 13, 21]; }));
+  assert.equal(r.app.S.bracket.South[1], null, 'the winner the room no longer has is not shown');
+  assert.equal(gameIds(r.app.S), gameIds(r.server()));
+  await r.finish(0);                    // the earlier visit's save lands: its own final fills the open slot
+  r.deliver(r.now());
+  assert.equal(r.server().bracket.South[0], 'S1');
+  assert.equal(JSON.stringify(r.app.S.bracket), JSON.stringify(r.server().bracket), 'screen and room agree');
+  assert.equal(gameIds(r.app.S), gameIds(r.server()));
+}));

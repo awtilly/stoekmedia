@@ -349,6 +349,9 @@ function _plainSharedWrite(ref, json){
     // left behind, a winner this write carries looked like a final filled since the last save, every later update
     // kept it on this screen, and nothing sent it again when another phone's write had replaced it in the room.
     _syncedShared = JSON.parse(json);
+    // An older bracket save still on its way (one of an earlier visit) no longer holds winners on this screen: this
+    // write carries the whole bracket shown, so from here on an update shows what the room has.
+    delete _inFlight.bracket;
   }
   const visit = _roomGeneration;
   ref.set({ state: json, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, {merge: true})
