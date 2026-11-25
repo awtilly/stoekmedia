@@ -345,6 +345,10 @@ function _plainSharedWrite(ref, json){
     _lastSyncedState = json;
     _syncBase = json;
     _sharedAtSync = json;
+    // The copy the pending-edit check compares the screen with moves on too, as it does when a transaction starts:
+    // left behind, a winner this write carries looked like a final filled since the last save, every later update
+    // kept it on this screen, and nothing sent it again when another phone's write had replaced it in the room.
+    _syncedShared = JSON.parse(json);
   }
   const visit = _roomGeneration;
   ref.set({ state: json, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, {merge: true})
