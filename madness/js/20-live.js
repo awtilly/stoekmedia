@@ -152,6 +152,9 @@ function retryPendingAdvances() {
 async function checkGameFinals() {
   if (!S.teams || S.teams.length === 0) return;
 
+  // Counted while it runs (see _pendingLocalEdits): the slots below are filled one by one, the save comes at the end.
+  _scoreChecks++;
+  try {
   // Build a set of NCAA.com team slugs (ncaaId) for teams in this room
   const roomNcaaIds = new Set(S.teams.map(t => t.ncaaId).filter(Boolean));
   let advanced = false;
@@ -251,6 +254,7 @@ async function checkGameFinals() {
     }
     render();
   }
+  } finally { _scoreChecks--; }
 }
 
 function autoAdvanceBracket(game) {
