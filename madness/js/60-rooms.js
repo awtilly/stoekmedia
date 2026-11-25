@@ -341,6 +341,8 @@ function _plainSharedWrite(ref, json){
   if(roomId && ref.id === roomId){
     const cur = {};
     for(const k in S){ if(!VIEW_LOCAL.includes(k)) cur[k] = S[k]; }
+    // The games list sent (and shown from here on) is the one this bracket makes, as in a transaction that carries the bracket.
+    if(cur.bracket && Array.isArray(cur.teams)){ try { cur.games = _gamesOfBracket(cur); S.games = cur.games; } catch(e){} }
     json = JSON.stringify(cur);
     _lastSyncedState = json;
     _syncBase = json;

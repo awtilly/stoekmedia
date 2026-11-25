@@ -161,3 +161,19 @@ test('an earlier visit\'s bracket save on its way does not keep winners an offli
   assert.equal(JSON.stringify(r.app.S.bracket), JSON.stringify(r.server().bracket), 'screen and room agree');
   assert.equal(gameIds(r.app.S), gameIds(r.server()));
 }));
+
+/* Third cause: a transaction that carries the bracket writes the games list that bracket makes, and after an update
+ * the screen's list is made from the screen's bracket. The offline save sent the list as it stood on the screen. */
+test('an offline save sends the games list its bracket makes', withTimers(async () => {
+  const r = bracketRoom();
+  r.set('ub', false);
+  await r.fire();
+  r.app.S.bracket.South[0] = 'S1';      // a winner on the screen whose games list has not been rebuilt yet
+  r.app._debouncedFirestoreWrite();
+  await r.refuse(0, 'unavailable');
+  assert.equal(r.server().bracket.South[0], 'S1');
+  assert.equal(gameIds(r.server()), 'South_0:S1', 'the room\'s games list matches its bracket');
+  assert.equal(gameIds(r.app.S), 'South_0:S1', 'and so does the screen\'s');
+  await r.fire();
+  assert.equal(r.txs.length, 1, 'nothing left to send');
+}));
