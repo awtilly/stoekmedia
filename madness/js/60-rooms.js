@@ -205,6 +205,9 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
   // sent before the commit can still arrive after the confirmation).
   const older = f => f.sent && _notAfter(at, f.preAt, _serverSeen === f.pre);
   const isEcho = f => f.sent && (f.acked || f.sawPre) && !older(f);
+  // During a score check, an update from BEFORE this phone's confirmed bracket save (delivered late) cannot take that
+  // save's winners off the screen: the screen is that save plus the finals filled since, and it stays as it is.
+  if(midCheck && _inFlight.bracket && older(_inFlight.bracket) && _bracketHasAll(S.bracket, _inFlight.bracket.v)) edits.bracket = S.bracket;
   // The bracket hold (see the second loop below): the screen's bracket laid over the update's, or null for no hold.
   const heldBracket = (f, newer) => {
     if((f.acked && !newer) || !seen || !remote.bracket || !_bracketHasAll(S.bracket, f.v) || !_bracketHasAll(remote.bracket, JSON.stringify(seen.bracket))) return null;

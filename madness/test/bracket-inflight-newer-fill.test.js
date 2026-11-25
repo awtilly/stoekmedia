@@ -129,3 +129,24 @@ test('a correction from the commissioner in that moment still wins on the screen
   r.deliver(r.elsewhere(room => { room.bracket.South[3] = 'S13'; room.games = room.games.map(g => g.id === 'South_3' ? Object.assign({}, g, { wid: 'S13' }) : g); }));
   assert.equal(r.app.S.bracket.South[3], 'S13', 'the corrected winner is shown');
 }));
+
+/* During a score check, with this phone's previous bracket save confirmed: an update from before that save, delivered
+ * late, took the save's winners off the screen, and the check's own save then emptied them in the room. */
+test('an update from before this phone\'s confirmed save, arriving during the next score check, takes nothing off the screen', withTimers(async () => {
+  const r = bracketRoom();
+  const old = r.now();                              // the room before this phone's first final, still on its way
+  fill(r, 0, 'S1');
+  await r.fire();
+  await r.finish(0);                                // saved and confirmed
+  vm.runInThisContext('_scoreChecks = 1;');
+  try {
+    r.app.S.bracket.South[1] = 'S8';                // the next check fills a final
+    r.deliver(old);                                 // the late, older update
+    assert.equal(r.app.S.bracket.South[0], 'S1', 'the confirmed final stays');
+    assert.equal(r.app.S.bracket.South[1], 'S8', 'next to the one being scored');
+    r.app.eval('syncGames()'); r.app._debouncedFirestoreWrite();
+  } finally { vm.runInThisContext('_scoreChecks = 0;'); }
+  await r.fire();
+  await r.finish(1);
+  assert.equal(gameIds(r.server()), 'South_0:S1 South_1:S8');
+}));
