@@ -221,3 +221,35 @@ test('a phone that knows it is offline still queues a winner tapped by hand at o
     assert.equal(r.server().bracket.South[0], 'S1');
   } finally { offline(false); }
 }));
+
+/* The hand-tap exception ends when the queued write that carried the tap has reached the room. */
+test('once a queued hand tap has landed, a final scored with no connection is retried again', withTimers(async () => {
+  const r = bracketRoom();
+  r.app.eval('adminUnlocked = true');
+  await tap(r, 0, 'S1');
+  await r.fire();
+  await r.refuse(0, 'unavailable');                    // queued, and (in this harness) delivered at once
+  assert.equal(r.server().bracket.South[0], 'S1');
+  r.deliver(r.now());
+  fill(r, 1, 'S8');                                    // a final from a score check
+  await r.fire();
+  const before = r.srv.v;
+  await r.refuse(r.txs.length - 1, 'unavailable');
+  assert.equal(r.srv.v, before, 'not queued as a whole copy');
+  assert.equal(r.app.S.bracket.South[1], 'S8');
+}));
+
+test('a second hand tap made after the first was queued keeps the exception', withTimers(async () => {
+  const r = bracketRoom();
+  r.app.eval('adminUnlocked = true');
+  // the queued write is acknowledged only when the test says so
+  let ack = null;
+  r.app.db.collection = () => ({ doc: id => ({ id, set: data => new Promise(done => { ack = () => { r.srv.state = data.state; r.srv.v++; done(); }; }) }) });
+  await tap(r, 0, 'S1');
+  await r.fire();
+  await r.refuse(0, 'unavailable');                    // tap 1 is handed to the queue
+  const first = ack;
+  await tap(r, 1, 'S8');                               // tap 2, not in that write
+  first(); await r.flush();
+  assert.equal(r.app.eval('_bracketByHand') > 0, true, 'still waiting for tap 2');
+}));
