@@ -367,6 +367,18 @@ function _plainSharedWrite(ref, json){
     }, err => { settled(); console.warn("Firestore offline write error:", err); });
 }
 
+// A save that carries nothing but winners filled into open bracket slots (and the games list they make). Queued
+// offline it would go out later as this phone's whole copy of the room and empty every winner other phones saved
+// in the meantime; the finals are on the scoreboard, so it can simply be tried again when the connection is back.
+function _onlyBracketFills(base, shared, mine){
+  if(!base || !mine || !mine.length || mine.some(k => k !== 'bracket' && k !== 'games') || !base.bracket || !shared.bracket) return false;
+  for(const r of Object.keys(base.bracket)){
+    const a = base.bracket[r] || [], b = shared.bracket[r] || [];
+    // (A winner CHANGED is a commissioner's correction and still goes the old way. A slot merely empty on this screen is not.)
+    for(let i = 0; i < a.length; i++){ if(a[i] && b[i] && a[i] !== b[i]) return false; }
+  }
+  return true;
+}
 /* Write the shared (non-view) part of S to the current room's document now. */
 function _writeSharedState(){
   const localJson = _sharedJson();
@@ -651,7 +663,7 @@ function _writeSharedState(){
   }).catch(e => {
     // Transactions need the network. Offline, fall back to the plain merge write, which Firestore
     // queues and flushes on reconnect (the pre-transaction behaviour).
-    if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false))){
+    if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false)) && !(here() && _onlyBracketFills(base, shared, mine))){
       dropInFlight();
       _plainSharedWrite(ref, localJson);
       return;
