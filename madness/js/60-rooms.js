@@ -367,6 +367,10 @@ function _plainSharedWrite(ref, json){
     }, err => { settled(); console.warn("Firestore offline write error:", err); });
 }
 
+// The number of the first save that carries a winner set or cleared by hand (70-logic.js), 0 for none. Until a save
+// from that number on is confirmed, a bracket save that finds no connection is queued as before: a commissioner's
+// tap has to survive the app being closed, and nothing would fill it in again.
+let _bracketByHand = 0;
 // A save that carries nothing but winners filled into open bracket slots (and the games list they make). Queued
 // offline it would go out later as this phone's whole copy of the room and empty every winner other phones saved
 // in the meantime; the finals are on the scoreboard, so it can simply be tried again when the connection is back.
@@ -640,6 +644,7 @@ function _writeSharedState(){
     for(const id of Object.keys(_rosterInFlight)){ if(_rosterInFlight[id] === writeNo && !(_rosterAcked[id] && _rosterAcked[id].no === writeNo)){ delete _rosterInFlight[id]; if(here() && !(S.players || []).some(p => p && p.id === id)) _rosterGone[id] = 3; } } // confirmed: its echo brings these players, and a snapshot after it may already have them removed again
     _writeRetries = 0;
     if(here() && _lastSyncedState === preState) _lastSyncedState = null; // the room this save was built on is no longer "already shown"
+    if(_bracketByHand && _bracketByHand <= writeNo && mine && mine.includes('bracket')) _bracketByHand = 0; // the tap is in the room
     // The server has the save. A key of it that a snapshot was held back for: if that snapshot is not the state
     // the transaction read (so it may already be newer than this save, with another phone's change on top), show
     // what it said after all. Otherwise the echo is still to come; from here on any snapshot is taken at its word.
@@ -663,7 +668,7 @@ function _writeSharedState(){
   }).catch(e => {
     // Transactions need the network. Offline, fall back to the plain merge write, which Firestore
     // queues and flushes on reconnect (the pre-transaction behaviour).
-    if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false)) && !(here() && _onlyBracketFills(base, shared, mine))){
+    if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false)) && !(here() && !(_bracketByHand && _bracketByHand <= writeNo) && _onlyBracketFills(base, shared, mine))){
       dropInFlight();
       _plainSharedWrite(ref, localJson);
       return;
@@ -903,6 +908,7 @@ function connectToRoom(code){
   _sharedAtSync = _sharedJson();
   _droppedDuringPick = null;
   _writeRetries = 0;
+  _bracketByHand = 0;
   _resendKeys = {}; // the refused saves of the room just left are not this room's
   unsubRoom = db.collection("rooms").doc(code).onSnapshot(doc => {
     if(gen !== _roomGeneration) return; // stale listener

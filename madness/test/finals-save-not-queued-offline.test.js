@@ -38,7 +38,7 @@ function stampedRoom() {
   vm.runInThisContext('_serverSeen = null; _recentSent = []; _snapshotSeq = 0; _writeSeq = 0; _keyWriteNo = {}; _inFlight = {}; _rosterInFlight = {}; _rosterGone = {}; _rosterAcked = {}; _rosterRemovedNo = {}; _rosterRemoving = {}; _knownAtExit = {}; _visitSaves = {}; _savesRunning = {}; _knownEver = []; _writeNoRoom = "AAAA"; _pendingBase = {}; _echoWriteNo = 0; _lastRoomDoc = null; _pickInFlight = false;');
   vm.runInThisContext('if(typeof _saveSends !== "undefined"){ _saveSends = {}; _saveBuilt = {}; _handedOver = {}; }');
   vm.runInThisContext('if(typeof _addLanded !== "undefined") _addLanded = {};');
-  vm.runInThisContext('_scoreChecks = 0;');
+  vm.runInThisContext('_scoreChecks = 0; _bracketByHand = 0;');
   Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true, writable: true });
   const now = () => ({ state: srv.state, v: srv.v });
   const deliver = snap => app._applyRoomSnapshot({ exists: true, data: () => ({ state: snap.state, updatedAt: stamp(snap.v) }), metadata: {} });
@@ -123,4 +123,49 @@ test('a winner the commissioner changed with no connection still goes out as the
   await r.refuse(0, 'unavailable');
   assert.equal(r.srv.v, before + 1);
   assert.equal(r.server().bracket.South[0], 'S16');
+}));
+
+/* A winner the commissioner taps by hand is not on any scoreboard this phone could read again: with no connection
+ * its save is still handed to the offline queue, which survives the app being closed. */
+/** The commissioner's tap on a winner (the harness has no saveState: the save is started here). */
+const tap = async (r, gi, id) => { await r.app.advanceTeam('South', gi, id); r.app._debouncedFirestoreWrite(); };
+test('a winner tapped by hand into an open slot with no connection still goes out as the plain write', withTimers(async () => {
+  const r = bracketRoom();
+  r.app.eval('adminUnlocked = true');
+  await tap(r, 0, 'S1');
+  assert.equal(r.app.S.bracket.South[0], 'S1');
+  await r.fire();
+  const before = r.srv.v;
+  await r.refuse(0, 'unavailable');
+  assert.equal(r.srv.v, before + 1, 'queued, as before');
+  assert.equal(r.server().bracket.South[0], 'S1');
+}));
+
+test('once a hand tap is saved, a final scored with no connection is retried again, not queued', withTimers(async () => {
+  const r = bracketRoom();
+  r.app.eval('adminUnlocked = true');
+  await tap(r, 0, 'S1');
+  await r.fire();
+  await r.finish(0);
+  r.deliver(r.now());
+  assert.equal(r.server().bracket.South[0], 'S1');
+  fill(r, 1, 'S8');                                    // a final from a score check
+  await r.fire();
+  const before = r.srv.v;
+  await r.refuse(1, 'unavailable');
+  assert.equal(r.srv.v, before, 'nothing was written while offline');
+  assert.equal(r.app.S.bracket.South[1], 'S8');
+}));
+
+test('a final scored while a hand tap is still unsaved goes out with it as the plain write', withTimers(async () => {
+  const r = bracketRoom();
+  r.app.eval('adminUnlocked = true');
+  await tap(r, 0, 'S1');
+  fill(r, 1, 'S8');
+  await r.fire();
+  const before = r.srv.v;
+  await r.refuse(0, 'unavailable');
+  assert.equal(r.srv.v, before + 1);
+  assert.equal(r.server().bracket.South[0], 'S1');
+  assert.equal(r.server().bracket.South[1], 'S8');
 }));
