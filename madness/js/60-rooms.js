@@ -383,6 +383,10 @@ function _onlyBracketFills(base, shared, mine){
   }
   return true;
 }
+// That, and no winner set by hand among them: finals a score check filled, which it can fill again.
+function _scoredFinalsOnly(base, shared, mine, writeNo){
+  return !(_bracketByHand && _bracketByHand <= writeNo) && _onlyBracketFills(base, shared, mine);
+}
 /* Write the shared (non-view) part of S to the current room's document now. */
 function _writeSharedState(){
   const localJson = _sharedJson();
@@ -429,7 +433,9 @@ function _writeSharedState(){
   // Same while an earlier plain write for this room is still waiting in that queue (the connection has only just
   // come back): Firestore sends its queue in order, but a transaction does not wait for it. The transaction would
   // commit first and the older queued copy of the room would then land on top of it, undoing this edit.
-  if((typeof navigator !== 'undefined' && navigator.onLine === false) || _queuedPlainWrites[roomId]){ _plainSharedWrite(ref, localJson); return; }
+  // (Not a save that only carries scored finals: see _scoredFinalsOnly. It goes on to the transaction, which fails
+  // without a connection and is tried again.)
+  if((typeof navigator !== 'undefined' && navigator.onLine === false && !_scoredFinalsOnly(base, shared, mine, writeNo)) || _queuedPlainWrites[roomId]){ _plainSharedWrite(ref, localJson); return; }
   if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') { const was = _inFlight[k]; _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false, prev: k === 'bracket' && was && !was.acked && was.no !== writeNo ? was : null }; } }
   _saveSends[writeNo] = (shared.players || []).map(p => p && p.id);
   const adding = []; // the players this save is adding
@@ -668,7 +674,7 @@ function _writeSharedState(){
   }).catch(e => {
     // Transactions need the network. Offline, fall back to the plain merge write, which Firestore
     // queues and flushes on reconnect (the pre-transaction behaviour).
-    if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false)) && !(here() && !(_bracketByHand && _bracketByHand <= writeNo) && _onlyBracketFills(base, shared, mine))){
+    if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false)) && !(here() && _scoredFinalsOnly(base, shared, mine, writeNo))){
       dropInFlight();
       _plainSharedWrite(ref, localJson);
       return;

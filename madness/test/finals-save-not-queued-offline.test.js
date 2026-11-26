@@ -169,3 +169,55 @@ test('a final scored while a hand tap is still unsaved goes out with it as the p
   assert.equal(r.server().bracket.South[0], 'S1');
   assert.equal(r.server().bracket.South[1], 'S8');
 }));
+
+/* The same on a phone that knows it is offline (navigator.onLine is false): such a save used to be queued at once,
+ * before any transaction was tried, so the retry above turned into the queued whole copy on its next try. */
+const offline = on => { globalThis.navigator.onLine = !on; };
+
+test('a phone that knows it is offline does not queue a finals-only save either', withTimers(async () => {
+  const r = bracketRoom();
+  offline(true);
+  try {
+    fill(r, 0, 'S1');
+    const before = r.srv.v;
+    await r.fire();
+    assert.equal(r.srv.v, before, 'no plain write');
+    assert.equal(r.txs.length, 1, 'the save is tried as a transaction');
+    await r.refuse(0, 'unavailable');
+    assert.equal(r.srv.v, before, 'and nothing is queued when that fails');
+    assert.equal(r.app.S.bracket.South[0], 'S1');
+    r.deliver(fillElsewhere(r, 1, 'S8', 'S8', 'S9'));
+    offline(false);
+    mock.timers.tick(130000); await r.flush();
+    await r.finish(r.txs.length - 1);
+    assert.equal(r.server().bracket.South[0], 'S1');
+    assert.equal(r.server().bracket.South[1], 'S8', 'the other phone\'s winner is still in the room');
+  } finally { offline(false); }
+}));
+
+test('a phone that knows it is offline still queues a setting at once', withTimers(async () => {
+  const r = bracketRoom();
+  offline(true);
+  try {
+    r.set('ub', false);
+    const before = r.srv.v;
+    await r.fire();
+    assert.equal(r.txs.length, 0, 'no transaction');
+    assert.equal(r.srv.v, before + 1);
+    assert.equal(r.server().ub, false);
+  } finally { offline(false); }
+}));
+
+test('a phone that knows it is offline still queues a winner tapped by hand at once', withTimers(async () => {
+  const r = bracketRoom();
+  r.app.eval('adminUnlocked = true');
+  offline(true);
+  try {
+    await tap(r, 0, 'S1');
+    const before = r.srv.v;
+    await r.fire();
+    assert.equal(r.txs.length, 0, 'no transaction');
+    assert.equal(r.srv.v, before + 1);
+    assert.equal(r.server().bracket.South[0], 'S1');
+  } finally { offline(false); }
+}));
