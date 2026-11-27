@@ -161,3 +161,23 @@ test('an earlier bracket save that fails itself is not put back when the newer s
   const f = r.app.eval('_inFlight.bracket');
   assert.equal(f === undefined || (f.no !== 1 && f.no !== 2), true, 'neither refused save is left as the bracket save on its way');
 }));
+
+/* Three saves deep: the first is confirmed while two newer ones are stacked on its place. Put back after both of
+ * those fail, it is a confirmed save, not one still waiting for its confirmation. */
+test('an earlier bracket save confirmed under two newer ones comes back as confirmed', withTimers(async () => {
+  const r = bracketRoom();
+  fill(r, 0, 'S1');
+  await r.fire();
+  const release = await commitHeld(r, 0); // save 1 is in the room, not confirmed
+  fill(r, 1, 'S8');
+  await r.fire();                         // save 2 starts
+  fill(r, 2, 'S5');
+  await r.fire();                         // save 3 starts
+  assert.equal(r.txs.length, 3);
+  await release();                        // save 1 is confirmed
+  await r.refuse(2);
+  await r.refuse(1);
+  const f = r.app.eval('_inFlight.bracket');
+  assert.equal(!f || f.acked === true, true, 'not left as an unconfirmed save on its way');
+  assert.equal(r.app.S.bracket.South[0], 'S1');
+}));

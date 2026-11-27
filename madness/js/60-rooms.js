@@ -634,7 +634,7 @@ function _writeSharedState(){
     let reapply = rosterReapply;
     for(const k of Object.keys(_inFlight)){
       const f = _inFlight[k];
-      if(f.prev && f.prev.no === writeNo) f.prev.acked = true;
+      for(let g = f.prev; g; g = g.prev){ if(g.no === writeNo) g.acked = true; }
       if(f.no !== writeNo) continue;
       f.acked = true;
       // Not a key edited again since (that edit is waiting in the debounce): the older snapshot's value would become
