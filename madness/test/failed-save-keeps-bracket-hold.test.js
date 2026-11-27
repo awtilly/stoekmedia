@@ -146,3 +146,18 @@ test('a setting saved twice, the second save refused: the retry sends the newer 
   assert.equal(r.server().ub, true);
   assert.equal(r.app.S.ub, true);
 }));
+
+/* The earlier save can fail too, after the newer one has taken its place. Its kept place must go with it: put back
+ * later, it would stand for a save that never reached the room. */
+test('an earlier bracket save that fails itself is not put back when the newer save fails too', withTimers(async () => {
+  const r = bracketRoom();
+  fill(r, 0, 'S1');
+  await r.fire();                         // save 1 starts and waits
+  fill(r, 1, 'S8');
+  await r.fire();                         // save 2 starts
+  assert.equal(r.txs.length, 2);
+  await r.refuse(0);                      // save 1 is refused
+  await r.refuse(1);                      // then save 2
+  const f = r.app.eval('_inFlight.bracket');
+  assert.equal(f === undefined || (f.no !== 1 && f.no !== 2), true, 'neither refused save is left as the bracket save on its way');
+}));
