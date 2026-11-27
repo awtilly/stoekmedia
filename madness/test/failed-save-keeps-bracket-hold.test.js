@@ -181,3 +181,23 @@ test('an earlier bracket save confirmed under two newer ones comes back as confi
   assert.equal(!f || f.acked === true, true, 'not left as an unconfirmed save on its way');
   assert.equal(r.app.S.bracket.South[0], 'S1');
 }));
+
+/* The place is only given back while the screen still shows the failed save's bracket. Once an update has changed
+ * the screen (another phone corrected a winner), the earlier save's hold would keep a bracket on this screen that
+ * the room no longer has. */
+test('the earlier save is not put back once an update has changed the screen bracket', withTimers(async () => {
+  const r = bracketRoom();
+  fill(r, 0, 'S1');
+  await r.fire();
+  await commitHeld(r, 0);                 // save 1 is in the room, not confirmed
+  fill(r, 1, 'S8');
+  await r.fire();                         // save 2 starts
+  assert.equal(r.txs.length, 2);
+  r.deliver(r.elsewhere(room => {         // another phone corrects save 1's winner
+    room.bracket.South[0] = 'S16';
+    room.games = [{ id: 'South_0', round: 1, t1: 'S1', t2: 'S16', wid: 'S16' }];
+  }));
+  await r.refuse(1);                      // save 2 is refused
+  const f = r.app.eval('_inFlight.bracket');
+  assert.equal(!!f && f.no === 1 && JSON.stringify(r.app.S.bracket) !== f.v, false, 'save 1 is not back as the bracket save on its way over a screen that moved on');
+}));
