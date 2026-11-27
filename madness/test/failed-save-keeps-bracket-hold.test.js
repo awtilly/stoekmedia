@@ -201,3 +201,24 @@ test('the earlier save is not put back once an update has changed the screen bra
   const f = r.app.eval('_inFlight.bracket');
   assert.equal(!!f && f.no === 1 && JSON.stringify(r.app.S.bracket) !== f.v, false, 'save 1 is not back as the bracket save on its way over a screen that moved on');
 }));
+
+/* As the first test, with one more final scored on this phone before the newer save fails: the screen is then the
+ * failed save's bracket plus a fill, and the earlier save's winner must still survive the late older update. */
+test('a refused newer save with another final scored meanwhile: the earlier save keeps its hold', withTimers(async () => {
+  const r = bracketRoom();
+  const before = fillElsewhere(r, 2, 'S5', 'S5', 'S12'); // the room before this phone's first save, not shown to it yet
+  fill(r, 0, 'S1');
+  await r.fire();
+  const release = await commitHeld(r, 0);               // save 1 is in the room, not confirmed
+  fill(r, 1, 'S8');
+  await r.fire();                                       // save 2 starts
+  assert.equal(r.txs.length, 2);
+  r.app.S.bracket.South[3] = 'S4'; r.app.eval('syncGames()'); // a third final, its save not started yet
+  await r.refuse(1);                                    // save 2 fails
+  r.deliver(before);                                    // the late update, older than save 1
+  assert.equal(r.app.S.bracket.South[0], 'S1', 'save 1\'s winner stays on the screen');
+  await release();
+  for (let n = 0; n < 6 && r.txs.length < 3; n++) { mock.timers.tick(5000); await r.flush(); }
+  if (r.txs.length > 2) await r.finish(2);
+  assert.equal(r.server().bracket.South[0], 'S1', 'the room keeps save 1\'s winner');
+}));
