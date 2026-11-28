@@ -446,7 +446,12 @@ function _writeSharedState(){
   if(mine && mine.includes('players')){
     for(const p of ((base && base.players) || [])){ if(p && p.id && !(shared.players || []).some(q => q && q.id === p.id)) { _rosterRemovedNo[p.id] = writeNo; _rosterRemoving[p.id] = writeNo; } }
     const had = new Set(((base && base.players) || []).map(p => p.id));
-    for(const p of (shared.players || [])){ if(p && p.id && !had.has(p.id)){ _rosterInFlight[p.id] = writeNo; adding.push(p.id); } }
+    // Not a player this phone already knows from the room: they are on this screen and not in the baseline only
+    // because an update without them (removed on another phone) arrived while a roster edit was waiting here. The
+    // merge below leaves a known player the room no longer has out, so this save is not adding them. Counted as
+    // an add they were waited for, and when this save was then refused the wait passed to another running save
+    // that merely listed them: they stayed on this screen for good while the room had dropped them.
+    for(const p of (shared.players || [])){ if(p && p.id && !had.has(p.id) && !(_lastSnapshotPlayerIds || []).includes(p.id)){ _rosterInFlight[p.id] = writeNo; adding.push(p.id); } }
   }
   // Players this save lists whom an earlier save of this phone was still adding when it started: id -> that save.
   const earlier = {};
