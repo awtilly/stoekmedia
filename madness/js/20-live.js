@@ -168,10 +168,11 @@ async function checkGameFinals() {
   let advanced = false;
   let shouldSync = false;
   const room = roomId || '';
+  const visit = _roomGeneration; // Home and back into the same room is another visit: see the check after the report
   _finalsForRoom(room);
 
   if (retryPendingAdvances()) { advanced = true; shouldSync = true; }
-  { const r = await retryUnsyncedAdvances(true); if (r) advanced = true; if (r === 2) shouldSync = true; }
+  { const r = await retryUnsyncedAdvances(true); if (visit !== _roomGeneration) return; if (r) advanced = true; if (r === 2) shouldSync = true; }
 
   for (const game of liveScores) {
     if (game.state !== 'post' || !game.completed) continue;
@@ -237,7 +238,10 @@ async function checkGameFinals() {
         console.warn('Failed to report game final:', game.id, err);
       }
     }
-    if ((roomId || '') !== room) return; // the room was left while the report was out: nothing here is about the room on screen
+    // The room was left while the report was out: nothing here is about the room on screen. That includes Home and
+    // straight back into the same room: the screen is then the new visit's, perhaps before the room has loaded, and a
+    // save from here sent that unloaded copy and emptied finals other phones had saved. The new visit runs its own check.
+    if ((roomId || '') !== room || visit !== _roomGeneration) return;
     if (reported) _reportedFinals.add(game.id);
     if (didAdvance) {
       _advancedFinals.add(game.id);
