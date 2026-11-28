@@ -167,6 +167,10 @@ async function checkGameFinals() {
   const roomNcaaIds = new Set(S.teams.map(t => t.ncaaId).filter(Boolean));
   let advanced = false;
   let shouldSync = false;
+  // The room has not loaded yet (just entered, or Home and back): the screen is this phone's cached copy. Finals filled
+  // and saved from it emptied what other phones had saved meanwhile. The next poll runs on the loaded room.
+  // (_awaitingRoom: 50-auth.js, set by connectToRoom until the visit's first update.)
+  if (roomId && typeof _awaitingRoom !== 'undefined' && _awaitingRoom) return;
   const room = roomId || '';
   const visit = _roomGeneration; // Home and back into the same room is another visit: see the check after the report
   _finalsForRoom(room);
