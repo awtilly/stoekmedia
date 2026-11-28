@@ -167,6 +167,10 @@ function _bracketHasAll(b, fv){
 }
 // Score checks running on this phone (20-live.js counts itself in and out).
 let _scoreChecks = 0;
+// A bracket save of an earlier visit to this room has been given up (refused for good after Home and back). Until
+// the next update is applied with no bracket save on its way, winners this screen has and the room does not are
+// that save's, not fills of a score check: see midCheck.
+let _bracketGivenUp = false;
 function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
   _pendingBase = {};
   const flying = Object.keys(_inFlight);
@@ -177,7 +181,12 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
   // (Also while this phone's previous bracket save is confirmed and its echo has not arrived yet: the echo, or any
   // update in that moment, used to drop the finals the running check had filled since. Only during a score check:
   // outside one, a confirmed save with no timer is a tap that has been saved, and the update wins as before.)
-  const midCheck = !_firestoreWriteTimer && !!_syncedShared && (!_inFlight.bracket || (_scoreChecks > 0 && !!_inFlight.bracket.acked)) && !!S.bracket && JSON.stringify(S.bracket) !== JSON.stringify(_syncedShared.bracket);
+  // (Not right after a bracket save of an earlier visit was given up, outside a score check: what the screen then has
+  // on top of the room is the winner that save carried. Kept as "fills" it stayed on this one screen for good with
+  // nothing armed to send it, when another save of this phone was still running at the give-up and the room could
+  // not be shown again there.)
+  const midCheck = !_firestoreWriteTimer && !!_syncedShared && (!_inFlight.bracket ? !(_bracketGivenUp && _scoreChecks === 0) : (_scoreChecks > 0 && !!_inFlight.bracket.acked)) && !!S.bracket && JSON.stringify(S.bracket) !== JSON.stringify(_syncedShared.bracket);
+  if(!_inFlight.bracket && !_firestoreWriteTimer) _bracketGivenUp = false;
   if(!_firestoreWriteTimer && !flying.length && !midCheck) return null;
   const edits = {};
   // (Only as fills laid over the update's bracket, decided here: the screen can also be BEHIND the room in that state,
@@ -800,6 +809,7 @@ function _writeSharedState(){
     // value the room never got. An edit still waiting on this screen is kept by the usual rules and saved.
     // (Not while another save of this phone that is STILL RUNNING has a key on its way: its update is to come and settles the
     // screen. Showing the room in between left a winner of the given-up save on the screen with nothing to send it.)
+    if(!here() && roomId && ref.id === roomId && mine && mine.includes('bracket')) _bracketGivenUp = true; // read by the next update, see _pendingLocalEdits
     if(!here() && roomId && ref.id === roomId && _lastRoomDoc && !_pickInFlight && !Object.keys(_inFlight).some(k => _savesRunning[_inFlight[k].no] && _inFlight[k].no !== writeNo)){ _lastSyncedState = null; _applyRoomSnapshot(_lastRoomDoc); }
   });
   // Counted until its last run is over: connectToRoom keeps what this save's visit knew for as long as it runs.
