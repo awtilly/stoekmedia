@@ -117,6 +117,23 @@ test('a given-up save of an earlier visit, an earlier bracket save still on its 
   assert.equal(gameIds(r.app.S), gameIds(r.server()));
 }));
 
+/* The earlier save has landed and is over by the time the newer one is refused. Nothing more comes for it, so the
+ * room is shown again (waiting for "the save on its way" left the refused final on this screen). */
+test('a given-up save of an earlier visit, the earlier bracket save already landed: the screen ends on the room', withTimers(async () => {
+  const r = bracketRoom();
+  fill(r, 0, 'S1');
+  await r.fire();                                   // save 1
+  fill(r, 1, 'S8');
+  await r.fire();                                   // save 2
+  comeBack(r.app);
+  r.deliver(r.now());
+  await r.finish(0);                                // save 1 lands and is over
+  await r.refuse(1);                                // save 2 is refused: given up
+  await settle(r, [0, 1]);
+  assert.deepEqual(r.app.S.bracket.South, r.server().bracket.South, 'the screen shows the room\'s bracket');
+  assert.equal(gameIds(r.app.S), gameIds(r.server()));
+}));
+
 /* The same with the saves refused in the other order: nothing is left on its way, the room is shown again. */
 test('both saves of the earlier visit refused: the screen ends on the room', withTimers(async () => {
   const r = bracketRoom();
