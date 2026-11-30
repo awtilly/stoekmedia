@@ -156,6 +156,17 @@ function _bracketFillsOnto(base, mineB, theirs, keepMine){
   }
   return out;
 }
+// `base` without the winners that the room (`theirs`) also holds and this phone's copy (`mineB`) lacks. `base` itself when the shapes differ.
+function _bracketWithoutUnshown(base, mineB, theirs){
+  if(!base || !mineB || !theirs) return base;
+  const out = {};
+  for(const k of Object.keys(base)){
+    const b = base[k], m = mineB[k], t = theirs[k];
+    if(!Array.isArray(b) || !Array.isArray(m) || !Array.isArray(t) || b.length !== m.length || t.length !== m.length) return base;
+    out[k] = b.map((v, i) => (v && !m[i] && t[i] === v) ? null : v);
+  }
+  return out;
+}
 // The games list is derived from the bracket (syncGames reads S): rebuilt here for a merged bracket.
 function _gamesOfBracket(st){
   const shown = S;
@@ -512,7 +523,11 @@ function _writeSharedState(){
       // stay in the room. (The whole bracket used to go out: a save that was slow to land emptied their slots
       // again, and a phone that had already reported those finals did not fill them a second time.)
       if(mine.includes('bracket') && !(_keyWriteNo.bracket > writeNo) && base){
-        const both = _bracketFillsOnto(base.bracket, shared.bracket, remote.bracket, true);
+        // base can be ahead of this screen (it is the last update applied, other phones' winners included, and the
+        // screen can have kept its own bracket for a newer fill at that update): a winner base and the room both hold and
+        // this copy lacks was never shown here, so it was not cleared here. A hand tap in this save is sent as it is.
+        const baseB = (_bracketByHand && _bracketByHand <= writeNo) ? base.bracket : _bracketWithoutUnshown(base.bracket, shared.bracket, remote.bracket);
+        const both = _bracketFillsOnto(baseB, shared.bracket, remote.bracket, true);
         if(both){ ours.bracket = both; ours.games = _gamesOfBracket(ours); }
       }
       // The games list always goes out as the bracket being written makes it: a save that carried an older list
