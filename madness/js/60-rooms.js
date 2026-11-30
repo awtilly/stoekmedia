@@ -66,7 +66,17 @@ function loadState(){
 }
 
 /* ── Room Management ── */
+/* One at a time. Create first asks the server whether the name is free, which takes a second or two on a phone
+ * with nothing on the screen changing: a second tap (or Enter again) started a second run and a second "Set Admin
+ * PIN" prompt under the first. Answering both created the room with the first PIN and then, with the second,
+ * blanked this phone's copy, replaced the invite code it remembers and said the name "was just taken". */
+let _createInFlight = false;
 async function createRoom(){
+  if(_createInFlight) return;
+  _createInFlight = true;
+  try { return await _createRoomNow(); } finally { _createInFlight = false; }
+}
+async function _createRoomNow(){
   const nameInput = document.getElementById("room-name");
   const raw = nameInput ? nameInput.value.trim() : '';
   if(!raw){ await appAlert("Enter a room name."); return; }
