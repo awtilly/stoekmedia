@@ -152,13 +152,13 @@ test('a semifinal winner cleared by a Final Four pairing change is cleared in th
   const r = bracketRoom();
   r.deliver(r.elsewhere(room => { room.bracket.South[14] = 'S1'; room.bracket.ff[0] = 'S1'; }));
   assert.equal(r.app.S.bracket.ff[0], 'S1');
-  r.app.S.ffPairs = [['South', 'Midwest'], ['East', 'West']];
-  r.app.S.bracket.ff[0] = null;                          // what cascadeFF does for the new pairing
+  r.app.S.ffPairs = [['East', 'Midwest'], ['South', 'West']];
+  r.app.S.bracket.ff[0] = null;                          // what cascadeFF does: S1 (South) is no longer in semifinal 1
   r.app.eval('syncGames()');
   r.app._debouncedFirestoreWrite();
   await r.fire();
   await r.finish(0);
-  assert.deepEqual(r.server().ffPairs, [['South', 'Midwest'], ['East', 'West']]);
+  assert.deepEqual(r.server().ffPairs, [['East', 'Midwest'], ['South', 'West']]);
   assert.equal(r.server().bracket.ff[0], null, 'the cleared semifinal winner is cleared for the pool');
   assert.equal(r.server().bracket.South[14], 'S1');
 }));
