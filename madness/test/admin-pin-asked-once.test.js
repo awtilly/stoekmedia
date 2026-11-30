@@ -4,8 +4,7 @@ const { createApp } = require('./_harness');
 
 /* requireAdmin() reads the room before it shows the PIN prompt, and after a wrong PIN it first waits (1 s, 2 s, ...
  * up to 8 s). Nothing on the screen changes in that time, so the control gets tapped again, and every tap started
- * its own question: the prompts piled up, and each one ran its action when it was answered (two taps on "move
- * player up" and two PINs typed = moved twice). Only one question is open at a time now; a tap meanwhile is
+ * its own question: the prompts piled up, and each one ran its action again when it was answered. Only one question is open at a time now; a tap meanwhile is
  * answered like a cancelled prompt. */
 
 function adminApp({ slowGet = false, pin = 'salt:1234', noPin = false } = {}) {
