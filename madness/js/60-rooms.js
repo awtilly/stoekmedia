@@ -474,6 +474,8 @@ function _writeSharedState(){
   // (prev: the bracket save whose place this one takes, confirmed or not. A confirmed one is still listed only while
   // its own update has not been seen; if this save fails, that hold must come back, or an older update arriving next
   // empties the confirmed winners on this screen and the retry writes them empty.)
+  // Read now: entering the room again resets the marker while this save can still be on its way.
+  const handAtStart = !!(_bracketByHand && _bracketByHand <= writeNo);
   if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') { const was = _inFlight[k]; _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false, prev: k === 'bracket' && was && was.no !== writeNo ? was : null }; } }
   _saveSends[writeNo] = (shared.players || []).map(p => p && p.id);
   const adding = []; // the players this save is adding
@@ -528,7 +530,7 @@ function _writeSharedState(){
         // this copy lacks was never shown here, so it was not cleared here. A hand tap in this save is sent as it is,
         // and so is a save that carries anything besides the bracket and its games list (a Final Four pairing change
         // takes semifinal winners back by rule: that clear has to reach the room).
-        const asItIs = (_bracketByHand && _bracketByHand <= writeNo) || mine.some(k => k !== 'bracket' && k !== 'games');
+        const asItIs = handAtStart || (_bracketByHand && _bracketByHand <= writeNo) || mine.some(k => k !== 'bracket' && k !== 'games');
         const baseB = asItIs ? base.bracket : _bracketWithoutUnshown(base.bracket, shared.bracket, remote.bracket);
         const both = _bracketFillsOnto(baseB, shared.bracket, remote.bracket, true);
         if(both){ ours.bracket = both; ours.games = _gamesOfBracket(ours); }

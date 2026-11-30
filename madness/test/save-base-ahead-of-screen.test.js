@@ -191,3 +191,23 @@ test('the same through the real order of updates: the save after a save that wro
   assert.equal(r.server().bracket.South[1], 'S8', 'and the other phone\'s winner is still there');
   assert.equal(gameIds(r.server()), 'South_0:S1 South_1:S8 South_2:S5');
 }));
+
+/* Entering the room again resets the mark "changed by hand". Leaving starts the waiting save, so a winner taken back
+ * by hand can be on its way, unread, when the phone is back in the room: the mark is read when the save starts. */
+test('a winner un-tapped by hand, then Home and straight back before its save has read the room, is still cleared', withTimers(async () => {
+  reset();
+  const r = bracketRoom();
+  r.deliver(fillElsewhere(r, 1, 'S8', 'S8', 'S9'));
+  r.app.S.bracket.South[1] = null;                       // the commissioner takes the winner back
+  r.app.eval('_bracketTappedByHand()');
+  r.app.eval('syncGames()');
+  r.app._debouncedFirestoreWrite();
+  r.app.eval('flushFirestoreWrite()');                   // what goHome does first: the waiting save starts
+  await r.flush();
+  r.app.db.collection = () => ({ doc: id => ({ id, onSnapshot: () => () => {} }) });
+  r.app.connectToRoom('AAAA');                           // straight back into the same room
+  for (let i = 0; i < r.txs.length; i++) if (!r.txs[i].done) await r.finish(i);
+  assert.equal(r.txs.length, 1);
+  assert.equal(r.server().bracket.South[1], null, 'the correction reaches the room');
+  assert.equal(gameIds(r.server()), '');
+}));
