@@ -235,7 +235,12 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
   // The bracket hold (see the second loop below): the screen's bracket laid over the update's, or null for no hold.
   const heldBracket = (f, newer) => {
     if((f.acked && !newer) || !seen || !remote.bracket || !_bracketHasAll(S.bracket, f.v) || !_bracketHasAll(remote.bracket, JSON.stringify(seen.bracket))) return null;
-    const both = _bracketFillsOnto(seen.bracket, S.bracket, remote.bracket);
+    // (`seen` can hold a winner another phone saved that this screen never took: the update that brought it was older
+    // than the save on its way, so the screen was kept. That is not a winner cleared here, and the hold stays. Only
+    // while every bracket save on its way carries scored finals and nothing else: a hand tap or a Final Four pairing
+    // change does clear winners, and is read as before.)
+    let plain = !_bracketByHand; for(let g = f; g && plain; g = g.prev){ if(!g.plain && (g === f || !g.acked)) plain = false; }
+    const both = _bracketFillsOnto(plain ? _bracketWithoutUnshown(seen.bracket, S.bracket, remote.bracket) : seen.bracket, S.bracket, remote.bracket);
     // A slot the update fills itself shows the update's winner (another phone wrote that slot, perhaps after this
     // phone's save landed): only winners in slots the update leaves open stay. None left = no hold. (Not a winner
     // one of this phone's own recent saves put there: that is the echo of an older save, and a correction made here since stays.)
@@ -476,7 +481,7 @@ function _writeSharedState(){
   // empties the confirmed winners on this screen and the retry writes them empty.)
   // Read now: entering the room again resets the marker while this save can still be on its way.
   const handAtStart = !!(_bracketByHand && _bracketByHand <= writeNo);
-  if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') { const was = _inFlight[k]; _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false, prev: k === 'bracket' && was && was.no !== writeNo ? was : null }; } }
+  if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') { const was = _inFlight[k]; _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false, plain: !handAtStart && !mine.some(x => x !== 'bracket' && x !== 'games'), prev: k === 'bracket' && was && was.no !== writeNo ? was : null }; } }
   _saveSends[writeNo] = (shared.players || []).map(p => p && p.id);
   const adding = []; // the players this save is adding
   if(mine && mine.includes('players')){
