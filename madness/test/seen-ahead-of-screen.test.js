@@ -123,7 +123,7 @@ for (const order of ['update-then-land', 'land-then-update', 'read-update-land',
       reset();
       const r = bracketRoom();
       r.deliver(r.elsewhere(room => { room.bracket.South[14] = 'S1'; room.bracket.ff[0] = 'S1'; }));
-      r.app.S.ffPairs = [['South', 'Midwest'], ['East', 'West']];
+      r.app.S.ffPairs = [['East', 'Midwest'], ['South', 'West']];
       r.app.S.bracket.ff[0] = null;                      // cascadeFF for the new pairing
       r.app.eval('syncGames()');
       r.app._debouncedFirestoreWrite();
@@ -145,7 +145,7 @@ for (const order of ['update-then-land', 'land-then-update', 'read-update-land',
       const room = r.server();
       assert.equal(room.bracket.ff[0], null, 'the semifinal winner stays cleared in the room');
       assert.equal(r.app.S.bracket.ff[0], null, 'and on this screen');
-      assert.deepEqual(room.ffPairs, [['South', 'Midwest'], ['East', 'West']]);
+      assert.deepEqual(room.ffPairs, [['East', 'Midwest'], ['South', 'West']]);
       assert.equal(JSON.stringify(r.app.S.bracket), JSON.stringify(room.bracket), 'screen = room');
     }));
   }
