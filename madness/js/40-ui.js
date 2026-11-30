@@ -15,6 +15,7 @@ function showToast(message, duration = 3000){
 }
 
 /* ── In-App Modal System ── */
+const MODAL_TAP_GUARD_MS = 350; // longer than a double tap, shorter than anybody reads a dialog
 function _showModal(html) {
   return new Promise(resolve => {
     const opener = document.activeElement; // whatever was tapped or clicked to open this
@@ -31,6 +32,11 @@ function _showModal(html) {
       setTimeout(() => { overlay.remove(); try { if (overlay._refocus) overlay._refocus(); } catch (e) {} resolve(val); }, 200);
     };
 
+    // The dialog is on the screen, and takes taps, from the moment it is added. The second tap of a double tap on
+    // whatever opened it landed on the dialog: outside the box it cancelled the dialog at once, on a button it
+    // answered it unread. Taps in the first moment are dropped (registered first, so it runs before the line below).
+    const openedAt = Date.now();
+    overlay.addEventListener('click', e => { if (Date.now() - openedAt < MODAL_TAP_GUARD_MS) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     overlay.addEventListener('click', e => { if (e.target === overlay) overlay._close(null); });
     // Escape (desktop, iPad keyboard) is the same as a tap outside the box; only the modal on top answers.
     const onKey = e => { if (e.key !== 'Escape') return; const all = document.querySelectorAll('.modal-overlay'); if (all[all.length - 1] === overlay) overlay._close(null); };
