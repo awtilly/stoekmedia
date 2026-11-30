@@ -162,3 +162,32 @@ test('a semifinal winner cleared by a Final Four pairing change is cleared in th
   assert.equal(r.server().bracket.ff[0], null, 'the cleared semifinal winner is cleared for the pool');
   assert.equal(r.server().bracket.South[14], 'S1');
 }));
+
+/* The order the simulator found, step by step. The room already has this phone's winner and another phone's (S8)
+ * when this phone's save reads it, so the save writes nothing new. The room as the save read it reaches this phone
+ * (older than the save: the screen is kept as it is), the save lands, a second final is scored here, and the save's
+ * own update arrives before its confirmation. From then on the comparison copy held S8 and the screen did not. */
+test('the same through the real order of updates: the save after a save that wrote nothing new keeps the other winner', withTimers(async () => {
+  reset();
+  const r = bracketRoom();
+  fill(r, 0, 'S1');                                      // this phone scores S1
+  await r.fire();                                        // save A is on its way
+  const read = r.elsewhere(room => {                     // another phone has saved S1 and S8 meanwhile
+    room.bracket.South[0] = 'S1'; room.bracket.South[1] = 'S8';
+    room.games = [{ id: 'South_0', round: 1, t1: 'S1', t2: 'S16', wid: 'S1' }, { id: 'South_1', round: 1, t1: 'S8', t2: 'S9', wid: 'S8' }];
+  });
+  r.txs[0].hold = true;
+  r.txs[0].go(); await r.flush();                        // save A has read that room
+  r.deliver(read);                                       // the same room reaches the screen: older than the save
+  for (let n = 0; n < 8 && !r.txs[0].done; n++) { r.txs[0].go(); await r.flush(); }
+  assert.equal(r.txs[0].done, true, 'save A is in the room, not confirmed yet');
+  fill(r, 2, 'S5');                                      // a second final scored here
+  r.deliver(r.now());                                    // save A's own update, before its confirmation
+  r.txs[0].release(); await r.flush(); await r.flush();  // the confirmation
+  assert.equal(r.app.S.bracket.South[2], 'S5', 'the second final is still on this screen');
+  await r.fire();                                        // save B
+  for (let i = 1; i < r.txs.length; i++) if (!r.txs[i].done) await r.finish(i);
+  assert.equal(r.server().bracket.South[2], 'S5', 'the second final is in the room');
+  assert.equal(r.server().bracket.South[1], 'S8', 'and the other phone\'s winner is still there');
+  assert.equal(gameIds(r.server()), 'South_0:S1 South_1:S8 South_2:S5');
+}));
