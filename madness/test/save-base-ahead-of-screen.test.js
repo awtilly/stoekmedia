@@ -144,3 +144,21 @@ test('the helper leaves the baseline alone when the brackets do not have the sam
   assert.equal(without(r, null, { South: [] }, { South: [] }), null);
   assert.deepEqual(without(r, base, null, base), base);
 });
+
+/* Not every clear is a tap on a game: changing the Final Four pairing takes back a semifinal winner that no longer
+ * belongs to its pair. That clear travels with the pairing and must reach the room. */
+test('a semifinal winner cleared by a Final Four pairing change is cleared in the room', withTimers(async () => {
+  reset();
+  const r = bracketRoom();
+  r.deliver(r.elsewhere(room => { room.bracket.South[14] = 'S1'; room.bracket.ff[0] = 'S1'; }));
+  assert.equal(r.app.S.bracket.ff[0], 'S1');
+  r.app.S.ffPairs = [['South', 'Midwest'], ['East', 'West']];
+  r.app.S.bracket.ff[0] = null;                          // what cascadeFF does for the new pairing
+  r.app.eval('syncGames()');
+  r.app._debouncedFirestoreWrite();
+  await r.fire();
+  await r.finish(0);
+  assert.deepEqual(r.server().ffPairs, [['South', 'Midwest'], ['East', 'West']]);
+  assert.equal(r.server().bracket.ff[0], null, 'the cleared semifinal winner is cleared for the pool');
+  assert.equal(r.server().bracket.South[14], 'S1');
+}));

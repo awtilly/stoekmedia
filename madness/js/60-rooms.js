@@ -525,8 +525,11 @@ function _writeSharedState(){
       if(mine.includes('bracket') && !(_keyWriteNo.bracket > writeNo) && base){
         // base can be ahead of this screen (it is the last update applied, other phones' winners included, and the
         // screen can have kept its own bracket for a newer fill at that update): a winner base and the room both hold and
-        // this copy lacks was never shown here, so it was not cleared here. A hand tap in this save is sent as it is.
-        const baseB = (_bracketByHand && _bracketByHand <= writeNo) ? base.bracket : _bracketWithoutUnshown(base.bracket, shared.bracket, remote.bracket);
+        // this copy lacks was never shown here, so it was not cleared here. A hand tap in this save is sent as it is,
+        // and so is a save that carries anything besides the bracket and its games list (a Final Four pairing change
+        // takes semifinal winners back by rule: that clear has to reach the room).
+        const asItIs = (_bracketByHand && _bracketByHand <= writeNo) || mine.some(k => k !== 'bracket' && k !== 'games');
+        const baseB = asItIs ? base.bracket : _bracketWithoutUnshown(base.bracket, shared.bracket, remote.bracket);
         const both = _bracketFillsOnto(baseB, shared.bracket, remote.bracket, true);
         if(both){ ours.bracket = both; ours.games = _gamesOfBracket(ours); }
       }
