@@ -150,3 +150,31 @@ for (const order of ['update-then-land', 'land-then-update', 'read-update-land',
     }));
   }
 }
+
+/* A winner taken back by hand whose save is CONFIRMED, its own update not shown yet: the previous update still holds
+ * that winner. A final is scored here (its save starts and reads the pool), then an older update arrives, written
+ * before the hand save landed: it holds the winner too. That winner was cleared here on purpose: it stays off this
+ * screen, although the hand mark is gone and the save on its way carries scored finals only. */
+test('a winner taken back by hand and confirmed stays off the screen when an older update arrives behind a scored final', withTimers(async () => {
+  reset();
+  const r = bracketRoom();
+  r.deliver(fillElsewhere(r, 1, 'S8', 'S8', 'S9'));
+  r.app.S.bracket.South[1] = null;                        // taken back by hand
+  r.app.eval('_bracketTappedByHand()');
+  r.app.eval('syncGames()');
+  r.app._debouncedFirestoreWrite();
+  await r.fire();                                         // the correction is on its way
+  r.txs[0].go(); await r.flush();
+  const older = fillElsewhere(r, 3, 'S13', 'S13', 'S4');  // another phone's final, in the pool before the correction lands
+  await r.finish(0);                                      // the correction is in the pool and confirmed
+  assert.equal(r.server().bracket.South[1], null);
+  fill(r, 2, 'S5');
+  await r.fire();                                         // a scored final: its save starts
+  r.txs[1].go(); await r.flush();
+  r.deliver(older);                                       // the older update, delivered late
+  assert.equal(r.app.S.bracket.South[1], null, 'the winner taken back by hand is not back on this screen');
+  assert.equal(r.app.S.bracket.South[2], 'S5', 'the final scored here stays on the screen');
+  for (let n = 0; n < 3; n++) { await r.fire(); for (let i = 0; i < r.txs.length; i++) if (!r.txs[i].done && !r.txs[i].failed) await r.finish(i); r.deliver(r.now()); }
+  assert.equal(r.server().bracket.South[1], null, 'and stays cleared for the pool');
+  assert.equal(r.server().bracket.South[2], 'S5');
+}));

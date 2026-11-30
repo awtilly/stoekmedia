@@ -239,7 +239,7 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
     // than the save on its way, so the screen was kept. That is not a winner cleared here, and the hold stays. Only
     // while every bracket save on its way carries scored finals and nothing else: a hand tap or a Final Four pairing
     // change does clear winners, and is read as before.)
-    let plain = !_bracketByHand; for(let g = f; g && plain; g = g.prev){ if(!g.plain && (g === f || !g.acked)) plain = false; }
+    let plain = !_bracketByHand; for(let g = f; g && plain; g = g.prev){ if(!g.plain) plain = false; } // (a confirmed one still listed too: its own update may not have been shown yet)
     const both = _bracketFillsOnto(plain ? _bracketWithoutUnshown(seen.bracket, S.bracket, remote.bracket) : seen.bracket, S.bracket, remote.bracket);
     // A slot the update fills itself shows the update's winner (another phone wrote that slot, perhaps after this
     // phone's save landed): only winners in slots the update leaves open stay. None left = no hold. (Not a winner
