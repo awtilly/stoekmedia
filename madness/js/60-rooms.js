@@ -785,6 +785,13 @@ function _writeSharedState(){
     } else {
       showToast("Sync error \u2014 changes saved locally");
     }
+    // Given up, and the phone is back in the same room on a later visit: that visit kept this save's values on its
+    // screen while the save was on its way, and nothing here sends them again (the retry above belongs to the visit
+    // the save was made in). The room as last received is shown again, so the screen does not go on showing a
+    // value the room never got. An edit still waiting on this screen is kept by the usual rules and saved.
+    // (Not while another save of this phone that is STILL RUNNING has a key on its way: its update is to come and settles the
+    // screen. Showing the room in between left a winner of the given-up save on the screen with nothing to send it.)
+    if(!here() && roomId && ref.id === roomId && _lastRoomDoc && !_pickInFlight && !Object.keys(_inFlight).some(k => _savesRunning[_inFlight[k].no] && _inFlight[k].no !== writeNo)){ _lastSyncedState = null; _applyRoomSnapshot(_lastRoomDoc); }
   });
   // Counted until its last run is over: connectToRoom keeps what this save's visit knew for as long as it runs.
   _visitSaves[visit] = (_visitSaves[visit] || 0) + 1;
