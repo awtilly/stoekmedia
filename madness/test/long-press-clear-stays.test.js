@@ -2,7 +2,7 @@
 // then no longer in the page, so its touchend never reaches the document listener that used to cancel the click, and
 // the browser taps the freshly drawn team: the winner that was just cleared was set again. The click that ends a
 // touch whose long press fired is now dropped at the document, in the capture phase.
-// (Seen with real touch events in Chrome through madness-scripts/f287-lp-ghost-click-probe.js; these tests cover the glue.)
+// (Seen with real touch events in headless Chrome, phone emulation; these tests cover the glue.)
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const { createApp } = require('./_harness');
