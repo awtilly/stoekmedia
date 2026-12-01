@@ -1341,7 +1341,7 @@ function renderSettings(c){
       <button class="preset-btn ${isP('backLoaded')?'active':''}" onclick="setPreset('backLoaded')">Back-loaded (1,2,4,8,20,40)</button>
       <button class="preset-btn ${isP('flat')?'active':''}" onclick="setPreset('flat')">Flat (1 per round)</button></div>
     <span class="label">Points Per Round</span>
-    <div class="grid-3">${[1,2,3,4,5,6].map(r => `<div><div style="font-size:12px;color:var(--g500);margin-bottom:4px">${RN[r]}</div><input type="number" value="${S.rp[r]}" style="width:100%" onchange="changeScoring(${r},this.value)"></div>`).join('')}</div></div>
+    <div class="grid-3">${[1,2,3,4,5,6].map(r => `<div><div style="font-size:12px;color:var(--g500);margin-bottom:4px">${RN[r]}</div><input type="number" id="rp${r}" value="${S.rp[r]}" style="width:100%" onchange="changeScoring(${r},this.value)"></div>`).join('')}</div></div>
   <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><div style="font-weight:700;margin-bottom:4px">Upset Bonus</div><div style="font-size:13px;color:var(--g500)">Upsets award bonus = seed difference (e.g. 12 beats 5 = +7).</div></div>
     <button class="toggle ${S.ub?'on':'off'}" onclick="toggleUpsetBonus()"><span class="toggle-knob"></span></button></div></div>
   <div class="card"><span class="label">Preview</span><p style="font-size:13px;color:var(--g500);line-height:1.7">12-seed beats 5-seed in R64: Base <strong style="color:var(--gold)">${S.rp[1]}</strong>${S.ub ? ' + Upset <strong style="color:var(--gold)">7</strong>' : ''} = <strong>${S.rp[1]+(S.ub?7:0)} pts</strong></p></div>
@@ -1387,7 +1387,7 @@ function renderSettings(c){
         <button class="btn btn-primary" onclick="addTeam()">Add</button></div></div>
     ${S.teams.length > 0 ? `<div style="border-top:1px solid var(--g200);margin-top:14px;padding-top:14px;text-align:right"><button class="btn btn-danger btn-sm" onclick="clearAllTeams()">Clear All Teams</button></div>` : ''}</div>
   <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center"><div><div style="font-weight:700;margin-bottom:4px">Year</div><div style="font-size:13px;color:var(--g500)">Auto-detected: ${S.year}</div></div>
-    <input type="number" value="${S.year}" style="width:90px" onchange="changeYear(this.value)"></div></div>
+    <input type="number" id="yr" value="${S.year}" style="width:90px" onchange="changeYear(this.value)"></div></div>
   <div class="card" style="border-color:var(--red)"><span class="label" style="color:var(--red)">Danger Zone</span>
     <div class="row" style="justify-content:space-between;align-items:center">
       <div><div style="font-weight:700;margin-bottom:4px">New Tournament</div><div style="font-size:13px;color:var(--g500)">Delete this room and start fresh.</div></div>
@@ -1399,6 +1399,7 @@ async function changeYear(v){
   if(!await requireAdmin()) return;
   S.year = Number(v) || tournamentYear();
   saveState();
+  await tapThrough(); // see there
   render();
 }
 
@@ -1412,10 +1413,20 @@ async function clearAllTeams(){
   render();
 }
 
+/* A points box or the year box saves when it is left, and it is usually left by tapping the next thing: the next
+ * box, a preset, another tab. The save redrew the page in the middle of that tap, so the thing tapped was replaced
+ * under the finger: the next box did not get the cursor and the keyboard closed. The value is still saved at once;
+ * only the redraw waits until the tap is through. The boxes have ids, so the redraw gives the focus back to the box
+ * that was tapped (render() keeps the focused box by its id). */
+function tapThrough(){
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
 async function changeScoring(r, v){
   if(!await requireAdmin()) return;
   S.rp[r] = Number(v) || 0;
   saveState();
+  await tapThrough(); // see there
   render();
 }
 
