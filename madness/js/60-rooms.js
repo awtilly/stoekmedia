@@ -467,6 +467,7 @@ function _writeSharedState(){
   const knownIds = goneInFlight.length ? (_lastSnapshotPlayerIds || []).concat(goneInFlight) : _lastSnapshotPlayerIds;
   let awayTries = 0; // see the catch: runs of this save after its visit ended
   let again = false; // set by the catch when the save is to be run once more
+  let againIn = 0, awayOffline = 0; // an away finals save with no connection: ms until its next run, and how many so far
   const attempt = () => db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     // Cleaned like every copy this device shows: the merge below reads its roster and draft state.
@@ -683,6 +684,11 @@ function _writeSharedState(){
   }).catch(e => {
     // Transactions need the network. Offline, fall back to the plain merge write, which Firestore
     // queues and flushes on reconnect (the pre-transaction behaviour).
+    // Scored finals only, no connection, and this save's visit is over (Home and back while it ran): inside a visit
+    // such a save is tried again from the screen (below), but the screen is no longer this visit's, and queued as
+    // the phone's whole copy it took back a final another phone saved meanwhile. The save itself is still good (its
+    // own keys over whatever the room holds then), so it is run again by itself: 2 s, 4 s, ... at most every 2 min.
+    if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false)) && !here() && _scoredFinalsOnly(base, shared, mine, writeNo)){ again = true; againIn = Math.min(120000, 2000 * ++awayOffline); return; }
     if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false)) && !(here() && _scoredFinalsOnly(base, shared, mine, writeNo))){
       dropInFlight();
       _plainSharedWrite(ref, localJson);
@@ -796,7 +802,7 @@ function _writeSharedState(){
   // Counted until its last run is over: connectToRoom keeps what this save's visit knew for as long as it runs.
   _visitSaves[visit] = (_visitSaves[visit] || 0) + 1;
   _savesRunning[writeNo] = true;
-  const over = () => { if(again){ again = false; run(); return; } delete _savesRunning[writeNo]; delete _saveWrote[writeNo]; delete _landedSeen[writeNo]; delete _saveSends[writeNo]; delete _saveBuilt[writeNo]; for(const id of Object.keys(_handedOver)){ if(_handedOver[id] === writeNo) delete _handedOver[id]; } if(--_visitSaves[visit] <= 0) delete _visitSaves[visit]; };
+  const over = () => { if(again){ again = false; if(againIn){ const d = againIn; againIn = 0; setTimeout(run, d); } else run(); return; } delete _savesRunning[writeNo]; delete _saveWrote[writeNo]; delete _landedSeen[writeNo]; delete _saveSends[writeNo]; delete _saveBuilt[writeNo]; for(const id of Object.keys(_handedOver)){ if(_handedOver[id] === writeNo) delete _handedOver[id]; } if(--_visitSaves[visit] <= 0) delete _visitSaves[visit]; };
   const run = () => attempt().then(over, over);
   run();
 }
