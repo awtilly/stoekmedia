@@ -356,17 +356,41 @@ function _plainSharedWrite(ref, json){
     delete _inFlight.bracket;
   }
   const visit = _roomGeneration;
+  const tapsSent = roomId && ref.id === roomId ? _handTaps : -1; // in the room this write carries the screen, every hand tap so far included
   ref.set({ state: json, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, {merge: true})
     .then(() => {
       settled();
       // The server has this phone's whole copy now: its players are in the room, as after a confirmed save. Without
       // this, one added by this write and taken off again here looked like a player another phone had added, the
       // removal was not sent, and the player stayed in the room for everybody but this phone.
+      if(roomId === id && visit === _roomGeneration && tapsSent === _handTaps) _bracketByHand = 0; // the taps it carried are in the room
       if(roomId !== id || visit !== _roomGeneration || !_lastSnapshotPlayerIds) return;
       try { _lastSnapshotPlayerIds = Array.from(new Set(_lastSnapshotPlayerIds.concat((JSON.parse(json).players || []).map(p => p && p.id).filter(Boolean)))); } catch(e){}
     }, err => { settled(); console.warn("Firestore offline write error:", err); });
 }
 
+// The number of the first save that carries a winner set or cleared by hand (70-logic.js), 0 for none. Until a save
+// from that number on is confirmed, a bracket save that finds no connection is queued as before: a commissioner's
+// tap has to survive the app being closed, and nothing would fill it in again.
+let _bracketByHand = 0;
+let _handTaps = 0; // counts them: a queued write ends the wait only if no tap came after it was handed over
+function _bracketTappedByHand(){ _bracketByHand = _writeSeq + 1; _handTaps++; }
+// A save that carries nothing but winners filled into open bracket slots (and the games list they make). Queued
+// offline it would go out later as this phone's whole copy of the room and empty every winner other phones saved
+// in the meantime; the finals are on the scoreboard, so it can simply be tried again when the connection is back.
+function _onlyBracketFills(base, shared, mine){
+  if(!base || !mine || !mine.length || mine.some(k => k !== 'bracket' && k !== 'games') || !base.bracket || !shared.bracket) return false;
+  for(const r of Object.keys(base.bracket)){
+    const a = base.bracket[r] || [], b = shared.bracket[r] || [];
+    // (A winner CHANGED is a commissioner's correction and still goes the old way. A slot merely empty on this screen is not.)
+    for(let i = 0; i < a.length; i++){ if(a[i] && b[i] && a[i] !== b[i]) return false; }
+  }
+  return true;
+}
+// That, and no winner set by hand among them: finals a score check filled, which it can fill again.
+function _scoredFinalsOnly(base, shared, mine, writeNo){
+  return !(_bracketByHand && _bracketByHand <= writeNo) && _onlyBracketFills(base, shared, mine);
+}
 /* Write the shared (non-view) part of S to the current room's document now. */
 function _writeSharedState(){
   const localJson = _sharedJson();
@@ -413,7 +437,9 @@ function _writeSharedState(){
   // Same while an earlier plain write for this room is still waiting in that queue (the connection has only just
   // come back): Firestore sends its queue in order, but a transaction does not wait for it. The transaction would
   // commit first and the older queued copy of the room would then land on top of it, undoing this edit.
-  if((typeof navigator !== 'undefined' && navigator.onLine === false) || _queuedPlainWrites[roomId]){ _plainSharedWrite(ref, localJson); return; }
+  // (Not a save that only carries scored finals: see _scoredFinalsOnly. It goes on to the transaction, which fails
+  // without a connection and is tried again.)
+  if((typeof navigator !== 'undefined' && navigator.onLine === false && !_scoredFinalsOnly(base, shared, mine, writeNo)) || _queuedPlainWrites[roomId]){ _plainSharedWrite(ref, localJson); return; }
   if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') { const was = _inFlight[k]; _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false, prev: k === 'bracket' && was && !was.acked && was.no !== writeNo ? was : null }; } }
   _saveSends[writeNo] = (shared.players || []).map(p => p && p.id);
   const adding = []; // the players this save is adding
@@ -628,6 +654,7 @@ function _writeSharedState(){
     for(const id of Object.keys(_rosterInFlight)){ if(_rosterInFlight[id] === writeNo && !(_rosterAcked[id] && _rosterAcked[id].no === writeNo)){ delete _rosterInFlight[id]; if(here() && !(S.players || []).some(p => p && p.id === id)) _rosterGone[id] = 3; } } // confirmed: its echo brings these players, and a snapshot after it may already have them removed again
     _writeRetries = 0;
     if(here() && _lastSyncedState === preState) _lastSyncedState = null; // the room this save was built on is no longer "already shown"
+    if(_bracketByHand && _bracketByHand <= writeNo && mine && mine.includes('bracket')) _bracketByHand = 0; // the tap is in the room
     // The server has the save. A key of it that a snapshot was held back for: if that snapshot is not the state
     // the transaction read (so it may already be newer than this save, with another phone's change on top), show
     // what it said after all. Otherwise the echo is still to come; from here on any snapshot is taken at its word.
@@ -651,7 +678,7 @@ function _writeSharedState(){
   }).catch(e => {
     // Transactions need the network. Offline, fall back to the plain merge write, which Firestore
     // queues and flushes on reconnect (the pre-transaction behaviour).
-    if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false))){
+    if(e && (e.code === 'unavailable' || e.code === 'failed-precondition' || (typeof navigator !== 'undefined' && navigator.onLine === false)) && !(here() && _scoredFinalsOnly(base, shared, mine, writeNo))){
       dropInFlight();
       _plainSharedWrite(ref, localJson);
       return;
@@ -900,6 +927,7 @@ function connectToRoom(code){
   _sharedAtSync = _sharedJson();
   _droppedDuringPick = null;
   _writeRetries = 0;
+  _bracketByHand = 0;
   _resendKeys = {}; // the refused saves of the room just left are not this room's
   unsubRoom = db.collection("rooms").doc(code).onSnapshot(doc => {
     if(gen !== _roomGeneration) return; // stale listener
