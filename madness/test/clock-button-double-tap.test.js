@@ -8,7 +8,7 @@ const { createApp } = require('./_harness');
 /* "Pause clock" and "Resume clock" are drawn in the same place, so the second tap of a double tap on Pause landed on
  * the Resume button that had just replaced it: the clock ran again as if Pause had not been tapped (and the other
  * way round). The buttons now go through clockButton(), which ignores a tap on the other button for 400 ms.
- * (Seen with a real double tap in Chrome: madness-scripts/f292-clock-double-tap-probe.html.txt.) */
+ * (Seen with a real double tap in headless Chrome, phone emulation.) */
 let pagesLoaded = false;
 function clockApp() {
   const app = createApp();
