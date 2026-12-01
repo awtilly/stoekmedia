@@ -49,6 +49,34 @@ function bracketScrollRestore(wrap, keep){
   if(wrap.getAttribute('data-region') === keep.region) wrap.scrollLeft = keep.left;
 }
 
+/* The team form in Settings (name, seed, region, the bulk list). Every redraw draws it empty again, and a redraw
+ * comes with any change from another phone (somebody joins the pool), so a half-filled form or a pasted list was
+ * gone, and the seed and region went back to the first choice. What the boxes hold is read before the redraw and
+ * put back into the boxes the redraw left untouched. Add and Import empty the box they used themselves. */
+const TEAM_FORM_IDS = ['tn', 'ts', 'tr', 'bt'];
+function teamFormKeep(byId){
+  const kept = [];
+  for(const id of TEAM_FORM_IDS){
+    const el = byId(id);
+    if(el && typeof el.value === 'string' && el.value !== '') kept.push({ id, value: el.value });
+  }
+  return kept;
+}
+function teamFormRestore(kept, byId){
+  for(const k of kept){
+    const el = byId(k.id);
+    if(!el || el.value === k.value) continue;
+    if(el.tagName === 'SELECT'){
+      if(el.selectedIndex > 0) continue; // drawn with a choice of its own
+      const drawn = el.value;
+      el.value = k.value;
+      if(el.value !== k.value) el.value = drawn; // a choice the new list does not have
+    } else if(el.value === ''){
+      el.value = k.value;
+    }
+  }
+}
+
 /* ── Main Render ── */
 function render(){
   try {
@@ -59,6 +87,7 @@ function render(){
   const _scrollEl = document.querySelector('.content-scroll');
   const _scrollTop = _scrollEl ? _scrollEl.scrollTop : 0;
   const _bracketKeep = bracketScrollKeep(document.querySelector('.bracket-wrap'));
+  const _formKeep = teamFormKeep(id => document.getElementById(id));
   if(roomId && !adminUnlocked){
     const myId = getMyPlayerId();
     if(!myId || !S.players.some(p => p.id === myId)){ renderJoinScreen(); return; }
@@ -122,6 +151,7 @@ function render(){
   const _scrollAfter = document.querySelector('.content-scroll');
   if(_scrollAfter && _scrollTop) _scrollAfter.scrollTop = _scrollTop;
   if(_bracketKeep) bracketScrollRestore(document.querySelector('.bracket-wrap'), _bracketKeep);
+  if(_formKeep.length) teamFormRestore(_formKeep, id => document.getElementById(id));
   if(roomId && getMyPlayerId()) showNotificationPrompt();
   } catch(e) {
     console.error('Render error:', e);
@@ -305,6 +335,7 @@ async function addTeam(){
   const n = document.getElementById("tn").value.trim();
   if(!n) return;
   S.teams.push({id: generateId(), name: n, seed: Number(document.getElementById("ts").value), region: document.getElementById("tr").value});
+  document.getElementById("tn").value = ''; // added: the name is used up (it stayed in the box after Enter, and a second Enter added the team again)
   saveState();
   render();
   setTimeout(() => document.getElementById("tn")?.focus(), 0);
@@ -328,6 +359,8 @@ async function parseBulkImport(){
     }
   }
   if(skipped > 0) showToast(`${skipped} line(s) skipped (invalid seed, region, or duplicate)`);
+  const _bulk = document.getElementById("bt");
+  if(_bulk) _bulk.value = ''; // imported: the list is used up
   saveState();
   render();
 }
