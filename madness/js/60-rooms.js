@@ -399,7 +399,7 @@ function _writeSharedState(){
   if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') _keyWriteNo[k] = writeNo; }
   // (One no longer on this screen was removed here in the meantime: remembered, a later snapshot can still bring them.)
   const dropRoster = handOver => { for(const id of Object.keys(_rosterInFlight)){ if(_rosterInFlight[id] !== writeNo) continue; const heir = handOver && _addHeir(id, writeNo); if(heir){ _rosterInFlight[id] = heir; _handedOver[id] = heir; continue; } delete _rosterInFlight[id]; if(here() && !(S.players || []).some(p => p && p.id === id)) _rosterGone[id] = 3; } };
-  const dropInFlight = handOver => { dropRoster(handOver); for(const id of Object.keys(_rosterRemoving)){ if(_rosterRemoving[id] === writeNo) delete _rosterRemoving[id]; } for(const k of Object.keys(_inFlight)){ if(_inFlight[k].no === writeNo) delete _inFlight[k]; } };
+  const dropInFlight = handOver => { dropRoster(handOver); for(const id of Object.keys(_rosterRemoving)){ if(_rosterRemoving[id] === writeNo) delete _rosterRemoving[id]; } for(const k of Object.keys(_inFlight)){ for(let g = _inFlight[k]; g.prev; ){ if(g.prev.no === writeNo) g.prev = g.prev.prev || null; else g = g.prev; } if(_inFlight[k].no === writeNo){ const was = _inFlight[k].prev; if(was && !!S[k] && _bracketHasAll(S[k], _inFlight[k].v)) _inFlight[k] = was; else delete _inFlight[k]; } } };
   let preAtSaved = null;
   let preState = null; // what the server held when the transaction (its last run) read the room
   let expectSynced = _lastSyncedState; // what _lastSyncedState holds unless a snapshot is applied during the write
@@ -414,7 +414,7 @@ function _writeSharedState(){
   // come back): Firestore sends its queue in order, but a transaction does not wait for it. The transaction would
   // commit first and the older queued copy of the room would then land on top of it, undoing this edit.
   if((typeof navigator !== 'undefined' && navigator.onLine === false) || _queuedPlainWrites[roomId]){ _plainSharedWrite(ref, localJson); return; }
-  if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false }; }
+  if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') { const was = _inFlight[k]; _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false, prev: k === 'bracket' && was && !was.acked && was.no !== writeNo ? was : null }; } }
   _saveSends[writeNo] = (shared.players || []).map(p => p && p.id);
   const adding = []; // the players this save is adding
   if(mine && mine.includes('players')){
@@ -634,6 +634,7 @@ function _writeSharedState(){
     let reapply = rosterReapply;
     for(const k of Object.keys(_inFlight)){
       const f = _inFlight[k];
+      for(let g = f.prev; g; g = g.prev){ if(g.no === writeNo) g.acked = true; }
       if(f.no !== writeNo) continue;
       f.acked = true;
       // Not a key edited again since (that edit is waiting in the debounce): the older snapshot's value would become
