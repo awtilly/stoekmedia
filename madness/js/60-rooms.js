@@ -920,6 +920,7 @@ async function createRoom(){
   const existing = await db.collection("rooms").doc(code).get().catch(() => ({ exists: false }));
   if(existing.exists){ await appAlert("That room name is already taken. Try another."); return; }
   const pin = await appPrompt("Set a 4-digit admin PIN to protect editing:", { title: 'Set Admin PIN', placeholder: '4-digit PIN' });
+  if(pin == null) return; // Cancel (or a tap outside the box) is not a wrong PIN: no alert
   if(!pin || !/^\d{4}$/.test(pin.trim())){ await appAlert("PIN must be exactly 4 digits."); return; }
   const hashedPin = await hashPin(pin.trim());
   roomId = code;
