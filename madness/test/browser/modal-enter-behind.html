@@ -1,0 +1,78 @@
+<!doctype html>
+<!--
+  Browser check: a confirm or alert (no input) takes the keyboard focus off the button that opened it
+  (js/40-ui.js). With focus left on that button, Enter or Space pressed it again and stacked a second
+  dialog on top of the first. A script cannot send a real Enter to a button, so the check is where the
+  focus is: on the dialog's box while it is open, back on the opener once it has closed.
+  Run: node scripts/browser-check.js modal-enter-behind
+  Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<button id="opener">Reset Draft</button>
+<input id="field" value="">
+<pre id="out"></pre>
+<script>
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+</script>
+<script src="../../js/40-ui.js"></script>
+<script>
+(async () => {
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const btn = document.getElementById('opener'), field = document.getElementById('field');
+  const box = () => document.querySelector('.modal-overlay:last-of-type .modal-box');
+
+  btn.focus();
+  check(document.activeElement === btn, 'the opener button has the focus before the dialog');
+  const c = appConfirm('Reset the entire draft?', { title: 'Reset Draft', danger: true, confirmLabel: 'Reset' });
+  check(document.activeElement !== btn, 'confirm: the focus has left the button behind the dialog');
+  check(document.activeElement === box(), 'confirm: the focus is on the dialog box');
+  check(document.activeElement.tagName !== 'BUTTON', 'confirm: no button is focused, so a held Enter confirms nothing');
+  document.querySelector('.modal-overlay')._close(true);
+  check((await c) === true, 'confirm still resolves with the answer');
+  check(document.querySelector('.modal-overlay') === null, 'overlay removed after close');
+  check(document.activeElement === btn, 'the focus is back on the opener after the dialog closed');
+
+  const a = appAlert('Enter a room name.');
+  check(document.activeElement === box(), 'alert: the focus is on the dialog box');
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  check((await a) === null, 'Escape still closes it');
+  check(document.activeElement === btn, 'alert: the focus is back on the opener');
+
+  // The person moved on while the dialog was closing: the focus is not pulled back.
+  const m = appAlert('Moved on');
+  document.querySelector('.modal-overlay')._close(true);
+  field.focus();
+  await m;
+  check(document.activeElement === field, 'a field focused meanwhile keeps the focus');
+
+  // The opener is gone when the dialog closes (the page was redrawn): nothing to go back to, no error.
+  btn.focus();
+  const g = appConfirm('Gone?');
+  btn.remove();
+  document.querySelector('.modal-overlay')._close(false);
+  check((await g) === false, 'opener removed meanwhile: the dialog still resolves');
+  check(document.activeElement === document.body, 'opener removed meanwhile: the focus stays on the page');
+
+  // A prompt is unchanged: its input has the focus, and nothing pulls it back afterwards.
+  field.focus();
+  const p = appPrompt('Name?');
+  const input = document.querySelector('.modal-input');
+  check(document.activeElement === input, 'prompt: the input is focused as before');
+  input.closest('.modal-overlay')._close('x');
+  check((await p) === 'x', 'prompt resolves as before');
+  check(document.activeElement !== field, 'prompt: the focus is not moved afterwards (unchanged)');
+
+  // Two dialogs, the second opened from code while the first is up: each has its own box.
+  const under = appConfirm('Under?'), top = appAlert('On top');
+  check(document.activeElement === box(), 'stacked: the focus is on the dialog on top');
+  document.querySelectorAll('.modal-overlay')[1]._close(true);
+  await top;
+  document.querySelector('.modal-overlay')._close(false);
+  check((await under) === false, 'stacked: both resolve');
+  await wait(50);
+  check(document.querySelector('.modal-overlay') === null, 'stacked: nothing left open');
+  document.getElementById('out').textContent = out.join(String.fromCharCode(10));
+})().catch(e => { document.getElementById('out').textContent = 'FAIL exception: ' + e.message; });
+</script>
