@@ -410,8 +410,22 @@ what a room stores, from now on:
   cannot learn this any more, but every build from the next one on could, which makes later changes to what
   a room stores safe. Not built; say the word.
 - The stack of sync fixes waiting on `madness/staging-all` adds no room field (checked 2026-12-01: the
-  field names read and written are the same as on `main`), so it does not widen this gap; its fixes work on
-  the phones that have them, and an older phone in the same pool still behaves as it does today.
+  field names read and written are the same as on `main`), so it does not widen the gap above. But **its
+  protection only holds when every phone in the pool has it.** Measured 2026-12-01 with the sync simulator
+  (three phones adding and removing players and changing settings at the same moment, 300 simulated
+  sessions, a room far busier than a real one; first reading of a new simulator variant, the cause of each
+  loss not traced):
+
+  | Phones in the pool | Sessions in which a change was lost or came back |
+  |--------------------|--------------------------------------------------|
+  | 3 on the stack | 0 of 300 |
+  | 2 on the stack, 1 on today's `main` | 259 of 300 |
+  | 1 on the stack, 2 on today's `main` | 297 of 300 |
+  | 3 on today's `main` (the live site today) | 300 of 300 |
+
+  A mixed pool is never worse than today and the kinds of loss are the same, but one phone on older code is
+  enough to bring most of them back. So when the stack is merged, the app build that carries it should be in
+  the store well before the first draft; until phones have updated, the website is the safe way in.
 - Before each new build, note in section 12's table which commit it was cut from, so a later question
   "does the app have fix X" has an answer.
 
