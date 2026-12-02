@@ -352,6 +352,62 @@ running the exact build being submitted (section 12's ten-second check, then the
 placeholder is replaced with something the reviewer can actually do, or the sentence is cut; (4) the subtitle in
 section 2 is updated to whichever 30-character version Joe picks.
 
+## 14. After launch: the app is on the App Store (added 2026-12-01)
+
+Seen 2026-12-01 22:00 EST: `https://apps.apple.com/app/id6829126016` answers 200 ("Madness Draft", version 1.0.1,
+free, Sports, minimum iOS 15.0, released 2026-12-01). The link in every invite and on the join screen now leads
+somewhere. The go/no-go date of 2027-02-01 (section 9) is met two months early; what is left of this plan is
+upkeep. Three things change with a live app.
+
+### 14.1 Which build is live (one line from Joe)
+
+The repository still says build 8 (`CURRENT_PROJECT_VERSION = 8`, cut 2026-11-10). Section 12's table says what
+that means: a build cut before 2026-11-30 has the share sheet and invite links, **no push and no haptics**, and
+the store description promises "a push notification when it's your turn to pick". If the live build was cut
+from `main` after the 2026-11-30 merge, commit the bumped `project.pbxproj` so the table can name it. If it is
+build 8, the next update should be cut from `main` soon, and push additionally needs section 5 (the payload
+change in `functions/` and the APNs key), without which iOS shows nothing while the app is in the background.
+
+### 14.2 The app does not update with the website
+
+The website serves `main` within minutes of a merge. The app runs the copy of `index.html` and `js/` that was
+bundled on the day of its build, until a new build passes review and the phone installs it. So:
+
+- A fix merged to `main` reaches app users only with the next App Store update. Batch fixes into an update
+  before each stretch that matters: before the first drafts (Selection Sunday 2027-03-14) and before the first
+  round. Review usually takes a day or two; allow a week.
+- A bug found on tournament night in the app cannot be fixed that night. The website can: "open
+  stoekmedia.com/madness in Safari" is the fallback to tell a pool, and it works with the same room and PIN.
+- The code freeze of 2027-02-15 is also the natural date for the last pre-tournament build.
+
+### 14.3 Old and new code share the same rooms
+
+A pool will have website players on today's `main` and app players on an older bundle, all reading and
+writing the same room. Every phone writes the whole room state as it understands it. Rules for any change to
+what a room stores, from now on:
+
+- **Add, never repurpose.** A new field is safe when older code ignores it (older code keeps fields it does
+  not know and writes them back unchanged; checked 2026-12-01 for build 8). Changing what an existing field
+  means is not safe.
+- **Known gap, build 8 only:** rooms now store the Final Four pairing (`ffPairs`, on `main` since
+  2026-11-30). Build 8 does not read it and always pairs South with East and Midwest with West. In a year
+  whose real pairing differs, a build 8 phone shows the wrong semifinals, and a semifinal winner set by hand
+  on that phone lands in the wrong game for everybody. 2026 had the default pairing; 2027 is known on
+  Selection Sunday. A build cut from today's `main` does not have this gap, which is the strongest reason
+  to settle 14.1 before March.
+- The stack of sync fixes waiting on `madness/staging-all` adds no room field (checked 2026-12-01: the
+  field names read and written are the same as on `main`), so it does not widen this gap; its fixes work on
+  the phones that have them, and an older phone in the same pool still behaves as it does today.
+- Before each new build, note in section 12's table which commit it was cut from, so a later question
+  "does the app have fix X" has an answer.
+
+### 14.4 Minimum iOS version
+
+The listing says iOS 15.0. On iOS 15.0 to 15.3 the function the app uses to make ids does not exist, so Join
+with a new name, Add player and Add team do nothing there. The fix is staged as `madness/id-without-randomuuid`
+(11 lines); the alternative is to raise the minimum to 15.4 in Xcode. Either way it needs a new build to
+reach the app.
+
 ## Appendix A. Every place the "March Madness" name lives (inventory 2026-10-17)
 
 > **Resolved 2026-10-31.** The name is "Madness Draft" (commit 86e46c6a on `main`, after the `APP_NAME` helper from PR #43). Every row below now reads "Madness Draft"; the only leftover is the `functions/package.json` description, which is not user-visible and is Joe-only. Kept as the historical inventory.
