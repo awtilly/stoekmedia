@@ -429,9 +429,9 @@ what a room stores, from now on:
   | Phones in the pool | Nights with a decided winner emptied for a while | Nights ending without all 63 winners |
   |--------------------|--------------------------------------------------|--------------------------------------|
   | 4 on the stack | 0 of 100 | 0 |
-  | 3 on the stack, 1 on today's `main` | 19 of 100 | 0 |
-  | 2 on the stack, 2 on today's `main` | 33 of 100 | 1 |
-  | 4 on today's `main` (the live site today) | 32 of 100 | 2 |
+  | 3 on the stack, 1 on today's `main` | 20 of 100 | 1 |
+  | 2 on the stack, 2 on today's `main` | 26 of 100 | 1 |
+  | 4 on today's `main` (the live site today) | 45 of 100 | 8 |
 
   A mixed pool is about as good as its oldest phones, not worse than today, and the kinds of loss are the
   same; one phone on older code is enough to bring a large part of them back. So when the stack is merged, the app build that carries it should be in
