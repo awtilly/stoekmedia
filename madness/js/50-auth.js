@@ -284,6 +284,7 @@ function renderJoinScreen(){
   const started = !!(S.ds && S.ds.started);
   const needKey = !!S.joinKey && knownJoinKey(roomId) !== S.joinKey;
   const status = !started ? 'Draft not started' : S.ds.complete ? 'Draft complete' : 'Draft in progress';
+  const meta = loading ? 'Loading the room\u2026' : `${players.length} player${players.length !== 1 ? 's' : ''} \u00b7 ${status}${S.year ? ' \u00b7 ' + escapeHtml(S.year) + ' tournament' : ''}`;
   // Every room update redraws this screen (somebody else has just joined). When this room's form is already on
   // the page only the list of names is refreshed: rebuilding the form wiped the name and PIN being typed and
   // closed the keyboard, and on join night an update arrives every few seconds. A change to the form itself
@@ -292,6 +293,10 @@ function renderJoinScreen(){
   const list = document.getElementById('join-returning');
   if(list && _joinScreenKey === screenKey && document.getElementById('join-name')){
     list.innerHTML = _joinReturningHTML(players, started);
+    // The "3 players" line above the form belongs to the same update: it kept the number of the first draw while
+    // the names below it grew.
+    const metaEl = document.getElementById('join-meta');
+    if(metaEl) metaEl.innerHTML = meta;
     return;
   }
   _joinScreenKey = screenKey;
@@ -299,7 +304,7 @@ function renderJoinScreen(){
     <div class="lobby">
       ${appTitleHTML()}
       <p class="lobby-sub">You're invited to <strong>${escapeHtml(roomId)}</strong></p>
-      <p class="join-meta">${loading ? 'Loading the room\u2026' : `${players.length} player${players.length !== 1 ? 's' : ''} \u00b7 ${status}${S.year ? ' \u00b7 ' + escapeHtml(S.year) + ' tournament' : ''}`}</p>
+      <p class="join-meta" id="join-meta">${meta}</p>
       ${loading ? `<div class="lobby-card">
         <p>Getting the players and settings. If this takes more than a few seconds, check your connection.</p>
       </div>` : started ? `<div class="lobby-card">
