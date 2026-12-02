@@ -413,9 +413,24 @@ what a room stores, from now on:
   it does add one inside the draft state: a counter of draft starts and resets (`ds.epoch`), which the
   stack uses to refuse a pick or an undo that belongs to an earlier draft. A phone on older code does not
   know that counter and can hand the pool an older value of it with its next save. What that does on a
-  draft night with one older phone has **not** been measured reliably yet (a first simulator reading shows
-  the counter going backwards in some sessions; the checker it uses misreads older code in other places, so
-  no number is given here). Until it is, treat a draft with mixed app versions as untested. Besides, **its
+  draft night was measured 2026-12-02 with the draft simulator: four phones, 300 simulated drafts, three
+  phones on the stack and one on today's `main` as an ordinary player (not the commissioner), two random
+  seeds each:
+
+  | What the older phone does during the draft | Drafts with an error (of 300) | of those: a pick taken back | draft left one turn past a team nobody holds |
+  |--------------------------------------------|-------------------------------|-----------------------------|----------------------------------------------|
+  | makes its picks, switches tabs | 0 and 0 | 0 | 0 |
+  | also sets a PIN on its seat during the draft (first tap on its name) | 27 and 30 | 23 and 26 | 3 and 3 |
+  | also changes settings, names and the player order all the time (a far busier room than a real one) | 182 and 177 | 165 and 165 | 41 and 37 |
+
+  So an older phone's **picks are safe**: they reach the pool the same way on old and new code. Every
+  other save made by older code sends that phone's whole copy of the pool; when it lands right after
+  somebody else's pick, that pick is gone and has to be made again (the same thing the live site does
+  today between any two phones). The last column is the one case that was new with a mixed pool; the
+  waiting fix `madness/save-room-draft-behind` takes it to 0 in all three rows (the picks taken back stay,
+  they are the older phone's doing). All four phones on the stack: 0 of 300 in every row. Not measured:
+  the older phone as the commissioner (the checker misreads older code's Undo), and build 8 itself (the
+  older phone here runs today's `main`). Besides, **the stack's
   protection only holds when every phone in the pool has it.** Measured 2026-12-01 with the sync simulator
   (three phones adding and removing players and changing settings at the same moment, 300 simulated
   sessions, a room far busier than a real one; first reading of a new simulator variant, the cause of each
@@ -440,7 +455,7 @@ what a room stores, from now on:
 
   In these two simulations (players and settings; tournament night) a mixed pool is about as good as its
   oldest phones, not worse than today, and the kinds of loss are the same; one phone on older code is
-  enough to bring a large part of them back. Draft night is the open case named above. So when the stack is merged, the app build that carries it should be in
+  enough to bring a large part of them back. Draft night: the table further up. So when the stack is merged, the app build that carries it should be in
   the store well before the first draft; until phones have updated, the website is the safe way in.
 - Before each new build, note in section 12's table which commit it was cut from, so a later question
   "does the app have fix X" has an answer.
