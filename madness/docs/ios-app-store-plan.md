@@ -409,8 +409,13 @@ what a room stores, from now on:
   a build that is older would say "Update the app to open this pool" instead of writing to it. Build 8
   cannot learn this any more, but every build from the next one on could, which makes later changes to what
   a room stores safe. Not built; say the word.
-- The stack of sync fixes waiting on `madness/staging-all` adds no room field (checked 2026-12-01: the
-  field names read and written are the same as on `main`), so it does not widen the gap above. But **its
+- The stack of sync fixes waiting on `madness/staging-all` adds no field at the top of the room state, but
+  it does add one inside the draft state: a counter of draft starts and resets (`ds.epoch`), which the
+  stack uses to refuse a pick or an undo that belongs to an earlier draft. A phone on older code does not
+  know that counter and can hand the pool an older value of it with its next save. What that does on a
+  draft night with one older phone has **not** been measured reliably yet (a first simulator reading shows
+  the counter going backwards in some sessions; the checker it uses misreads older code in other places, so
+  no number is given here). Until it is, treat a draft with mixed app versions as untested. Besides, **its
   protection only holds when every phone in the pool has it.** Measured 2026-12-01 with the sync simulator
   (three phones adding and removing players and changing settings at the same moment, 300 simulated
   sessions, a room far busier than a real one; first reading of a new simulator variant, the cause of each
@@ -433,8 +438,9 @@ what a room stores, from now on:
   | 2 on the stack, 2 on today's `main` | 26 of 100 | 1 |
   | 4 on today's `main` (the live site today) | 45 of 100 | 8 |
 
-  A mixed pool is about as good as its oldest phones, not worse than today, and the kinds of loss are the
-  same; one phone on older code is enough to bring a large part of them back. So when the stack is merged, the app build that carries it should be in
+  In these two simulations (players and settings; tournament night) a mixed pool is about as good as its
+  oldest phones, not worse than today, and the kinds of loss are the same; one phone on older code is
+  enough to bring a large part of them back. Draft night is the open case named above. So when the stack is merged, the app build that carries it should be in
   the store well before the first draft; until phones have updated, the website is the safe way in.
 - Before each new build, note in section 12's table which commit it was cut from, so a later question
   "does the app have fix X" has an answer.
