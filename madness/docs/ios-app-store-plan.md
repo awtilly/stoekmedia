@@ -428,9 +428,14 @@ what a room stores, from now on:
   somebody else's pick, that pick is gone and has to be made again (the same thing the live site does
   today between any two phones). The last column also shows up when a phone with the fixes saves with no connection; the
   waiting fix `madness/save-room-draft-behind` takes it to 0 in all three rows (the picks taken back stay,
-  they are the older phone's doing). All four phones on the stack: 0 of 300 in every row. Not measured:
-  the older phone as the commissioner (the checker misreads older code's Undo), and build 8 itself (the
-  older phone here runs today's `main`). Besides, **the stack's
+  they are the older phone's doing). All four phones on the stack: 0 of 300 in every row.
+  The **commissioner's phone is the one that matters**: on older code its Pause and Resume of the pick
+  clock are such whole-copy saves (in a first simulator reading with an older commissioner who only picks,
+  pauses and undoes, picks were taken back only when the clock was paused or resumed; with no pause, none
+  in 300 drafts), and a pick it makes for another player can still go to the next player in line (fixed by
+  the waiting `madness/admin-pick-moved`). No rate is given: the simulated commissioner pauses far more
+  often than a real one. For draft night: run the draft from the website or from an updated app. Not
+  measured: build 8 itself (the older phone here runs today's `main`). Besides, **the stack's
   protection only holds when every phone in the pool has it.** Measured 2026-12-01 with the sync simulator
   (three phones adding and removing players and changing settings at the same moment, 300 simulated
   sessions, a room far busier than a real one; first reading of a new simulator variant, the cause of each
