@@ -37,23 +37,6 @@ function goHome() {
   renderLobby();
 }
 
-/* The box with the cursor in it, over a redraw. A box drawn empty gets back what it held (as before). A box drawn
- * WITH a value (points per round, the year) was put back to the stored value while somebody was typing in it,
- * whenever a change from another phone redrew the page. `typed` says the box holds an edit that has not been
- * handed in yet: then what was typed wins. Returns the value to put into the redrawn box, or null to leave it. */
-function focusedBoxValue(keep, drawnValue){
-  if(!keep) return null;
-  if(keep.typed) return drawnValue === keep.value ? null : keep.value;
-  return drawnValue === '' && keep.value ? keep.value : null;
-}
-/* An edit is handed in with the box's change event (Enter, or leaving the box). From then on the page decides
- * what the box shows: the saved value, or the room's value again after a refused or unusable entry. */
-function boxEditHandedIn(e){
-  const el = e && e.target;
-  if(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && typeof el.value === 'string') el.defaultValue = el.value;
-}
-if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('change', boxEditHandedIn, true);
-
 /* ── Main Render ── */
 function render(){
   try {
@@ -133,6 +116,23 @@ function render(){
     if(app) app.innerHTML = `<div style="padding:40px;text-align:center"><h2 style="color:var(--red,#c00)">Something went wrong</h2><p style="margin:12px 0;color:#666">${escapeHtml(e.message || 'An unexpected error occurred.')}</p><button class="btn btn-primary" onclick="location.reload()">Reload</button></div>`;
   }
 }
+
+/* The box with the cursor in it, over a redraw. A box drawn empty gets back what it held (as before). A box drawn
+ * WITH a value (points per round, the year) was put back to the stored value while somebody was typing in it,
+ * whenever a change from another phone redrew the page. `typed` says the box holds an edit that has not been
+ * handed in yet: then what was typed wins. Returns the value to put into the redrawn box, or null to leave it. */
+function focusedBoxValue(keep, drawnValue){
+  if(!keep) return null;
+  if(keep.typed) return drawnValue === keep.value ? null : keep.value;
+  return drawnValue === '' && keep.value ? keep.value : null;
+}
+/* An edit is handed in with the box's change event (Enter, or leaving the box). From then on the page decides
+ * what the box shows: the saved value, or the room's value again after a refused or unusable entry. */
+function boxEditHandedIn(e){
+  const el = e && e.target;
+  if(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && typeof el.value === 'string') el.defaultValue = el.value;
+}
+if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('change', boxEditHandedIn, true);
 
 async function openSettings(){
   if(!adminUnlocked){
