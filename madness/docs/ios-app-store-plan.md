@@ -426,7 +426,7 @@ what a room stores, from now on:
   So an older phone's **picks are safe**: they reach the pool the same way on old and new code. Every
   other save made by older code sends that phone's whole copy of the pool; when it lands right after
   somebody else's pick, that pick is gone and has to be made again (the same thing the live site does
-  today between any two phones). The last column is the one case that was new with a mixed pool; the
+  today between any two phones). The last column also shows up when a phone with the fixes saves with no connection; the
   waiting fix `madness/save-room-draft-behind` takes it to 0 in all three rows (the picks taken back stay,
   they are the older phone's doing). All four phones on the stack: 0 of 300 in every row. Not measured:
   the older phone as the commissioner (the checker misreads older code's Undo), and build 8 itself (the
