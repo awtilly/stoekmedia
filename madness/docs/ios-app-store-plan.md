@@ -389,12 +389,26 @@ what a room stores, from now on:
 - **Add, never repurpose.** A new field is safe when older code ignores it (older code keeps fields it does
   not know and writes them back unchanged; checked 2026-12-01 for build 8). Changing what an existing field
   means is not safe.
-- **Known gap, build 8 only:** rooms now store the Final Four pairing (`ffPairs`, on `main` since
-  2026-11-30). Build 8 does not read it and always pairs South with East and Midwest with West. In a year
-  whose real pairing differs, a build 8 phone shows the wrong semifinals, and a semifinal winner set by hand
-  on that phone lands in the wrong game for everybody. 2026 had the default pairing; 2027 is known on
-  Selection Sunday. A build cut from today's `main` does not have this gap, which is the strongest reason
-  to settle 14.1 before March.
+- **Known gap, builds cut before 2026-11-30 (build 8 and older):** rooms now store the Final Four pairing
+  (`ffPairs`, on `main` since 2026-11-30). Those builds do not read it and always pair South with East and
+  Midwest with West. 2026 had that pairing; 2025 did not; 2027 is known on Selection Sunday. Measured
+  2026-12-01 by running build 8's own code on a room made by `main` with the pairing South-West /
+  East-Midwest and both semifinals decided:
+  - when the old build rebuilds the games list (after a score check of its own fills a game, or a hand tap),
+    it lists the semifinals as South v East and Midwest v West, so both semifinal winners count as
+    eliminated; that list travels to the whole pool with the phone's next save;
+  - when a commissioner on the old build sets or corrects **any** regional game by hand, both semifinal
+    winners are emptied for the whole pool (31 points for each winner drop to 15), until a phone on newer
+    code fills them in again from the scores or by hand.
+
+  Nothing on the website side can stop an older build from doing this; the cure is that no phone in March
+  still runs such a build. A build cut from today's `main` reads the pairing and does neither. This is the
+  strongest reason to settle 14.1 and, if the live build is older, to ship an update well before
+  Selection Sunday (phones update on their own within days when automatic updates are on, not all do).
+- **Worth adding before the next build: a version line.** A room could carry the lowest build it needs, and
+  a build that is older would say "Update the app to open this pool" instead of writing to it. Build 8
+  cannot learn this any more, but every build from the next one on could, which makes later changes to what
+  a room stores safe. Not built; say the word.
 - The stack of sync fixes waiting on `madness/staging-all` adds no room field (checked 2026-12-01: the
   field names read and written are the same as on `main`), so it does not widen this gap; its fixes work on
   the phones that have them, and an older phone in the same pool still behaves as it does today.
