@@ -187,11 +187,13 @@ function inviteCardHTML() {
 }
 
 async function shareLeaderboard() {
-  const sc = scores();
+  const sc = withRanks(scores());
   const medals = ['\u{1F947}', '\u{1F948}', '\u{1F949}'];
   let text = APP_NAME + ' ' + S.year + ' - Leaderboard\n\n';
-  sc.forEach((s, i) => {
-    const prefix = medals[i] || (i + 1) + '.';
+  sc.forEach(s => {
+    // The places of the Standings page: tied players share one (the medals went by position in the list, so of two
+    // players level on points one was sent out as gold and the other as silver), and no medal before the first point.
+    const prefix = s.rank <= 3 && s.tot > 0 ? medals[s.rank - 1] : s.rank + '.';
     text += prefix + ' ' + s.name + ' - ' + s.tot + ' pts\n';
   });
   const shareData = { title: 'Madness Draft Leaderboard', text: text };
