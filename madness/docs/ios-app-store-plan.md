@@ -477,6 +477,21 @@ with a new name, Add player and Add team do nothing there. The fix is staged as 
 (11 lines); the alternative is to raise the minimum to 15.4 in Xcode. Either way it needs a new build to
 reach the app.
 
+### 14.5 A tapped notification when the app was closed (added 2026-12-02)
+
+Read from the code, not tried in the app. A notification carries the room it is about, and the app goes to that
+room (and tab) when it is tapped. The code that listens for the tap was only switched on once a room was open
+with a player claimed. An app that was closed starts in the lobby, so there the tap did nothing: the person
+saw "Your Tournaments" and had to open the room by hand. With the app merely in the background it worked.
+
+Staged as `madness/push-tap-cold-start` (13 lines in `js/30-state.js` + 5 tests): the app listens from the
+start. The push plugin keeps a tap until somebody listens (read in its source), so the tap is not lost. It asks
+iOS for no permission. Like everything in the app it needs a new build to reach phones, so it is worth merging
+before the build that switches push on (section 5).
+
+One more line for the TestFlight list of section 9: close the app completely, have somebody pick so that it is
+your turn, tap the notification: the app should open in that pool, not in the lobby.
+
 ## Appendix A. Every place the "March Madness" name lives (inventory 2026-10-17)
 
 > **Resolved 2026-10-31.** The name is "Madness Draft" (commit 86e46c6a on `main`, after the `APP_NAME` helper from PR #43). Every row below now reads "Madness Draft"; the only leftover is the `functions/package.json` description, which is not user-visible and is Joe-only. Kept as the historical inventory.
