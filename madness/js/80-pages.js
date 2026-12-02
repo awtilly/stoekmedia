@@ -52,8 +52,10 @@ function bracketScrollRestore(wrap, keep){
 /* The team form in Settings (name, seed, region, the bulk list). Every redraw draws it empty again, and a redraw
  * comes with any change from another phone (somebody joins the pool), so a half-filled form or a pasted list was
  * gone, and the seed and region went back to the first choice. What the boxes hold is read before the redraw and
- * put back into the boxes the redraw left untouched. Add and Import empty the box they used themselves. */
-const TEAM_FORM_IDS = ['tn', 'ts', 'tr', 'bt'];
+ * put back into the boxes the redraw left untouched. Add and Import empty the box they used themselves.
+ * The same goes for the name box of Add Player ('pn'): a name typed there and left for a moment (to ask the
+ * person for their PIN) was gone when somebody else joined meanwhile. */
+const TEAM_FORM_IDS = ['tn', 'ts', 'tr', 'bt', 'pn'];
 function teamFormKeep(byId){
   const kept = [];
   for(const id of TEAM_FORM_IDS){
@@ -310,6 +312,7 @@ async function addPlayer(){
   const pinHash = await hashPin(pin.trim());
   S.players.push({id: generateId(), name: n, teamIds: [], pinHash});
   saveState();
+  { const box = document.getElementById("pn"); if(box) box.value = ''; } // added: the name is used up (the redraw keeps what the box holds)
   render();
   setTimeout(() => document.getElementById("pn")?.focus(), 0);
 }
