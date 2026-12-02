@@ -423,8 +423,18 @@ what a room stores, from now on:
   | 1 on the stack, 2 on today's `main` | 297 of 300 |
   | 3 on today's `main` (the live site today) | 300 of 300 |
 
-  A mixed pool is never worse than today and the kinds of loss are the same, but one phone on older code is
-  enough to bring most of them back. So when the stack is merged, the app build that carries it should be in
+  The same for a tournament night (four phones with the Scores tab open while the 63 games go final, 100
+  simulated nights):
+
+  | Phones in the pool | Nights with a decided winner emptied for a while | Nights ending without all 63 winners |
+  |--------------------|--------------------------------------------------|--------------------------------------|
+  | 4 on the stack | 0 of 100 | 0 |
+  | 3 on the stack, 1 on today's `main` | 19 of 100 | 0 |
+  | 2 on the stack, 2 on today's `main` | 33 of 100 | 1 |
+  | 4 on today's `main` (the live site today) | 32 of 100 | 2 |
+
+  A mixed pool is about as good as its oldest phones, not worse than today, and the kinds of loss are the
+  same; one phone on older code is enough to bring a large part of them back. So when the stack is merged, the app build that carries it should be in
   the store well before the first draft; until phones have updated, the website is the safe way in.
 - Before each new build, note in section 12's table which commit it was cut from, so a later question
   "does the app have fix X" has an answer.
