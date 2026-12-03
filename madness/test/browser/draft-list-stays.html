@@ -1,0 +1,114 @@
+<!doctype html>
+<!--
+  Browser check: a redraw of the draft page keeps the list of available teams where it stands (js/80-pages.js render,
+  draftListKeep / draftListRestore). Every pick takes a row out of the list; when that row was above the rows on
+  screen, each team used to move up one row under the finger. Run (from repo root):
+    python -m http.server 8787 --bind 127.0.0.1
+    chrome --headless=new --dump-dom --virtual-time-budget=5000 http://127.0.0.1:8787/madness/test/browser/draft-list-stays.html | grep -A20 'id="out"'
+  (or `node madness/scripts/browser-check.js draft-list` where that runner exists). Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<!-- height:100% lets the app shell fill the phone-wide frame; in the wide window it changes nothing -->
+<div style="width:390px;height:100%"><div class="container" id="app"></div></div>
+<pre id="out"></pre>
+<script>
+  const fakeFirestore = () => ({ enablePersistence: () => Promise.resolve(), collection: () => ({ doc: () => ({}) }) });
+  fakeFirestore.FieldValue = { serverTimestamp: () => 0 };
+  window.firebase = { initializeApp() {}, firestore: fakeFirestore, messaging: () => ({}) };
+</script>
+<script src="../../js/00-constants.js"></script>
+<script src="../../js/10-ncaa.js"></script>
+<script src="../../js/20-live.js"></script>
+<script src="../../js/30-state.js"></script>
+<script src="../../js/40-ui.js"></script>
+<script src="../../js/50-auth.js"></script>
+<script src="../../js/60-rooms.js"></script>
+<script src="../../js/70-logic.js"></script>
+<script src="../../js/80-pages.js"></script>
+<script>
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const finish = () => { document.getElementById('out').textContent = out.join('\n'); };
+
+  (async () => {
+    try {
+      // The app's own styles (they live in index.html): the row heights and the scrolling box come from them.
+      const html = await (await fetch('../../index.html')).text();
+      for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) { const s = document.createElement('style'); s.textContent = m[1]; document.head.appendChild(s); }
+
+      saveState = () => {};
+      window.repositionInstallBanner = () => {};   // lives in js/90-boot.js, which also starts the app: not loaded here
+      adminUnlocked = false;
+      getMyPlayerId = () => 'p1';
+
+      const teams = [];
+      for (const region of REGIONS) for (let seed = 1; seed <= 16; seed++)
+        teams.push({ id: region + '-' + seed, name: region + ' ' + seed, seed, region, espnId: '', abbr: 'X', logo: '', record: '' });
+      S.teams = teams; S.games = []; S.phase = 'draft';
+      S.players = [{ id: 'p1', name: 'Ann', teamIds: [] }, { id: 'p2', name: 'Bob', teamIds: [] }, { id: 'p3', name: 'Cat', teamIds: [] }];
+      // Bob, Cat, Ann, Ann, Cat, Bob, …: Ann waits two picks, then it is her turn
+      S.ds = { started: true, complete: false, cp: 0, order: snakeOrder(['p2', 'p3', 'p1'], 63), timerDuration: 0, pickDeadline: null, timerPaused: false, pausedRemaining: null };
+
+      // The app's own choice of what scrolls: the content box on a phone, the page on a wide screen.
+      const phone = location.search.includes('phone');
+      const shell = () => document.querySelector('.content-scroll');
+      const box = () => draftListScroller(shell());
+      const rows = () => [...document.querySelectorAll('tr[data-t]')];
+      const topOf = id => { const tr = rows().find(r => r.dataset.t === id); return tr ? Math.round(tr.getBoundingClientRect().top) : null; };
+      const firstOnScreen = () => { const edge = draftListEdge(box()); return rows().find(r => r.getBoundingClientRect().top >= edge).dataset.t; };
+      const pick = id => { S.players.find(p => p.id === S.ds.order[S.ds.cp]).teamIds.push(id); S.ds.cp++; render(); };
+
+      render();
+      check((box() === shell()) === phone, (phone ? 'phone-wide frame: the content box scrolls' : 'wide window: the page scrolls') + ' (' + window.innerWidth + ' px wide)');
+      check(rows().length === 64, 'the draft page lists the 64 available teams, each row with its team id');
+      check(box().scrollHeight > box().clientHeight + 400, 'the list is longer than the scrolling box (' + (box().scrollHeight - box().clientHeight) + ' px to scroll)');
+
+      // 1. Not scrolled: a pick of the first team just takes its row away, the page stays at the top.
+      const firstRow = rows()[0].dataset.t;
+      pick(firstRow);
+      check(box().scrollTop === 0 && rows().length === 63, 'a page that is not scrolled stays at the top when the first team is picked');
+
+      // 2. Scrolled down: a pick ABOVE the rows on screen leaves every team on screen where it stood.
+      box().scrollTop = 420;
+      const watched = firstOnScreen(), at = topOf(watched), was = box().scrollTop;
+      const before = shell();
+      pick(rows()[0].dataset.t); // Cat takes the team at the very top of the list; it is Ann's turn now
+      check(shell() !== before, 'the redraw built a new page');
+      check(document.querySelector('.turnhead') !== null, 'the same redraw turned the heading into "Your pick"');
+      check(topOf(watched) === at, 'the team at the top of the screen (' + watched + ') stands where it stood (' + topOf(watched) + ' px, before ' + at + ')');
+      check(box().scrollTop !== was, 'the list was moved for it (scrollTop ' + was + ' → ' + box().scrollTop + ')');
+
+      // 3. A pick BELOW the rows on screen moves nothing.
+      const at3 = topOf(watched), was3 = box().scrollTop;
+      S.ds.cp = 0; // (somebody else's turn again; whose pick it is does not matter here)
+      render();
+      const at3b = topOf(watched), was3b = box().scrollTop;
+      pick(rows()[rows().length - 1].dataset.t);
+      check(topOf(watched) === at3b && box().scrollTop === was3b, 'a pick below the screen moves nothing');
+      check(at3b === at3, 'a change of the heading above the list did not move the rows either (' + at3b + ' px, before ' + at3 + ')');
+
+      // 4. The team at the top of the screen is the one picked: the next one keeps its place.
+      const gone = firstOnScreen();
+      const next = rows()[rows().findIndex(r => r.dataset.t === gone) + 1].dataset.t, atNext = topOf(next);
+      pick(gone);
+      check(topOf(gone) === null && topOf(next) === atNext, 'when the top team on screen is picked, the one below it (' + next + ') keeps its place');
+
+      // 5. Another tab and back: nothing to keep, nothing breaks.
+      S.phase = 'leaderboard'; render();
+      S.phase = 'draft'; render();
+      check(rows().length === 60, 'back from another tab the list draws');
+      check(!document.getElementById('app').textContent.includes('Something went wrong'), 'no render error on the way');
+    } catch (e) {
+      out.push('FAIL exception: ' + (e && e.stack || e));
+    }
+    if (location.search.includes('phone')) { parent.postMessage({ phoneLines: out }, '*'); return; }
+    // The same checks once more in a frame as wide as a phone, where the app's layout scrolls the content box.
+    const lines = await new Promise(res => {
+      addEventListener('message', e => { if (e.data && e.data.phoneLines) res(e.data.phoneLines); });
+      const fr = document.createElement('iframe'); fr.style.cssText = 'width:390px;height:700px;border:0'; fr.src = location.pathname + '?phone'; document.body.appendChild(fr);
+      setTimeout(() => res(['FAIL the phone-wide frame did not answer']), 4000);
+    });
+    for (const l of lines) out.push(l.slice(0, 5) + 'phone: ' + l.slice(5));
+    finish();
+  })();
+</script>

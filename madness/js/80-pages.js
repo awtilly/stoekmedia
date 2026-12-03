@@ -95,7 +95,7 @@ function render(){
   const _scrollTop = _scrollEl ? _scrollEl.scrollTop : 0;
   const _bracketKeep = bracketScrollKeep(document.querySelector('.bracket-wrap'));
   const _formKeep = teamFormKeep(id => document.getElementById(id));
-  const _draftKeep = draftListKeep(_scrollEl);
+  const _draftKeep = draftListKeep(draftListScroller(_scrollEl));
   if(roomId && !adminUnlocked){
     const myId = getMyPlayerId();
     if(!myId || !S.players.some(p => p.id === myId)){ renderJoinScreen(); return; }
@@ -161,7 +161,7 @@ function render(){
   if(_scrollAfter && _scrollTop) _scrollAfter.scrollTop = _scrollTop;
   if(_bracketKeep) bracketScrollRestore(document.querySelector('.bracket-wrap'), _bracketKeep);
   if(_formKeep.length) teamFormRestore(_formKeep, id => document.getElementById(id));
-  if(_draftKeep) draftListRestore(document.querySelector('.content-scroll'), _draftKeep);
+  if(_draftKeep) draftListRestore(draftListScroller(document.querySelector('.content-scroll')), _draftKeep);
   if(roomId && getMyPlayerId()) showNotificationPrompt();
   } catch(e) {
     console.error('Render error:', e);
@@ -779,10 +779,18 @@ function renderDraft(c){
 /* The list of available teams over a redraw. The page keeps how far it was scrolled, but every pick takes a row out
  * of the list: when that row was above the ones on screen, each team moved up one row under the finger, and a tap
  * aimed at one team asked about its neighbour. The first rows on screen are noted with where they stand, and after
- * the redraw the list is moved so that the first of them still in the list stands where it stood. */
+ * the redraw the list is moved so that the first of them still in the list stands where it stood.
+ * On a phone the content box scrolls; on a wide screen (laptop, iPad) the whole page does. */
+function draftListScroller(box){
+  if(box && box.scrollHeight > box.clientHeight) return box;
+  return (typeof document !== 'undefined' && document.scrollingElement) || null;
+}
+function draftListEdge(scroller){ // where the screen starts for the rows: the top of the box, or of the window
+  return typeof document !== 'undefined' && scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+}
 function draftListKeep(scroller){
   if(!scroller || !scroller.scrollTop || typeof scroller.querySelectorAll !== 'function') return null;
-  const top = scroller.getBoundingClientRect().top;
+  const top = draftListEdge(scroller);
   const kept = [];
   for(const tr of scroller.querySelectorAll('tr[data-t]')){
     const y = tr.getBoundingClientRect().top - top;
@@ -796,7 +804,7 @@ function draftListRestore(scroller, kept){
   if(!scroller || !kept || typeof scroller.querySelectorAll !== 'function') return;
   const rows = {};
   for(const tr of scroller.querySelectorAll('tr[data-t]')) rows[tr.dataset.t] = tr;
-  const top = scroller.getBoundingClientRect().top;
+  const top = draftListEdge(scroller);
   for(const k of kept){
     const tr = rows[k.id];
     if(!tr) continue;
