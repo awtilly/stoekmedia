@@ -210,7 +210,7 @@ function navigate(p){
   });
 }
 
-async function shareRoomLink() {
+async function _shareRoomLink() {
   const shareUrl = inviteUrl(roomId, S.joinKey);
   const text = 'Join my ' + APP_NAME + ' pool' + (S.year ? ' for the ' + S.year + ' tournament' : '') + '. Room ' + roomId
     + (S.joinKey ? ', invite code ' + S.joinKey : '') + '.\nOn iPhone, get the app: ' + APP_STORE_URL;
@@ -257,7 +257,7 @@ function inviteCardHTML() {
     </div></div>`;
 }
 
-async function shareLeaderboard() {
+async function _shareLeaderboard() {
   const sc = withRanks(scores());
   const medals = ['\u{1F947}', '\u{1F948}', '\u{1F949}'];
   let text = APP_NAME + ' ' + S.year + ' - Leaderboard\n\n';
@@ -1190,6 +1190,27 @@ function playTimerBeep(){
 
 /* Capacitor shell: WKWebView does not expose navigator.share, so the Share plugin opens the iOS share
  * sheet instead. Returns true when the plugin handled it (shared or cancelled), false to use the web path. */
+/* Share opens the system's share sheet and waits for it. A second tap while the sheet was coming up asked for a
+ * second sheet, which the browser and the app's share plugin refuse; that refusal was taken for "sharing does not
+ * work here", so the text was copied over whatever the clipboard held and "copied!" popped up behind the sheet.
+ * A tap while an earlier share has not answered yet is now ignored, for one second (some share calls never
+ * answer: after that second a tap is a new share). */
+const SHARE_TAP_GUARD_MS = 1000;
+let _shareAt = 0; // when the share that has not answered yet was started; 0 = none
+function shareTappedAgain(){
+  const now = Date.now();
+  if(_shareAt && now - _shareAt < SHARE_TAP_GUARD_MS) return true;
+  _shareAt = now;
+  return false;
+}
+async function shareLeaderboard() {
+  if(shareTappedAgain()) return;
+  try { return await _shareLeaderboard(); } finally { _shareAt = 0; }
+}
+async function shareRoomLink() {
+  if(shareTappedAgain()) return;
+  try { return await _shareRoomLink(); } finally { _shareAt = 0; }
+}
 async function nativeShare(shareData) {
   const Sh = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
   if (!Sh) return false; // the plugin wins whenever it is present: WKWebView's navigator.share is not dependable
