@@ -141,6 +141,7 @@ function joinRoom(){
   window.history.replaceState({}, "", url);
   loadState();
   checkAdminSession();
+  guardEntryTaps(); // the page is drawn at once here too: see there
   connectToRoom(code);
   render();
 }
