@@ -484,9 +484,24 @@ what a room stores, from now on:
   nights (two seeds, four configurations, one or two older phones, 60 nights each) every night ended with
   all 63 winners; the stack without it ended 3 of those 16 lists with winners missing (11 in total). Pools
   with every phone on the stack showed no problem either way. How long a slot stays empty in between did
-  not clearly change (not traced). Side effect, which makes it Joe's call: a winner the commissioner takes
-  back by hand for a game the feed calls final would come back within about a minute while anyone has
-  Scores open (read from the code, not run: today it comes back when anyone reopens the app that day).
+  not clearly change (not traced).
+
+  What it means for a winner the commissioner takes back BY HAND, run 2026-12-03 (the champion cleared at
+  the end of 18 simulated nights; today's `main`, the stack and the prototype, six nights each): in all 18
+  the winner was back in the pool within four score checks (two minutes; at the first check, 31 seconds
+  later, in the one night traced), with no phone reopened. That is today's behaviour, not the
+  prototype's. Cause: a phone that learns of a final after another phone has already saved its winner
+  files that game as "waiting for an earlier round" and never takes it off that list, so it fills the slot
+  again as soon as it is empty. Checked by emptying those lists on every phone before the clear: on `main`
+  and on the stack the champion then stayed empty through the four checks in 12 of 12 nights and came
+  back once one phone was reopened; with the prototype it came back without a reopen, 6 of 6. Which
+  phones hold a game on that list is a matter of timing, which is also why a lost winner sometimes comes
+  back by itself and sometimes (the night above) does not. So today a hand clear of a game the feed calls
+  final usually does not last while a phone has Scores open (read from the code, not run: changing the
+  winner to the other team does last, a filled slot is never touched). The prototype would make the
+  refill the rule on every phone instead of a matter of timing. Joe's call which way:
+  the feed always wins for finished games (the prototype), or a hand clear stays (needs the stale list
+  entries removed and the cleared slot remembered).
 - Before each new build, note in section 12's table which commit it was cut from, so a later question
   "does the app have fix X" has an answer.
 
