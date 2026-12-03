@@ -467,6 +467,26 @@ what a room stores, from now on:
   oldest phones, not worse than today, and the kinds of loss are the same; one phone on older code is
   enough to bring a large part of them back. Draft night: the table further up. So when the stack is merged, the app build that carries it should be in
   the store well before the first draft; until phones have updated, the website is the safe way in.
+- **A winner lost on a mixed tournament night stays missing until a phone is reopened** (traced 2026-12-03
+  on one simulated night: two phones on the stack, two on today's `main`). A save from an older phone sent
+  its whole copy of the pool and took five decided winners back. The next save from a stack phone put back
+  only the games its running score check had just advanced; three winners from earlier checks stayed
+  empty through four more score checks on every phone, because each phone keeps a list of the finals it
+  has already handled and skips them. Closing and reopening the app on any ONE phone (older or newer) with
+  the Scores tab open brought all 63 winners back: that list starts empty on every start. Caution: in the
+  simulator a reopened phone is shown every final of the tournament; the real app fetches the day on
+  screen and catches up on yesterday, so a winner from an earlier round would have to be set by hand.
+  So on a game night with app phones that have not updated: if a decided winner is missing, close the app
+  or reload the page once and open Scores.
+
+  A prototype was measured, NOT built as a branch (nine lines in the score check: a final already handled
+  whose slot is empty again is filled again and saved by the existing 30-second repair). Over 960 mixed
+  nights (two seeds, four configurations, one or two older phones, 60 nights each) every night ended with
+  all 63 winners; the stack without it ended 3 of those 16 lists with winners missing (11 in total). Pools
+  with every phone on the stack showed no problem either way. How long a slot stays empty in between did
+  not clearly change (not traced). Side effect, which makes it Joe's call: a winner the commissioner takes
+  back by hand for a game the feed calls final would come back within about a minute while anyone has
+  Scores open (read from the code, not run: today it comes back when anyone reopens the app that day).
 - Before each new build, note in section 12's table which commit it was cut from, so a later question
   "does the app have fix X" has an answer.
 
