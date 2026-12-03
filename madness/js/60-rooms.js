@@ -1267,6 +1267,22 @@ function migrateLegacyStateKey(){
 }
 migrateLegacyStateKey(); // runs once at load, before boot reads any cache
 
+/* A pool opened from "Your Tournaments" is drawn at once, from the copy this phone kept, right where the finger is.
+ * The second tap of a double tap on the pool's name landed on that page: for an unlocked commissioner whose last tab
+ * was the bracket it set a winner, on the draft page it opened a "Draft …?" dialog or switched the region filter.
+ * Taps on the page are dropped for the first moment after a pool is opened this way. */
+const ENTRY_TAP_GUARD_MS = 350; // longer than a double tap, shorter than anybody finds something to tap
+function guardEntryTaps(){
+  const app = typeof document !== 'undefined' && document.getElementById ? document.getElementById('app') : null;
+  if(!app || typeof app.addEventListener !== 'function') return;
+  const until = Date.now() + ENTRY_TAP_GUARD_MS;
+  const drop = e => {
+    if(Date.now() < until){ e.stopImmediatePropagation(); e.preventDefault(); }
+    else app.removeEventListener('click', drop, true);
+  };
+  app.addEventListener('click', drop, true);
+}
+
 function forgetRecentRoom(code){
   try {
     const rooms = JSON.parse(localStorage.getItem('mm4_rooms') || '[]').filter(r => r && r.code !== code);
@@ -1290,6 +1306,7 @@ function rejoinRoom(code){
   window.history.replaceState({}, "", url);
   loadState();
   checkAdminSession();
+  guardEntryTaps(); // before the page is drawn: see there
   connectToRoom(code);
   render();
   startLiveIfShown();
