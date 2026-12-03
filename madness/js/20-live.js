@@ -214,7 +214,18 @@ async function _checkGameFinalsNow() {
     // turns into `tournament`. A conference final between two bracket teams on Selection Sunday, or an NIT game,
     // must not become a gameResult (push alert, upset flag, bracket advance).
     if (!game.tournament) continue;
-    if (_reportedFinals.has(game.id)) continue;
+    if (_reportedFinals.has(game.id)) {
+      // Handled before, but its winner is gone from the bracket again: another phone saved an older whole copy of
+      // the pool over it. Nothing put it back until the app was restarted. Fill it again; the 30 s check of
+      // retryUnsyncedAdvances() then saves it if the room still lacks it.
+      if (roomId && !_unsyncedAdvances.has(game.id) && autoAdvanceBracket(game)) {
+        advanced = true; syncGames();
+        const won = game.away.winner ? game.away : game.home, wonTeam = S.teams.find(t => t.ncaaId === won.ncaaId);
+        _advancedFinals.add(game.id);
+        _unsyncedAdvances.set(game.id, { game, teamId: wonTeam && wonTeam.id, since: Date.now() });
+      }
+      continue;
+    }
 
     // Check if either team in this game belongs to this room
     const awayInRoom = roomNcaaIds.has(game.away.ncaaId);
