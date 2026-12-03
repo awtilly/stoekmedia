@@ -497,8 +497,9 @@ what a room stores, from now on:
   back once one phone was reopened; with the prototype it came back without a reopen, 6 of 6. Which
   phones hold a game on that list is a matter of timing, which is also why a lost winner sometimes comes
   back by itself and sometimes (the night above) does not. So today a hand clear of a game the feed calls
-  final usually does not last while a phone has Scores open (read from the code, not run: changing the
-  winner to the other team does last, a filled slot is never touched). The prototype would make the
+  final usually does not last while a phone has Scores open. Changing the winner to the other team does
+  last: run the same way, the changed champion was still there after four checks and after a phone was
+  reopened, 12 of 12 (today's `main` and the stack, each with and without the prototype). The prototype would make the
   refill the rule on every phone instead of a matter of timing. Joe's call which way:
   the feed always wins for finished games (the prototype), or a hand clear stays (needs the stale list
   entries removed and the cleared slot remembered).
