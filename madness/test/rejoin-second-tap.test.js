@@ -69,6 +69,13 @@ test('no page to guard (the unit-test harness, a page still loading): nothing ha
   app.guardEntryTaps();
 });
 
+test('joining with a typed room code sets the guard before the page is drawn too', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', '60-rooms.js'), 'utf8');
+  const body = src.slice(src.indexOf('function joinRoom(){'), src.indexOf('function connectToRoom(code){'));
+  assert.ok(body.includes('guardEntryTaps();'), 'joinRoom calls it');
+  assert.ok(body.indexOf('guardEntryTaps();') < body.indexOf('render();'), 'before render()');
+});
+
 test('opening a pool from the lobby sets the guard before the page is drawn', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', '60-rooms.js'), 'utf8');
   const body = src.slice(src.indexOf('function rejoinRoom(code){'), src.indexOf('function renderLobby(){'));
