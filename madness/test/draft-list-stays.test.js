@@ -87,6 +87,36 @@ test('a redraw with none of the noted teams (another filter, another tab) is lef
 test('the rows of the list carry the team id the redraw looks for', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', '80-pages.js'), 'utf8');
   assert.match(src, /<table class="list">\$\{av\.map\(t => `<tr data-t="\$\{escapeHtml\(t\.id\)\}"/);
-  assert.match(src, /const _draftKeep = draftListKeep\(_scrollEl\);/);
-  assert.match(src, /if\(_draftKeep\) draftListRestore\(document\.querySelector\('\.content-scroll'\), _draftKeep\);/);
+  assert.match(src, /const _draftKeep = draftListKeep\(draftListScroller\(_scrollEl\)\);/);
+  assert.match(src, /if\(_draftKeep\) draftListRestore\(draftListScroller\(document\.querySelector\('\.content-scroll'\)\), _draftKeep\);/);
+});
+
+test('on a phone the content box is what scrolls; on a wide screen it is the page', () => {
+  const app = pagesApp();
+  const page = fakeList(TEAMS, 320);
+  app.document.scrollingElement = page;
+  const phoneBox = { scrollHeight: 3000, clientHeight: 600 }, wideBox = { scrollHeight: 3000, clientHeight: 3000 };
+  assert.equal(app.draftListScroller(phoneBox), phoneBox);
+  assert.equal(app.draftListScroller(wideBox), page);
+  assert.equal(app.draftListScroller(null), page);
+  delete app.document.scrollingElement;
+  assert.equal(app.draftListScroller(wideBox), null, 'no page to scroll: nothing is noted');
+  assert.equal(app.draftListKeep(null), null);
+});
+
+test('when the page scrolls, the rows are measured from the top of the window', () => {
+  const app = pagesApp();
+  // the page element itself moves with the scrolling, so its own top edge must not be the measure
+  const page = fakeList(TEAMS, 320);
+  page.getBoundingClientRect = () => ({ top: -page.scrollTop });
+  app.document.scrollingElement = page;
+  const kept = app.draftListKeep(page);
+  assert.deepEqual(kept[0], { id: 't2', y: 30 }, 't1 is 20 px above the window, t2 is the first row on screen');
+  const drawn = fakeList(TEAMS.filter(id => id !== 't1'), 320);
+  drawn.getBoundingClientRect = () => ({ top: -drawn.scrollTop });
+  app.document.scrollingElement = drawn;
+  app.draftListRestore(drawn, kept);
+  assert.deepEqual(app.draftListKeep(drawn)[0], { id: 't2', y: 30 }, 't2 is where it was');
+  delete app.document.scrollingElement;
+  assert.equal(drawn.scrollTop, 270, 'one row up');
 });
