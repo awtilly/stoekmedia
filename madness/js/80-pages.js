@@ -758,6 +758,7 @@ async function pickTeam(tid, seenCp, seenEpoch){
   }
   _pickInFlight = true;
   const slow = setTimeout(() => { if(_pickInFlight) showToast(PICK_SENDING_TEXT, 60000); }, PICK_SLOW_MS);
+  let sentFor = null; // the player this pick was sent for, once it has been sent (see below)
   try {
     await db.runTransaction(async (tx) => {
       const ref = db.collection("rooms").doc(roomId);
@@ -765,6 +766,9 @@ async function pickTeam(tid, seenCp, seenEpoch){
       if(!snap.exists) throw { code: 'no-room', msg: 'Room not found' };
       const remote = JSON.parse(snap.data().state || '{}');
       const ds = remote.ds || {};
+      // Firestore runs this function again when the answer to the save did not come back, even when the save had
+      // landed. That player then already has this team: done, and not "not your turn" or "that team was just picked".
+      if(sentFor != null && (remote.players || []).some(p => p && p.id === sentFor && (p.teamIds || []).includes(tid))) return;
       if(ds.complete) throw { code: 'complete', msg: 'Draft already complete' };
       if(!ds.started) throw { code: 'not-started', msg: 'Draft has not started' };
       // An unlocked commissioner may pick for whoever is on the clock, so the turn check below does not apply. If
@@ -783,6 +787,7 @@ async function pickTeam(tid, seenCp, seenEpoch){
       }
       const pl = (remote.players || []).find(p => p.id === ds.order[ds.cp]);
       if(!pl) throw { code: 'no-player', msg: 'Drafting player not found' };
+      sentFor = pl.id;
       pl.teamIds = pl.teamIds || [];
       pl.teamIds.push(tid);
       ds.cp++;
