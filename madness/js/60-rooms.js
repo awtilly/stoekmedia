@@ -670,6 +670,10 @@ function loadState(){
     const s = localStorage.getItem(stateKey());
     if(s) Object.assign(S, JSON.parse(s));
     sanitizeSharedState(S);
+    // A day picked on the Live tab is a look back, not a setting. It is stored with the rest of the view state,
+    // and restoring it opened the Live tab on that old day in every later session (and this phone then never
+    // processed today's finals). A new session starts on today; the filter and the tab are still remembered.
+    S.liveScoresDate = '';
     // Reconstruct Firestore Timestamp from serialized JSON
     if(S.ds && S.ds.pickDeadline && typeof S.ds.pickDeadline === 'object' && S.ds.pickDeadline.seconds){
       S.ds.pickDeadline = new firebase.firestore.Timestamp(S.ds.pickDeadline.seconds, S.ds.pickDeadline.nanoseconds || 0);
@@ -694,7 +698,10 @@ async function createRoom(){
   const url = new URL(window.location);
   url.searchParams.set("room", code);
   window.history.replaceState({}, "", url);
-  loadState();
+  // A new room starts blank. loadState() brought back whatever this phone had cached under the same code (last
+  // year's pool of that name, since removed from the server) and created the "new" room with its players, picks
+  // and finished draft.
+  S = defaultState();
   if(!S.bracket) S.bracket = {South:Array(15).fill(null), East:Array(15).fill(null), Midwest:Array(15).fill(null), West:Array(15).fill(null), ff:Array(3).fill(null)};
   if(!S.bracketRegion) S.bracketRegion = "South";
   if(!S.games) S.games = [];
@@ -767,6 +774,7 @@ function connectToRoom(code){
   _lastRoomDoc = null;
   saveRecentRoom(code);
   const gen = ++_roomGeneration;
+  _awaitingRoom = true;
   _lastSyncedState = null; // never let the previous room's string suppress this room's first snapshot
   _syncBase = null;
   // What this phone holds on entering a room is its cached copy of that room (or the state createRoom has just
@@ -813,6 +821,7 @@ function _applyRoomSnapshot(doc){
     showToast('Room ' + code + ' not found');
     return;
   }
+  _awaitingRoom = false;
   const data = doc.data();
   if(!data || !data.state) return;
   // (Exactly what a running save wrote, stamped later than the room that save read: the save is in the room.)
