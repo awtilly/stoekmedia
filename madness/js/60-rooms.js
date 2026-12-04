@@ -111,14 +111,27 @@ async function createRoom(){
   // same code in the meantime, their room (and admin PIN) must not be overwritten.
   const ref = db.collection("rooms").doc(code);
   let created = false, failure = null;
+  // The new room is this text, whatever is on the screen when the server answers (see below).
+  const blankRoom = JSON.stringify(S);
   try {
     created = await db.runTransaction(async tx => {
       const snap = await tx.get(ref);
       if(snap.exists) return false;
-      tx.set(ref, { adminPin: hashedPin, state: JSON.stringify(S), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      tx.set(ref, { adminPin: hashedPin, state: blankRoom, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       return true;
     });
   } catch(e){ console.warn("Room create error:", e); failure = e; }
+  // The server took a moment and the lobby was still on the screen: the person opened another pool (or the offline
+  // one) meanwhile. That pool stays as it is. Before, it was handed the new room's commissioner controls and the
+  // new room was created as a copy of it.
+  if(roomId !== code){
+    if(created){
+      try { localStorage.setItem('mm4_admin_' + code, String(Date.now())); } catch(e){}
+      saveRecentRoom(code);
+      showToast('Room ' + code + ' was created. Find it under "Your Tournaments".');
+    } else showToast(failure ? 'Room ' + code + ' could not be created. Try again from the lobby.' : 'The room name ' + code + ' was just taken.');
+    return;
+  }
   if(!created){
     roomId = null;
     loadState();
