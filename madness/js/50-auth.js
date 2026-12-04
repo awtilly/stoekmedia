@@ -106,7 +106,9 @@ async function requireAdmin(){
       await db.runTransaction(async (tx) => {
         const cur = await tx.get(ref);
         const d = cur.exists ? cur.data() : null;
-        if(d && d.adminPin){ alreadySet = true; return; }
+        // (Run again by Firestore after a lost answer, this finds the PIN it saved itself a second ago: salted, so
+        // only this very save can have written the same text. That is not "someone else".)
+        if(d && d.adminPin){ alreadySet = d.adminPin !== hashed; return; }
         tx.set(ref, { adminPin: hashed, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       });
     } catch(e){
