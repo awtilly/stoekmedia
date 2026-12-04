@@ -690,6 +690,7 @@ async function startDraft(){
   if(!await requireAdmin()) return;
   if(S.ds && S.ds.started){ showToast('The draft has already started'); return; }
   const duration = S.draftClockDuration || 0;
+  let startedOrder = null; // the order this start wrote, once it has been sent (see below)
   // Room: start transactionally against the server copy, like pickTeam(). A second admin device whose
   // lobby is stale must not overwrite a draft that already has picks with a fresh order and empty rosters.
   if(roomId){
@@ -699,11 +700,15 @@ async function startDraft(){
         const snap = await tx.get(ref);
         if(!snap.exists) throw { code: 'no-room', msg: 'Room not found' };
         const remote = JSON.parse(snap.data().state || '{}');
+        // Firestore runs this function again when the answer to the save did not come back, even when the save had
+        // landed: the draft found started is then this very start, not "another device".
+        if(startedOrder && remote.ds && remote.ds.started && JSON.stringify(remote.ds.order) === startedOrder) return;
         if(remote.ds && remote.ds.started) throw { code: 'started', msg: 'The draft was already started on another device' };
         const players = remote.players || [], teams = remote.teams || [];
         if(players.length < 2 || teams.length < players.length) throw { code: 'not-ready', msg: 'Need 2+ players and at least one team per player' };
         remote.ds = _freshDraftState(players, teams, duration);
         players.forEach(p => p.teamIds = []);
+        startedOrder = JSON.stringify(remote.ds.order);
         tx.update(ref, {
           state: JSON.stringify(remote),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
