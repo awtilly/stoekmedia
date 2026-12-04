@@ -815,6 +815,8 @@ async function undoDraft(){
   // The pick being taken back is the last one this screen shows: if the room is already further on (a pick
   // this phone has not shown yet), the undo is refused instead of taking back a pick nobody here has seen.
   const seenCp = S.ds ? S.ds.cp : null;
+  let undoneTo = null; // where this undo left the draft, once it has been sent (see below)
+  let undoneTid = null; // the pick it took back
   // Multiplayer: do it transactionally so concurrent picks can't sneak past
   if(roomId){
     _undoInFlight = true;
@@ -826,7 +828,14 @@ async function undoDraft(){
         const remote = JSON.parse(snap.data().state || '{}');
         const ds = remote.ds || {};
         if(!ds.order || ds.cp === 0) return;
+        // Firestore runs this function again when the answer to the save did not come back, even when the save had
+        // landed. The draft is then already where this undo put it: done, and not "the draft just moved on".
+        if(undoneTo != null && ds.cp === undoneTo) return;
+        // Back at the old position with another team as the last pick: this undo landed and a new pick came in since.
+        if(undoneTo != null && ds.cp === undoneTo + 1){ const p = (remote.players || []).find(x => x && x.id === ds.order[ds.cp - 1]); const last = p && p.teamIds && p.teamIds.length ? p.teamIds[p.teamIds.length - 1] : null; if(last !== undoneTid) throw { code: 'moved', msg: 'The draft just moved on. Check the last pick, then tap Undo again.' }; }
         if(seenCp != null && ds.cp !== seenCp) throw { code: 'moved', msg: 'The draft just moved on. Check the last pick, then tap Undo again.' };
+        { const p = (remote.players || []).find(x => x && x.id === ds.order[ds.cp - 1]); const last = p && p.teamIds && p.teamIds.length ? p.teamIds[p.teamIds.length - 1] : null; undoneTid = last; }
+        undoneTo = ds.cp - 1;
         ds.cp--;
         ds.complete = false;
         const pl = (remote.players || []).find(p => p.id === ds.order[ds.cp]);
