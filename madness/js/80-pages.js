@@ -884,6 +884,7 @@ async function resetDraft(){
     // (Not dropped without a word: the first reset may already be in the room and the draft started again since.)
     if(_resetInFlight){ showToast('Still resetting — tap Reset again in a moment'); return; }
     _resetInFlight = true;
+    let resetTo = null; // the number this reset gave the draft, once it has been sent (see below)
     try {
       const room = roomId; // the pool this was asked in (see _askedRoomRef)
       await db.runTransaction(async (tx) => {
@@ -892,7 +893,13 @@ async function resetDraft(){
         if(!snap.exists) throw { code: 'no-room', msg: 'Room not found' };
         const remote = JSON.parse(snap.data().state || '{}');
         const roomEpoch = (remote.ds && remote.ds.epoch) || 0;
+        // Firestore runs this function again when the answer to the save did not come back, even when the save had
+        // landed. A draft found reset at that number or a later one needs nothing more; a draft RUNNING at a later
+        // number was started again since (or changed twice by somebody else): not reset without a word.
+        if(resetTo != null && roomEpoch >= resetTo && !(remote.ds && remote.ds.started)) return;
+        if(resetTo != null && roomEpoch > resetTo) throw { code: 'moved', msg: 'The draft was changed while it was being reset. Check it, then tap Reset again if it is still needed.' };
         remote.ds = {order:[], cp:0, started:false, complete:false, epoch: Math.max(roomEpoch, (S.ds && S.ds.epoch) || 0) + 1};
+        resetTo = remote.ds.epoch;
         (remote.players || []).forEach(p => { if(p) p.teamIds = []; });
         tx.update(ref, {
           state: JSON.stringify(remote),
