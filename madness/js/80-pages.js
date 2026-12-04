@@ -885,8 +885,9 @@ async function resetDraft(){
     if(_resetInFlight){ showToast('Still resetting — tap Reset again in a moment'); return; }
     _resetInFlight = true;
     try {
+      const room = roomId; // the pool this was asked in (see _askedRoomRef)
       await db.runTransaction(async (tx) => {
-        const ref = db.collection("rooms").doc(roomId);
+        const ref = _askedRoomRef(room);
         const snap = await tx.get(ref);
         if(!snap.exists) throw { code: 'no-room', msg: 'Room not found' };
         const remote = JSON.parse(snap.data().state || '{}');
