@@ -82,3 +82,12 @@ test('opening a pool from the lobby sets the guard before the page is drawn', ()
   assert.ok(body.includes('guardEntryTaps();'), 'rejoinRoom calls it');
   assert.ok(body.indexOf('guardEntryTaps();') < body.indexOf('render();'), 'before render()');
 });
+
+test('"Play Offline Instead" sets the guard before the offline page is drawn', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', '60-rooms.js'), 'utf8');
+  const from = src.indexOf('function startLocal(){');
+  assert.ok(from >= 0);
+  const body = src.slice(from, src.indexOf('\n}', from));
+  assert.ok(body.includes('guardEntryTaps();'), 'startLocal calls it');
+  assert.ok(body.indexOf('guardEntryTaps();') < body.indexOf('render();'), 'before render()');
+});
