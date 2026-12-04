@@ -1358,6 +1358,7 @@ function startLocal(){
   url.searchParams.delete("room");
   window.history.replaceState({}, "", url);
   loadState();
+  guardEntryTaps(); // the offline page is drawn at once, under the finger: see there
   render();
 }
 
