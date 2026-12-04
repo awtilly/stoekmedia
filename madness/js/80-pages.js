@@ -1061,7 +1061,7 @@ async function autoPickHighestSeed(expiredDeadlineSeconds){
   const myId = getMyPlayerId();
   // Transactional path for multiplayer: computes highest-available against server state
   if(roomId){
-    let pickedName = '';
+    let pickedName = '', pickedTid = null, pickedFor = null;
     try {
       await db.runTransaction(async (tx) => {
         const ref = db.collection("rooms").doc(roomId);
@@ -1069,6 +1069,9 @@ async function autoPickHighestSeed(expiredDeadlineSeconds){
         if(!snap.exists) return;
         const remote = JSON.parse(snap.data().state || '{}');
         const ds = remote.ds || {};
+        // Firestore runs this function again when its save was refused (the player picked by hand in the same second).
+        // The team an earlier run chose is only announced if that player has it in the room as it is now.
+        if(pickedName && !(remote.players || []).some(p => p && p.id === pickedFor && (p.teamIds || []).includes(pickedTid))) pickedName = '';
         if(ds.complete || !ds.started) return;
         // Another client's auto-pick already landed and reset the clock: stand down.
         if(pickDeadlineMoved(expiredDeadlineSeconds, ds.pickDeadline)) return;
@@ -1095,7 +1098,7 @@ async function autoPickHighestSeed(expiredDeadlineSeconds){
           state: JSON.stringify(remote),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
-        pickedName = chosen.name || 'Unknown';
+        pickedName = chosen.name || 'Unknown'; pickedTid = chosen.id; pickedFor = pl.id;
       });
       if(pickedName) showToast('Auto-picked: ' + pickedName);
       updateAppBadge();
