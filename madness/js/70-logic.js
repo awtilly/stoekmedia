@@ -200,10 +200,17 @@ let _longPressTimer = null;
 let _longPressTriggered = false;
 let _longPressSwallowClick = false; // a long press fired during the touch that is still down: the click its release makes is not a tap
 
-function startLongPress(fn){
+/* el is the slot that was touched. When the bracket is redrawn while the finger is down (a score check, a change
+ * from another phone), that slot is no longer on the page: its touchend never reaches the document, so nothing
+ * stops the timer. The tap then set the winner and, half a second later, the forgotten timer cleared it again.
+ * A timer whose slot is gone does nothing. */
+function startLongPress(fn, el){
   clearTimeout(_longPressTimer); // never two timers: a second touchstart must not leave the first one running with nothing able to cancel it
   _longPressTriggered = false;
-  _longPressTimer = setTimeout(() => { _longPressTriggered = true; _longPressSwallowClick = true; fn(); }, 500);
+  _longPressTimer = setTimeout(() => {
+    if(el && el.isConnected === false) return; // redrawn under the finger: this touch is over as far as the page can tell
+    _longPressTriggered = true; _longPressSwallowClick = true; fn();
+  }, 500);
 }
 function endLongPress(event){
   clearTimeout(_longPressTimer);
@@ -235,7 +242,7 @@ function onBracketTouchStart(e){
   const el = longPressTarget(e);
   if(!el) return;
   const act = longPressAction(el.getAttribute('data-lp'));
-  if(act) startLongPress(act);
+  if(act) startLongPress(act, el);
 }
 function onBracketTouchEnd(e){
   if(longPressTarget(e)) endLongPress(e); else cancelLongPress();
