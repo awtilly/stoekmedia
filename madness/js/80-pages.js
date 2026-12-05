@@ -307,6 +307,9 @@ async function addPlayer(){
   }
   const pin = await appPrompt('Set a 4-digit PIN for ' + n + ':', { title: 'Player PIN', placeholder: '4-digit PIN' });
   if(!pin || !/^\d{4}$/.test(pin.trim())){ showToast('PIN must be 4 digits'); return; }
+  // The draft may have been started on another phone meanwhile. Its order was fixed at the start: a player added
+  // now has no turn and no teams, and cannot be removed again without a reset (selfRegister and removePlayer refuse too).
+  if(S.ds && S.ds.started){ showToast('The draft has started. Reset the draft before adding a player.'); return; }
   // The PIN box above can stay open for a while, and the person being added may have joined by themselves meanwhile.
   if(S.players.some(p => p.name.toLowerCase() === n.toLowerCase())){ showToast(n + ' has just joined. No second entry was added.'); return; }
   const pinHash = await hashPin(pin.trim());
