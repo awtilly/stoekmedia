@@ -410,8 +410,14 @@ async function parseBulkImport(){
 }
 
 /* ── NCAA.com bracket import ── */
+// A bracket download is on its way. The button is disabled while it runs, but only on the element: any redraw
+// (somebody joins) draws it enabled again, and a second tap started a second import that replaced the teams of the
+// first with new ids a moment after every phone had been given them.
+let _importInFlight = false;
 async function importFromNCAA(){
+  if(_importInFlight){ showToast('Still fetching the bracket from NCAA.com. One moment.'); return; }
   if(!await requireAdmin()) return;
+  if(_importInFlight) return; // (the PIN question can be on screen while another import starts)
   const locked = teamEditBlockedReason();
   if(locked){ showToast(locked); return; }
   // Year sanity: if S.year is stale (last tournament's year), offer to bump
@@ -426,6 +432,7 @@ async function importFromNCAA(){
   const origText = btn?.textContent;
   if(btn){ btn.textContent = 'Importing...'; btn.disabled = true; }
   showToast('Fetching the bracket from NCAA.com...');
+  _importInFlight = true;
   const importRoom = roomId; // the pool this import was asked and confirmed for
 
   try {
@@ -492,7 +499,7 @@ async function importFromNCAA(){
     console.error('NCAA.com import failed:', e);
     showToast('Import failed. Check your connection and try again.');
     if(btn){ btn.textContent = origText; btn.disabled = false; }
-  }
+  } finally { _importInFlight = false; }
 }
 
 /* Settles any "A / B" play-in slot whose First Four game is final (also runs on its own from the Live tab, every few minutes while a slot is open). */
