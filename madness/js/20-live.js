@@ -176,7 +176,7 @@ async function checkGameFinals() {
   _finalsForRoom(room);
 
   if (retryPendingAdvances()) { advanced = true; shouldSync = true; }
-  { const r = await retryUnsyncedAdvances(true); if (visit !== _roomGeneration) return; if (r) advanced = true; if (r === 2) shouldSync = true; }
+  { const r = await retryUnsyncedAdvances(true); if ((roomId || '') !== room || visit !== _roomGeneration) return; if (r) advanced = true; if (r === 2) shouldSync = true; } // (Home alone does not count a visit)
 
   for (const game of liveScores) {
     if (game.state !== 'post' || !game.completed) continue;
