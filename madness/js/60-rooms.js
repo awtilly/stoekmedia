@@ -373,6 +373,10 @@ function startLocal(){
   url.searchParams.delete("room");
   window.history.replaceState({}, "", url);
   loadState();
+  // No room, no PIN: whoever holds this phone runs the offline pool. Without this the offline pages had no "Add
+  // player", no "Start Draft" and no way to unlock them (the PIN question is skipped when there is no room), unless
+  // the phone happened to come straight from a pool where the PIN had been entered.
+  adminUnlocked = true;
   guardEntryTaps(); // the offline page is drawn at once, under the finger: see there
   render();
 }
