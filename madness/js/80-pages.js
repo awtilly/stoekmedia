@@ -86,6 +86,10 @@ function teamFormRestore(kept, byId){
 
 /* ── Main Render ── */
 function render(){
+  // render() draws the pages of a pool, and with no room open that pool is the offline one. About sixty callers end
+  // here, some of them after waiting for the network: an answer that arrives once the person is back in the lobby
+  // must not replace the lobby with the offline pool's pages. startLocal() takes the lobby down before it draws.
+  if(!roomId && document.querySelector('.lobby #room-name')) return; // the page test of lobbyOnScreen() in 30-state.js
   try {
   // Remote snapshots re-render mid-typing; remember the focused input and scroll so they survive.
   const _active = document.activeElement;
