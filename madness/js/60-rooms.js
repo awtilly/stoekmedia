@@ -318,6 +318,8 @@ function renderLobby(){
 
 function startLocal(){
   roomId = null;
+  const page = document.getElementById("app"); // the lobby goes first: render() leaves a lobby on screen alone
+  if(page) page.innerHTML = "";
   const url = new URL(window.location);
   url.searchParams.delete("room");
   window.history.replaceState({}, "", url);
