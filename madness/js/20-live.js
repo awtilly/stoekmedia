@@ -478,6 +478,7 @@ async function catchUpYesterdaysFinals() {
     if ((roomId || '') !== room) return;                 // the room changed while the read was out
     if (!liveRefreshTimer || S.liveScoresDate) return;   // left the Live tab, or picked a day, meanwhile: next visit
     if (back >= CATCHUP_MAX_DAYS || games.some(g => g.tournament) || !bracketHasWinner()) break;
+    if (!/^0[34]$/.test(day.slice(4, 6))) break;         // the tournament is played in March and April: a pool left unfinished is not walked six days back all year
     }
     await checkGameFinals(games, true);
     if (settled) _catchUpDone = key;

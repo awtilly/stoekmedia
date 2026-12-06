@@ -179,3 +179,17 @@ test('the room is left during the walk: no more days are read and nothing is fil
     assert.equal(t.app.S.bracket.South[0], 'South-1', 'back in the room, the tick walks it');
   } finally { t.done(); }
 });
+
+test('outside March and April only the day before is read: an unfinished pool is not walked back all year', async () => {
+  const t = setup();
+  try {
+    t.app.scoreboardDay = () => '20271110';
+    t.app.startLiveRefresh();
+    await tick(20);
+    assert.deepEqual(t.reads, ['20271109']);
+    assert.deepEqual(t.relay.filter(d => d !== '20271110'), ['20271109'], 'no document in November: the relay is asked for that one day before (the day on screen has its own check)');
+    t.intervals[0]();
+    await tick(20);
+    assert.deepEqual(t.reads, ['20271109'], 'done for the session');
+  } finally { t.done(); }
+});
