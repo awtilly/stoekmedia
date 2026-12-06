@@ -144,6 +144,25 @@ test('a slot the commissioner decided the other way is not a waiting final eithe
   } finally { t.done(); }
 });
 
+test('a feeder the commissioner decided the other way stays as it is, and the waiting final stays waiting', async () => {
+  const t = setup();
+  try {
+    t.app.S.bracket.South[0] = 'South-16'; // set by hand against the feed
+    t.wait(t.sat);
+    t.app.startLiveRefresh();
+    await t.app.catchUpWaitingFeeders();
+    await tick(30);
+    assert.equal(t.app.S.bracket.South[0], 'South-16');
+    assert.equal(t.app.S.bracket.South[8], null);
+    assert.deepEqual(t.resultReads, [], 'the decided game is not even checked');
+    assert.equal(t.app.__calls.saveState, 0);
+    assert.equal(feederReads(t).length, 10, 'one walk');
+    await t.app.catchUpWaitingFeeders();
+    await tick(30);
+    assert.equal(feederReads(t).length, 10, 'and not again this session');
+  } finally { t.done(); }
+});
+
 test('the feeder is nowhere in the ten days before: ten reads, then done for the session', async () => {
   const t = setup();
   try {
