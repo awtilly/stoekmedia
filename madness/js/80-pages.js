@@ -694,8 +694,9 @@ async function startDraft(){
   // lobby is stale must not overwrite a draft that already has picks with a fresh order and empty rosters.
   if(roomId){
     try {
+      const room = roomId; // the pool this was asked in (see _askedRoomRef)
       await db.runTransaction(async (tx) => {
-        const ref = db.collection("rooms").doc(roomId);
+        const ref = _askedRoomRef(room);
         const snap = await tx.get(ref);
         if(!snap.exists) throw { code: 'no-room', msg: 'Room not found' };
         const remote = JSON.parse(snap.data().state || '{}');
@@ -724,6 +725,15 @@ async function startDraft(){
   render();
 }
 
+/* Firestore runs a transaction's function again whenever the room was changed under it, which on draft night is
+ * often. The function used to look up the pool on screen each time it ran: on a slow connection, with Home tapped
+ * and another pool opened before the second run, the start, pick or undo was written to that other pool. The
+ * pool is now the one the tap was made in, and a run that finds another pool on screen ends without writing. */
+function _askedRoomRef(room){
+  if(roomId !== room) throw { code: 'left', msg: 'You left that pool before this was saved. Open it and try again.' };
+  return db.collection("rooms").doc(room);
+}
+
 // Transactional pick: atomic read-modify-write on Firestore.
 // Eliminates the "two clients pick at once" race that broke the live draft last year.
 // Server-state is the source of truth; local S updates via the snapshot listener.
@@ -737,8 +747,9 @@ async function pickTeam(tid){
   }
   _pickInFlight = true;
   try {
+    const room = roomId; // the pool this was asked in (see _askedRoomRef)
     await db.runTransaction(async (tx) => {
-      const ref = db.collection("rooms").doc(roomId);
+      const ref = _askedRoomRef(room);
       const snap = await tx.get(ref);
       if(!snap.exists) throw { code: 'no-room', msg: 'Room not found' };
       const remote = JSON.parse(snap.data().state || '{}');
@@ -813,8 +824,9 @@ async function undoDraft(){
   // Multiplayer: do it transactionally so concurrent picks can't sneak past
   if(roomId){
     try {
+      const room = roomId; // the pool this was asked in (see _askedRoomRef)
       await db.runTransaction(async (tx) => {
-        const ref = db.collection("rooms").doc(roomId);
+        const ref = _askedRoomRef(room);
         const snap = await tx.get(ref);
         if(!snap.exists) return;
         const remote = JSON.parse(snap.data().state || '{}');
@@ -1063,8 +1075,9 @@ async function autoPickHighestSeed(expiredDeadlineSeconds){
   if(roomId){
     let pickedName = '';
     try {
+      const room = roomId; // the pool this was asked in (see _askedRoomRef)
       await db.runTransaction(async (tx) => {
-        const ref = db.collection("rooms").doc(roomId);
+        const ref = _askedRoomRef(room);
         const snap = await tx.get(ref);
         if(!snap.exists) return;
         const remote = JSON.parse(snap.data().state || '{}');
