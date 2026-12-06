@@ -163,6 +163,34 @@ test('a feeder the commissioner decided the other way stays as it is, and the wa
   } finally { t.done(); }
 });
 
+test('the earlier game is in the list of today (its slot was emptied again): the poll owns it, no day before is read', async () => {
+  const t = setup();
+  try {
+    t.wait(t.sat);
+    t.app.startLiveRefresh();
+    globalThis.__today = [t.thu]; vm.runInThisContext('liveScores = globalThis.__today');
+    assert.equal(t.app.feederIsToday(t.sat), true);
+    await t.app.catchUpWaitingFeeders();
+    await tick();
+    assert.deepEqual(feederReads(t), []);
+  } finally { delete globalThis.__today; t.done(); }
+});
+
+test('the list of today has other finals only, or the earlier game already placed: the walk runs', async () => {
+  const t = setup();
+  try {
+    t.wait(t.sat);
+    t.app.startLiveRefresh();
+    const placed = finalGame(t.T('South-9'), t.T('South-8'), t.T('South-8')); placed.id = 'today-8v9'; // South[1] is in
+    globalThis.__today = [t.fri, placed, t.sat]; vm.runInThisContext('liveScores = globalThis.__today');
+    assert.equal(t.app.feederIsToday(t.sat), false);
+    await t.app.catchUpWaitingFeeders();
+    await tick(30);
+    assert.equal(t.app.S.bracket.South[0], 'South-1');
+    assert.equal(t.app.S.bracket.South[8], 'South-1');
+  } finally { delete globalThis.__today; t.done(); }
+});
+
 test('the feeder is nowhere in the ten days before: ten reads, then done for the session', async () => {
   const t = setup();
   try {

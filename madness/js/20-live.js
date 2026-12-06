@@ -524,9 +524,15 @@ function finalWaitsOnFeeder(g) {
   }
   return true;
 }
+/* The earlier game is in today's list (a slot emptied again after it was filled, or a final of this afternoon not
+ * placed yet): the poll owns that one, and no day before has it. */
+function feederIsToday(w) {
+  return (liveScores || []).some(g => g.id !== w.id && g.tournament && g.state === 'post' && g.completed &&
+    [w.away.ncaaId, w.home.ncaaId].includes((g.away.winner ? g.away : g.home).ncaaId) && finalWaitsOnFeeder(g));
+}
 function waitingFinals() {
   const out = [];
-  for (const g of _pendingAdvance.values()) if (finalWaitsOnFeeder(g)) out.push(g);
+  for (const g of _pendingAdvance.values()) if (finalWaitsOnFeeder(g) && !feederIsToday(g)) out.push(g);
   return out;
 }
 
