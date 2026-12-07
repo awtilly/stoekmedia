@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  Browser check: the Settings team form (name, seed, region, bulk list) keeps what it holds across a redraw, and
+  Add / Import empty the box they used (js/80-pages.js render, teamFormKeep / teamFormRestore, addTeam,
+  parseBulkImport). Run (from repo root):
+    python -m http.server 8787 --bind 127.0.0.1
+    chrome --headless=new --dump-dom --virtual-time-budget=5000 http://127.0.0.1:8787/madness/test/browser/team-form-survives-redraw.html | grep -A20 'id="out"'
+  (or `node madness/scripts/browser-check.js team-form` where that runner exists). Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<div id="app"></div>
+<pre id="out"></pre>
+<script>
+  const fakeFirestore = () => ({ enablePersistence: () => Promise.resolve(), collection: () => ({ doc: () => ({}) }) });
+  fakeFirestore.FieldValue = { serverTimestamp: () => 0 };
+  window.firebase = { initializeApp() {}, firestore: fakeFirestore, messaging: () => ({}) };
+</script>
+<script src="../../js/00-constants.js"></script>
+<script src="../../js/10-ncaa.js"></script>
+<script src="../../js/20-live.js"></script>
+<script src="../../js/30-state.js"></script>
+<script src="../../js/40-ui.js"></script>
+<script src="../../js/50-auth.js"></script>
+<script src="../../js/60-rooms.js"></script>
+<script src="../../js/70-logic.js"></script>
+<script src="../../js/80-pages.js"></script>
+<script>
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const finish = () => { document.getElementById('out').textContent = out.join('\n'); };
+
+  (async () => {
+    try {
+      requireAdmin = async () => true;
+      saveState = () => {};
+      adminUnlocked = true;
+      window.repositionInstallBanner = () => {};   // lives in js/90-boot.js, which also starts the app: not loaded here
+      S.teams = [{ id: 't0', name: 'Auburn', seed: 1, region: 'South' }]; S.players = []; S.games = []; S.phase = 'settings';
+      const $ = id => document.getElementById(id);
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const form = () => [$('tn').value, $('ts').value, $('tr').value, $('bt').value].join('|');
+      render();
+      check(form() === '|1|South|', 'the form is drawn empty: seed #1, the first region (' + form() + ')');
+
+      // 1. A redraw (somebody joins the pool) while the form is half filled and nothing has the focus.
+      $('tn').value = 'Gonzaga'; $('ts').value = '5'; $('tr').value = 'West'; $('bt').value = 'Duke, 1, East\nKansas, 2, East';
+      const first = $('tn');
+      render();
+      check($('tn') !== first, 'the redraw built the form again');
+      check(form() === 'Gonzaga|5|West|Duke, 1, East\nKansas, 2, East', 'name, seed, region and the bulk list are still there');
+
+      // 2. Add with the Add button: the team gets the seed and region chosen, the name box is empty for the next one.
+      await addTeam();
+      check(S.teams.length === 2 && S.teams[1].name === 'Gonzaga' && S.teams[1].seed === 5 && S.teams[1].region === 'West', 'Add adds Gonzaga #5 West');
+      check($('tn').value === '', 'the name box is empty after Add');
+      check($('ts').value === '5' && $('tr').value === 'West', 'seed and region stay as chosen for the next team');
+      check($('bt').value === 'Duke, 1, East\nKansas, 2, East', 'the bulk list was not touched by Add');
+
+      // 3. Enter in the name box (the box has the focus, which a redraw gives back along with its text).
+      $('tn').focus(); $('tn').value = 'Baylor';
+      await addTeam();
+      await wait(20);
+      check(S.teams.length === 3 && S.teams[2].name === 'Baylor', 'Enter adds Baylor');
+      check($('tn').value === '', 'the name box is empty after Enter');
+      check(document.activeElement === $('tn'), 'the name box still has the focus for the next name');
+      await addTeam();
+      check(S.teams.length === 3, 'a second Enter adds nothing');
+
+      // 4. Import uses up the bulk list; the rest of the form stays.
+      $('tn').value = 'Half a na';
+      await parseBulkImport();
+      check(S.teams.length === 5, 'Import adds the two teams of the list');
+      check($('bt').value === '', 'the bulk box is empty after Import');
+      check($('tn').value === 'Half a na', 'a name being typed is still in its box after Import');
+
+      // 5. Another tab and back: a fresh form.
+      S.phase = 'draft'; render();
+      S.phase = 'settings'; render();
+      check(form() === '|1|South|', 'back from another tab the form is empty again');
+      check(!$('app').textContent.includes('Something went wrong'), 'no render error on the way');
+    } catch (e) {
+      out.push('FAIL exception: ' + (e && e.stack || e));
+    }
+    finish();
+  })();
+</script>
