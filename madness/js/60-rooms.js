@@ -249,6 +249,11 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
     // (Also after the server has confirmed that save: a snapshot from before it can still arrive.)
     if(theirs === f.v && isEcho(f)) delete _inFlight[k]; else _pendingBase[k] = f.v;
   }
+  // First update of a visit, a bracket save of the last visit to this room still on its way, and the copy this visit
+  // started from is BEHIND that save (a final a score check had filled when the phone went Home; the save carries it):
+  // the save has every winner the screen has, so the screen shows the save's bracket. Compared as exactly equal, the
+  // record was dropped, this update took the save's winners off the screen, and the next save sent them as cleared.
+  const _carriedAhead = (() => { const fb = _inFlight.bracket; if(!fb || !fb.carried || fb.acked || seenRaw || !S.bracket || 'bracket' in edits || JSON.stringify(S.bracket) === fb.v) return false; try { return _bracketHasAll(JSON.parse(fb.v), JSON.stringify(S.bracket)); } catch(e){ return false; } })();
   // Keys in flight with no newer edit: keep them on screen while the snapshot is merely older than the save.
   for(const k of flying){
     const f = _inFlight[k];
@@ -266,8 +271,10 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
     // and the room then no longer has these winners. The update wins there, as it did before.
     const both = k === 'bracket' ? heldBracket(f) : null;
     if(both){ edits.bracket = both; _pendingBase[k] = f.v; f.held = true; continue; }
-    if(JSON.stringify(S[k]) !== f.v || (!older(f) && (f.acked || !(isKnown(k, theirs) || (f.carried && !seenRaw))))){ delete _inFlight[k]; continue; }
-    edits[k] = S[k];
+    let shown = S[k];
+    if(_carriedAhead && (k === 'bracket' || k === 'games')){ try { shown = JSON.parse(f.v); } catch(e){} }
+    if(JSON.stringify(shown) !== f.v || (!older(f) && (f.acked || !(isKnown(k, theirs) || (f.carried && !seenRaw))))){ delete _inFlight[k]; continue; }
+    edits[k] = shown;
     _pendingBase[k] = f.v;
     f.held = true;
   }
