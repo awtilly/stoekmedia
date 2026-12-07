@@ -150,6 +150,7 @@ async function advanceTeam(region, gameIdx, teamId){
   if(oldWinner) clearDownstream(region, gameIdx);
   cascadeFF();
   syncGames();
+  _bracketTappedByHand(); // set or cleared by hand: see 60-rooms.js
   saveState();
   render();
 }
@@ -191,6 +192,7 @@ async function advanceFF(ffIdx, teamId){
     if(cw && cw !== S.bracket.ff[0] && cw !== S.bracket.ff[1]) S.bracket.ff[2] = null;
   }
   syncGames();
+  _bracketTappedByHand(); // set or cleared by hand: see 60-rooms.js
   saveState();
   render();
 }
@@ -254,6 +256,7 @@ async function clearBracketGame(region, gameIdx, event){
   clearDownstream(region, gameIdx);
   cascadeFF();
   syncGames();
+  _bracketTappedByHand(); // set or cleared by hand: see 60-rooms.js
   saveState();
   render();
 }
@@ -265,6 +268,7 @@ async function clearFFGame(ffIdx, event){
   S.bracket.ff[ffIdx] = null;
   if(ffIdx < 2){ S.bracket.ff[2] = null; }
   syncGames();
+  _bracketTappedByHand(); // set or cleared by hand: see 60-rooms.js
   saveState();
   render();
 }
