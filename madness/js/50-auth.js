@@ -62,7 +62,7 @@ function unlockAdmin(){
 }
 
 function lockAdmin(){
-  adminUnlocked = false;
+  adminUnlocked = !roomId; // offline there is no PIN to lock behind: see startLocal
   const k = adminSessionKey();
   if(k) localStorage.removeItem(k);
   render();
