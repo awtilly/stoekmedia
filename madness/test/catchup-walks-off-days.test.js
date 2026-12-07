@@ -12,7 +12,7 @@ const { createApp, finalGame } = require('./_harness');
  */
 const ts = (ms) => ({ toMillis: () => ms });
 const tick = async (n) => { for (let i = 0; i < (n || 12); i++) await new Promise(r => setImmediate(r)); };
-const RESET = '_unsyncedAdvances.clear(); _pendingAdvance.clear(); _reportedFinals.clear(); _advancedFinals.clear(); _catchUpDone = null; ' +
+const RESET = '_unsyncedAdvances.clear(); _pendingAdvance.clear(); _reportedFinals.clear(); _advancedFinals.clear(); _catchUpDone = null; _pastDays.clear(); ' +
   '_catchUpBusy = false; _catchUpRelayAt = 0; liveScores = []; _checkFinalsChain = Promise.resolve(); _emptyDaysConfirmed.clear(); _emptyDayUnconfirmed = null;';
 const TODAY = '20270325'; // Sweet 16 Thursday; 24, 23, 22 are off days, 21 is the Sunday of the second round
 const OFF = ['20270324', '20270323', '20270322'];

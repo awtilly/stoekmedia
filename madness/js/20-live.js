@@ -465,6 +465,42 @@ function autoAdvanceBracket(game) {
  * opens on the new day and the bracket slot stayed empty until somebody tapped back a day. With no day picked,
  * the Live tab now also reads the day before once per room and session and runs the same check over it. */
 let _catchUpDone = null;  // roomId + '|' + day already walked this session
+/* The catch-up and the two walks below each read the days before for themselves: on one morning the same day was
+ * asked for two or three times (about a third of a season's day reads). A day that is over does not change, so a
+ * list read from the server or the relay is kept for the session and shared. Kept only when it cannot get better:
+ * a day before today's scoreboard day, not from the on-device copy, not empty (those are _emptyDaysConfirmed's),
+ * and every tournament game on it final. */
+const _pastDays = new Map(); // day -> games
+const PAST_DAYS_MAX = 24;    // the walks reach 21 days back
+function keepPastDay(day, games, fromCache) {
+  if (fromCache || !games || games.length === 0 || _pastDays.has(day)) return;
+  if (!(day < scoreboardDay())) return;
+  if (games.some(g => g.tournament && !(g.state === 'post' && g.completed))) return;
+  if (_pastDays.size >= PAST_DAYS_MAX) _pastDays.delete(_pastDays.keys().next().value);
+  _pastDays.set(day, games);
+}
+/* A day before today for the two walks: the kept list, else the day's document, else (no document, or an empty one
+ * nobody confirmed) the relay. games is null when nothing was readable. */
+async function readPastDay(day) {
+  let games = _pastDays.get(day) || null;
+  if (games) return { games, fromCache: false };
+  let fromCache = false;
+  try {
+    if (typeof db !== 'undefined' && db) {
+      const doc = await db.collection(SCOREBOARD_COLLECTION).doc(day).get();
+      const data = doc.exists ? doc.data() : null;
+      if (scoreboardDocValid(data)) { games = data.events; fromCache = !!(doc.metadata && doc.metadata.fromCache); }
+    }
+  } catch (e) { /* unreadable (rules, offline): ask the relay below */ }
+  if (!games || games.length === 0) {
+    const data = await ncaa.fetchScoreboard(day);
+    games = data ? ncaa.parseScoreboard(data) : null;
+    if (games && games.length === 0) _emptyDaysConfirmed.add(day);
+    if (games) fromCache = false;
+  }
+  keepPastDay(day, games, fromCache);
+  return { games, fromCache };
+}
 let _catchUpBusy = false;
 let _catchUpRelayAt = 0;  // when the relay last could not say whether an empty day-before document is real
 // The day before can be an off day (Monday to Wednesday after each weekend, five days before the Final Four, the
@@ -501,8 +537,10 @@ async function catchUpYesterdaysFinals() {
     games = null;
     if (back > 1 && back < CATCHUP_MAX_DAYS && _emptyDaysConfirmed.has(day)) continue; // an off day the relay already confirmed this session
     let fromCache = false;
+    games = _pastDays.get(day) || null; // read earlier this session (by this walk for another room, or by one of the two below)
+    if (games) await null;              // a kept day answers like a read does, after the caller is done: startLiveRefresh sets its timer AFTER calling this
     try {
-      if (typeof db !== 'undefined' && db) {
+      if (!games && typeof db !== 'undefined' && db) {
         const doc = await db.collection(SCOREBOARD_COLLECTION).doc(day).get();
         const data = doc.exists ? doc.data() : null;
         if (scoreboardDocValid(data)) { games = data.events; fromCache = !!(doc.metadata && doc.metadata.fromCache); }
@@ -522,6 +560,7 @@ async function catchUpYesterdaysFinals() {
       if (games && games.length === 0) _emptyDaysConfirmed.add(day);
       if (games && unconfirmedEmpty) { fromCache = false; _catchUpRelayAt = 0; } // the relay's answer is current, whatever the document's age; the wait is for a relay that could not say
     }
+    keepPastDay(day, games, fromCache);
     if (!games) return;                                  // nothing readable: the next tick tries again
     if (fromCache) settled = false;
     if ((roomId || '') !== room) return;                 // the room changed while the read was out
@@ -606,21 +645,7 @@ async function catchUpWaitingFeeders() {
       day = dayBefore(day);
       if (!/^0[34]$/.test(day.slice(4, 6))) break;       // the tournament is played in March and April
       if (_emptyDaysConfirmed.has(day)) continue;        // an off day the relay already confirmed this session
-      let games = null;
-      let fromCache = false;
-      try {
-        if (typeof db !== 'undefined' && db) {
-          const doc = await db.collection(SCOREBOARD_COLLECTION).doc(day).get();
-          const data = doc.exists ? doc.data() : null;
-          if (scoreboardDocValid(data)) { games = data.events; fromCache = !!(doc.metadata && doc.metadata.fromCache); }
-        }
-      } catch (e) { /* unreadable (rules, offline): ask the relay below */ }
-      if (!games || games.length === 0) {                // no document, or an empty one nobody confirmed: the relay says
-        const data = await ncaa.fetchScoreboard(day);
-        games = data ? ncaa.parseScoreboard(data) : null;
-        if (games && games.length === 0) _emptyDaysConfirmed.add(day);
-        if (games) fromCache = false;
-      }
+      const { games, fromCache } = await readPastDay(day);
       if ((roomId || '') !== room) return;               // the room changed while the read was out
       if (!liveRefreshTimer || S.liveScoresDate) return; // left the Live tab, or picked a day, meanwhile: next visit
       if (!games) { settled = false; break; }            // nothing readable: asked again in two minutes
@@ -718,20 +743,9 @@ async function catchUpOpenSlots() {
         if (_emptyDaysConfirmed.has(day)) { quiet++; continue; }
         let games = held.get(day) || null;
         if (!games) {
-          let fromCache = false;
-          try {
-            if (typeof db !== 'undefined' && db) {
-              const doc = await db.collection(SCOREBOARD_COLLECTION).doc(day).get();
-              const data = doc.exists ? doc.data() : null;
-              if (scoreboardDocValid(data)) { games = data.events; fromCache = !!(doc.metadata && doc.metadata.fromCache); }
-            }
-          } catch (e) { /* unreadable (rules, offline): ask the relay below */ }
-          if (!games || games.length === 0) {              // no document, or an empty one nobody confirmed: the relay says
-            const data = await ncaa.fetchScoreboard(day);
-            games = data ? ncaa.parseScoreboard(data) : null;
-            if (games && games.length === 0) _emptyDaysConfirmed.add(day);
-            if (games) fromCache = false;
-          }
+          const read = await readPastDay(day);
+          games = read.games;
+          const fromCache = read.fromCache;
           if ((roomId || '') !== room) return;             // the room changed while the read was out
           if (!liveRefreshTimer || S.liveScoresDate) return; // left the Live tab, or picked a day, meanwhile: next visit
           if (!games) { settled = false; break; }          // nothing readable: asked again in two minutes
