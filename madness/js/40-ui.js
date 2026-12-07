@@ -17,6 +17,7 @@ function showToast(message, duration = 3000){
 /* ── In-App Modal System ── */
 function _showModal(html) {
   return new Promise(resolve => {
+    const opener = document.activeElement; // whatever was tapped or clicked to open this
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `<div class="modal-box">${html}</div>`;
@@ -27,7 +28,7 @@ function _showModal(html) {
     overlay._close = (val) => {
       document.removeEventListener('keydown', onKey);
       overlay.classList.remove('show');
-      setTimeout(() => { overlay.remove(); resolve(val); }, 200);
+      setTimeout(() => { overlay.remove(); try { if (overlay._refocus) overlay._refocus(); } catch (e) {} resolve(val); }, 200);
     };
 
     overlay.addEventListener('click', e => { if (e.target === overlay) overlay._close(null); });
@@ -41,6 +42,16 @@ function _showModal(html) {
       // user's tap, so a delayed focus leaves the PIN/name box without a keyboard until it is tapped.
       try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
       setTimeout(() => { if (document.activeElement !== input) input.focus(); }, 100);
+    } else {
+      // A confirm or alert has no input, so focus stayed on the button that opened it: Enter or Space on a
+      // keyboard then pressed THAT button again and stacked a second dialog on top. Focus moves to the box
+      // (not to a button: a held Enter must not confirm) and goes back to the opener when the dialog closes.
+      try {
+        const box = overlay.querySelector('.modal-box');
+        box.tabIndex = -1; box.style.outline = 'none';
+        box.focus({ preventScroll: true });
+        overlay._refocus = () => { if (opener && opener !== document.body && opener.isConnected && (!document.activeElement || document.activeElement === document.body)) opener.focus({ preventScroll: true }); };
+      } catch (e) { /* no focusable box (old engine, test double): the dialog works as before */ }
     }
   });
 }
