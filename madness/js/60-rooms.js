@@ -968,7 +968,10 @@ async function _createRoomNow(){
   try {
     created = await db.runTransaction(async tx => {
       const snap = await tx.get(ref);
-      if(snap.exists) return false;
+      // Firestore runs this function again when the answer to the save did not come back, even when the save had
+      // landed: the room found then is the one this Create made a second ago, and it said "just taken" about it.
+      // It is this Create's own when it holds the PIN text made above (salted: no two are alike).
+      if(snap.exists){ const d = typeof snap.data === 'function' ? snap.data() : null; return !!(d && d.adminPin) && d.adminPin === hashedPin; }
       tx.set(ref, { adminPin: hashedPin, state: blankRoom, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       return true;
     });
