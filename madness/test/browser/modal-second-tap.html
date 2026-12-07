@@ -1,0 +1,69 @@
+<!doctype html>
+<!--
+  Browser check: the second tap of a double tap does not answer the dialog the first tap opened (js/40-ui.js).
+  A dialog takes taps from the moment it is added to the page. A second tap right after the one that opened it
+  landed on the dialog: outside the box it cancelled it at once, on one of its buttons it answered it unread.
+  Taps in the first 350 ms are dropped; keys (Escape, Enter in a prompt) are not affected.
+  Run: node scripts/browser-check.js modal-second-tap
+  Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<pre id="out"></pre>
+<script>
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+</script>
+<script src="../../js/40-ui.js"></script>
+<script>
+(async () => {
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const settled = async p => { let v = 'pending'; p.then(x => { v = x; }); await wait(260); return v; }; // close takes 200 ms
+  const overlay = () => document.querySelector('.modal-overlay');
+  const primary = () => document.querySelector('.modal-overlay .btn-primary, .modal-overlay .btn-danger');
+
+  // 1. second tap lands outside the box
+  let c = appConfirm('Draft Duke?', { confirmLabel: 'Draft Duke' });
+  overlay().click();
+  check(await settled(c) === 'pending', 'a tap outside the box right after opening does not cancel the dialog');
+  check(overlay() !== null, 'the dialog is still on the screen');
+  // 2. second tap lands on the confirm button
+  c = (overlay()._close(null), await c, appConfirm('Reset the entire draft?', { danger: true, confirmLabel: 'Reset' }));
+  primary().click();
+  check(await settled(c) === 'pending', 'a tap on the confirm button right after opening does not confirm');
+  // 3. after the guard: the same taps work
+  await wait(150);
+  primary().click();
+  check(await settled(c) === true, 'the confirm button works once the dialog has been up for a moment');
+  c = appConfirm('Again?');
+  await wait(400);
+  overlay().click();
+  check(await settled(c) === null, 'a tap outside the box cancels as before, after that moment');
+  // 4. alert and prompt buttons
+  let a = appAlert('Incorrect PIN.');
+  primary().click();
+  check(await settled(a) === 'pending', 'alert: OK right after opening is not taken');
+  await wait(150);
+  primary().click();
+  check(await settled(a) === true, 'alert: OK works after that moment');
+  let p = appPrompt('Name?');
+  const input = document.querySelector('.modal-input');
+  input.value = 'Ann';
+  primary().click();
+  check(await settled(p) === 'pending', 'prompt: OK right after opening is not taken');
+  // 5. keys are not affected
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  check(await settled(p) === 'Ann', 'prompt: Enter submits at any time');
+  c = appConfirm('Escape?');
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  check(await settled(c) === null, 'Escape cancels at any time');
+  // 6. typing into the prompt during the first moment is not blocked
+  p = appPrompt('PIN?');
+  const inp = document.querySelector('.modal-input');
+  inp.click();
+  check(document.activeElement === inp, 'prompt: the input keeps the focus when tapped at once');
+  overlay()._close('x'); await p;
+  check(overlay() === null || !document.querySelector('.modal-overlay.show'), 'nothing left open');
+  document.getElementById('out').textContent = out.join(String.fromCharCode(10));
+})().catch(e => { document.getElementById('out').textContent = 'FAIL exception: ' + e.message; });
+</script>
