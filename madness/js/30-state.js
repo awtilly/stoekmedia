@@ -138,6 +138,19 @@ function attachNativePushListeners(push){
   });
 }
 
+/* A notification tapped while the app was closed starts the app in the lobby, and the listeners above were only
+ * attached once a room was on screen with a player claimed: the tap did nothing until the person had found the room
+ * by hand. The plugin keeps such a tap until somebody listens, so listen from the start (after this file has loaded:
+ * openPushTarget reads roomId, declared further down). This asks iOS for no permission. */
+function listenForPushTapsAtStart(){
+  if (typeof isNativeShell === 'undefined' || !isNativeShell) return false;
+  const push = nativePushPlugin();
+  if (!push) return false;
+  attachNativePushListeners(push);
+  return true;
+}
+Promise.resolve().then(listenForPushTapsAtStart);
+
 /* functions/index.js sends data.url like "/madness/?room=CODE&tab=live". Inside the shell the app is served
  * from its own origin, so only the query string is used: same room -> switch tab, other room -> reload into it. */
 function openPushTarget(url){
