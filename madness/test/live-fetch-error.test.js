@@ -121,6 +121,7 @@ test('renderLive: with earlier scores still on screen, a failure shows the retry
 
 test('renderLive: no failure and no games renders the plain "No games found" card without any badge', () => {
   const { app, c } = liveApp();
+  app.eval('_liveScoresDay = scoreboardDay();'); // the day on screen has answered (live-day-shows-at-once: before that it says "Loading…")
   app.renderLive(c);
   assert.ok(shown(c, 'live-empty'));
   assert.ok(!shown(c, 'live-error'));
