@@ -94,6 +94,16 @@ async function requireAdmin(){
   // A tab left open past the 4 h window stays unlocked in memory; drop it so the PIN is asked again.
   if(adminUnlocked && adminSessionExpired()) checkAdminSession();
   if(adminUnlocked) return true;
+  // One PIN question at a time. Before the prompt shows, the room is read (a second or two on a phone) and, after
+  // a wrong PIN, there is a pause of up to 8 s, all with nothing on the screen: every further tap in that time
+  // started its own question and the prompts piled up, each one running its action when answered. A tap while a
+  // question is open is answered like a cancelled prompt.
+  if(_adminAskInFlight) return false;
+  _adminAskInFlight = true;
+  try { return await _askAdminPin(); } finally { _adminAskInFlight = false; }
+}
+let _adminAskInFlight = false;
+async function _askAdminPin(){
   let doc;
   try {
     doc = await db.collection("rooms").doc(roomId).get();
@@ -126,7 +136,7 @@ async function requireAdmin(){
     }
     if(alreadySet){
       await appAlert("Someone else just set this room's admin PIN. Enter that PIN to continue.");
-      return requireAdmin();
+      return _askAdminPin();
     }
     unlockAdmin();
     return true;
