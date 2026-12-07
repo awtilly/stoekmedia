@@ -440,7 +440,10 @@ function _writeSharedState(){
   // (Not a save that only carries scored finals: see _scoredFinalsOnly. It goes on to the transaction, which fails
   // without a connection and is tried again.)
   if((typeof navigator !== 'undefined' && navigator.onLine === false && !_scoredFinalsOnly(base, shared, mine, writeNo)) || _queuedPlainWrites[roomId]){ _plainSharedWrite(ref, localJson); return; }
-  if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') { const was = _inFlight[k]; _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false, prev: k === 'bracket' && was && !was.acked && was.no !== writeNo ? was : null }; } }
+  // (prev: the bracket save whose place this one takes, confirmed or not. A confirmed one is still listed only while
+  // its own update has not been seen; if this save fails, that hold must come back, or an older update arriving next
+  // empties the confirmed winners on this screen and the retry writes them empty.)
+  if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') { const was = _inFlight[k]; _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false, prev: k === 'bracket' && was && was.no !== writeNo ? was : null }; } }
   _saveSends[writeNo] = (shared.players || []).map(p => p && p.id);
   const adding = []; // the players this save is adding
   if(mine && mine.includes('players')){
