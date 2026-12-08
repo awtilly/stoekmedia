@@ -614,6 +614,7 @@ function renderDraft(c){
   <div class="tabs">${['All', ...REGIONS].map(r => `<button class="${S.fr === r ? 'on' : ''}" onclick="S.fr='${r}';render()">${r}${r !== 'All' && myP ? `<sup>${myTeams.filter(t => t.region === r).length}</sup>` : ''}</button>`).join('')}</div>
   <table class="list">${av.map(t => `<tr${canPick ? ` class="tap" onclick="confirmPick('${t.id}')"` : ''}><td class="sd">${escapeHtml(t.seed)}</td><td><div class="tn">${escapeHtml(teamDisplayName(t))}</div><div class="st">${escapeHtml(t.region)}${teamRecordDisplay(t) ? ' \u00b7 ' + escapeHtml(teamRecordDisplay(t)) : ''}</div></td><td class="num">${canPick ? '<span class="pick-link">Draft</span>' : ''}</td></tr>`).join('')}</table>
 
+  ${av.length ? '' : draftFilterEmptyHTML()}
   ${log.length ? `<div class="kicker">Recent picks<span>Snake order</span></div>
   <table class="list log">${log.slice(-6).reverse().map(({k, pl, t}, i) => `<tr class="${i === 0 ? 'new' : ''}"><td class="pk">${pickLabel(k)}</td><td><b>${escapeHtml(t.seed)} ${escapeHtml(teamDisplayName(t))}</b></td><td class="num who">${playerDot(pl.id)}${escapeHtml(pl.name)}</td></tr>`).join('')}</table>` : ''}
 
@@ -633,6 +634,16 @@ async function confirmPick(tid){
   // appConfirm escapes its text, so the message is built as plain text.
   const ok = await appConfirm(t.seed + ' seed \u00b7 ' + t.region + (rec ? ' \u00b7 ' + rec : ''), { title: teamDisplayName(t), confirmLabel: 'Draft ' + teamDisplayName(t) });
   if(ok) pickTeam(tid);
+}
+
+/* The seed filter and the region tabs of the Draft tab stay as they were set. Once every team they let through was
+ * drafted, the list was simply empty: on your turn, with the clock running, nothing said why, or how to get the
+ * other teams back (the filter is a small menu in the list's heading). The empty list now says which filter is on
+ * and offers the way out. With no filter on there is nothing to say: the draft is over when the teams run out. */
+function draftFilterEmptyHTML(){
+  if(S.fr === 'All' && S.fs === 'All') return '';
+  const what = (S.fs === 'All' ? '' : 'Seed ' + S.fs + ' ') + 'teams left' + (S.fr === 'All' ? '' : ' in the ' + S.fr);
+  return `<p class="empty-note">No ${escapeHtml(what)}. <button class="text-btn" onclick="S.fr='All';S.fs='All';render()">Show all teams</button></p>`;
 }
 
 /* ── My Teams (after the draft) ── */
