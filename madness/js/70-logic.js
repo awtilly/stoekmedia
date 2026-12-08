@@ -30,6 +30,12 @@ function teamEditBlockedReason(){
   const what = [picks ? picks + ' pick' + (picks === 1 ? '' : 's') : '', winners ? winners + ' bracket result' + (winners === 1 ? '' : 's') : ''].filter(Boolean).join(' and ');
   return 'Teams are locked: ' + (what || 'the draft has started') + (what ? ' point at them' : '') + '. Reset the draft or start a new tournament first.';
 }
+/* A bracket slot is one seed in one region and getTeamForSlot() shows the FIRST team that matches. A second team
+ * added by hand for a seed its region already has could be drafted like any other, but it never appeared in the
+ * bracket, so it could not win a game or score a point. Returns the team that holds the slot, or null. */
+function teamInSlot(seed, region){
+  return (S.teams || []).find(t => Number(t.seed) === Number(seed) && t.region === region) || null;
+}
 /* Team logos are the schools' marks, not ours to ship; the app renders none (seed badge + name instead).
  * Rooms imported before the NCAA.com switch still carry ESPN logo URLs in state; they are ignored. */
 function teamLogoHTML(t, size) { // eslint-disable-line no-unused-vars
