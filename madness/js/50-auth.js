@@ -320,6 +320,7 @@ function renderJoinScreen(){
       <div style="margin-top:16px;display:flex;gap:8px;justify-content:center">
         <button class="btn btn-secondary btn-sm" onclick="goHome()">Switch Tournament</button>
       </div>
+      ${legalLinksHTML()}
     </div>`;
 }
 
