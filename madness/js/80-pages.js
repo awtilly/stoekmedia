@@ -335,7 +335,7 @@ async function addTeam(){
   const n = document.getElementById("tn").value.trim();
   if(!n) return;
   const held = teamInSlot(document.getElementById("ts").value, document.getElementById("tr").value); // one team per seed and region
-  if(held){ showToast(held.region + ' already has a ' + held.seed + ' seed (' + teamDisplayName(held) + '). Remove it first or choose another seed.', 5000); return; }
+  if(held){ showToast(held.region + ' already has a ' + held.seed + ' seed (' + teamDisplayName(held) + '). Choose another seed or region.', 5000); return; }
   S.teams.push({id: generateId(), name: n, seed: Number(document.getElementById("ts").value), region: document.getElementById("tr").value});
   document.getElementById("tn").value = ''; // added: the name is used up (it stayed in the box after Enter, and a second Enter added the team again)
   saveState();
