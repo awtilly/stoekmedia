@@ -591,7 +591,7 @@ function renderDraft(c){
   const pickLabel = k => `${Math.floor(k / per) + 1}.${k % per + 1}`;
   const next = S.players.find(p => p.id === ds.order[ds.cp + 1]);
   const myNext = myId ? ds.order.indexOf(myId, ds.cp) : -1;
-  const rosterSize = Math.ceil(ds.order.length / per);
+  const rosterSize = Math.max(rosterTurns(myId), myTeams.length); // this player's own turns, see rosterTurns
   const hasClock = !!(ds.pickDeadline || ds.timerPaused);
   // Every pick so far, oldest first: pick k belongs to order[k], and is that player's n-th team.
   const log = [], seen = {};
@@ -1311,17 +1311,32 @@ function renderFF(){
     `;
 }
 
+/* 64 teams rarely divide evenly among the players: with six players the first four get 11 teams and the last two
+ * get 10 (the draft order simply ends when the teams run out). The roster strip on the Draft tab and the dots in
+ * Standings were drawn for the LARGEST roster on every row, so a player with 10 teams was shown "10/11" with an
+ * empty slot to the end of the draft, and in Standings a dark dot, the mark of an eliminated team, before a single
+ * game was played. Each player's row now has as many places as that player has teams (or turns). */
+function rosterTurns(pid){
+  return ((S.ds && S.ds.order) || []).filter(id => id === pid).length;
+}
+/* One dot per team, lit while the team is alive. A roster of more than 16 teams (two or three players) is drawn as
+ * 16 dots that show the share still alive; before, they stayed all lit until fewer than 16 teams were left. */
+function aliveDotsHTML(alive, n){
+  const len = Math.min(n, 16);
+  const lit = n > 16 ? Math.ceil(alive / n * 16) : alive;
+  return `<span class="alive-dots">${Array.from({length: len}, (_, k) => `<i class="${k < lit ? 'a' : ''}"></i>`).join('')}</span>`;
+}
+
 /* ── Standings Page ── */
 function renderLeaderboard(c){
   const sc = withRanks(scores());
   const myId = getMyPlayerId();
-  const rosterSize = S.players.length ? Math.max(1, ...S.players.map(p => p.teamIds.length)) : 0;
-  const aliveCount = pid => { const p = S.players.find(p => p.id === pid); return p ? p.teamIds.filter(tid => !teamEliminated(tid)).length : 0; };
+  const dots = pid => { const p = S.players.find(p => p.id === pid); return p ? aliveDotsHTML(p.teamIds.filter(tid => !teamEliminated(tid)).length, p.teamIds.length) : ''; };
   c.innerHTML = `<div class="page-title">Standings<button class="text-btn" onclick="shareLeaderboard()">Share</button></div>
   <div class="kicker">Points<span>Alive \u00b7 Pts</span></div>
   <table class="list stand">${sc.map(s => `<tr class="${s.pid === myId ? 'me' : ''}"><td class="rk">${medalHTML(s.rank, s.tot)}</td>
     <td class="who">${playerDot(s.pid)}<b>${escapeHtml(s.name)}</b>${s.pid === myId ? ' <span class="you">you</span>' : ''}</td>
-    <td class="num"><span class="alive-dots">${Array.from({length: Math.min(rosterSize, 16)}, (_, k) => `<i class="${k < aliveCount(s.pid) ? 'a' : ''}"></i>`).join('')}</span></td>
+    <td class="num">${dots(s.pid)}</td>
     <td class="num tot">${s.tot}</td></tr>`).join('')}</table>
   <div class="kicker">By round<span></span></div>
   <table class="list byround"><tr><th></th><th>Player</th>${[1,2,3,4,5,6].map(r => `<th class="num">${ROUND_SHORT[r]}</th>`).join('')}</tr>
