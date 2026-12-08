@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  browser-check: ua=iphone
+  Browser check: on an iPhone the install banner of the website points to the App Store app (js/90-boot.js
+  showInstallBanner, openAppStore). Run with `node scripts/browser-check.js ios-banner-app-store` where that runner
+  exists (it picks up the ua line above); by hand it needs an iPhone user agent:
+    chrome --headless=new --dump-dom --user-agent="iPhone UA" --virtual-time-budget=6000 http://127.0.0.1:8787/madness/test/browser/ios-banner-app-store.html
+  Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<iframe id="f" src="../../index.html" style="width:400px;height:800px"></iframe>
+<pre id="out">pending</pre>
+<script>
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  setTimeout(() => {
+    try {
+      const w = document.getElementById('f').contentWindow;
+      const banner = w.document.getElementById('install-banner');
+      check(!!banner, 'the banner is shown to an iPhone visitor');
+      const text = banner ? banner.querySelector('.install-banner-text').innerText.replace(/\s+/g, ' ').trim() : '';
+      check(text === 'Get Madness Draft Free on the App Store for iPhone and iPad', 'it names the App Store app (' + text + ')');
+      check(!/Home Screen/i.test(text), 'and no longer sends them to "Add to Home Screen"');
+      const btn = banner && banner.querySelector('.btn-install');
+      check(!!btn && btn.textContent === 'Get the app', 'with a "Get the app" button');
+      const opened = [];
+      w.open = (...a) => { opened.push(a); return null; };
+      if (btn) btn.click();
+      check(opened.length === 1 && opened[0][0] === 'https://apps.apple.com/app/id6829126016' && opened[0][1] === '_blank', 'the button opens the store page in a new tab (' + JSON.stringify(opened[0] || null) + ')');
+      check(!!w.document.getElementById('install-banner'), 'the banner stays until it is closed');
+      const x = banner && banner.querySelector('.btn-dismiss');
+      if (x) x.click();
+      check(!w.document.getElementById('install-banner') && !!w.localStorage.getItem('mm4_install_dismissed'), 'the close button still closes it and remembers that');
+      w.localStorage.removeItem('mm4_install_dismissed'); // leave the profile as it was found for install-dismiss.html
+    } catch (e) {
+      out.push('FAIL exception: ' + (e && e.stack || e));
+    }
+    document.getElementById('out').textContent = out.join('\n');
+  }, 4000);
+</script>

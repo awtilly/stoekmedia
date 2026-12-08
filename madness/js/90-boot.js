@@ -128,13 +128,19 @@ function showInstallBanner(){
   banner.innerHTML = `
     <img class="install-banner-icon" src="icons/icon-192.png" alt="App icon">
     <div class="install-banner-text">
-      Install Madness Draft
-      <small>${isIOS ? 'Tap Share then "Add to Home Screen"' : 'Add to your home screen for quick access'}</small>
+      ${isIOS ? 'Get Madness Draft' : 'Install Madness Draft'}
+      <small>${isIOS ? 'Free on the App Store for iPhone and iPad' : 'Add to your home screen for quick access'}</small>
     </div>
-    ${isIOS ? '' : '<button class="btn-install" onclick="installApp()">Install</button>'}
+    ${isIOS ? '<button class="btn-install" onclick="openAppStore()">Get the app</button>' : '<button class="btn-install" onclick="installApp()">Install</button>'}
     <button class="btn-dismiss" onclick="dismissInstallBanner(true)">&times;</button>`;
   document.body.appendChild(banner);
   repositionInstallBanner();
+}
+
+/* iPhone / iPad: the app is in the App Store (since 2026-12-01), and the join screen says "Get the app". The banner
+ * used to send the same visitors to "Add to Home Screen", the home-screen web app. It now opens the store page. */
+function openAppStore(){
+  window.open(APP_STORE_URL, '_blank', 'noopener');
 }
 
 function dismissInstallBanner(remember){
