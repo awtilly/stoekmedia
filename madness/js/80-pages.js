@@ -1156,11 +1156,23 @@ async function resumeDraftClock(){
   render();
 }
 
+/* The clock of a draft in progress is the one it was started with (ds.timerDuration); the buttons in Settings only
+ * set what the NEXT draft starts with. The tapped button lit up all the same: "No Limit" tapped during a draft with
+ * a clock left the auto-picks running, "60s" tapped during a draft without one started no clock, and nothing said
+ * so. Returns the sentence that says it, or '' when no draft is in progress. */
+function draftClockNote(){
+  const ds = S.ds;
+  if(!ds || !ds.started || ds.complete) return '';
+  return 'The draft in progress keeps the clock it started with (' + (ds.timerDuration > 0 ? Number(ds.timerDuration) + ' seconds per pick' : 'no time limit') + '). This setting is for the next draft.';
+}
+
 async function setDraftClock(seconds){
   if(!await requireAdmin()) return;
   S.draftClockDuration = seconds;
   saveState();
   render();
+  const note = draftClockNote();
+  if(note) showToast(note + (S.ds.timerDuration > 0 && !S.ds.timerPaused ? ' To stop the clock now, tap "Pause clock" on the Draft tab.' : ''), 7000);
 }
 
 /* ── Bracket Page ── */
@@ -1358,7 +1370,8 @@ function renderSettings(c){
       ${[{v:0,l:'No Limit'},{v:60,l:'60s'},{v:90,l:'90s'},{v:120,l:'120s'}].map(o =>
         `<button class="preset-btn ${(S.draftClockDuration||0)===o.v?'active':''}" onclick="setDraftClock(${o.v})">${o.l}</button>`
       ).join('')}
-    </div>
+    </div>${draftClockNote() ? `
+    <p style="font-size:12px;color:var(--g500);margin-top:10px">${draftClockNote()}</p>` : ''}
   </div>
   <div class="card" style="margin-bottom:14px"><span class="label">Team Management</span>
     <p style="font-size:13px;color:var(--g500);margin-bottom:12px">Import or add tournament teams (${S.teams.length}/64 loaded).</p>
