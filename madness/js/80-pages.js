@@ -1291,16 +1291,7 @@ function renderFF(){
       <div class="ff-center">
         <div style="font-size:11px;font-weight:700;color:var(--g400);text-transform:uppercase;margin-bottom:4px">Championship</div>
         <div class="ff-game" style="min-width:170px">
-          ${ff0t ? `<div class="ff-slot ${champ===ff0?'winner':''} ${champ&&champ!==ff0?'loser':''}"
-            onclick="advanceFF(2,'${ff0}')"
-            oncontextmenu="clearFFGame(2,event)"
-            data-lp="ff:2">
-            <span class="sd">${ff0t.seed}</span>${escapeHtml(teamDisplayName(ff0t))}</div>` : '<div class="ff-slot empty">TBD</div>'}
-          ${ff1t ? `<div class="ff-slot ${champ===ff1?'winner':''} ${champ&&champ!==ff1?'loser':''}"
-            onclick="advanceFF(2,'${ff1}')"
-            oncontextmenu="clearFFGame(2,event)"
-            data-lp="ff:2">
-            <span class="sd">${ff1t.seed}</span>${escapeHtml(teamDisplayName(ff1t))}</div>` : '<div class="ff-slot empty">TBD</div>'}
+          ${ffSlot(ff0t, 2, champ)}${ffSlot(ff1t, 2, champ)}
         </div>
         <div class="champ-box">
           <div class="champ-label">Champion</div>
