@@ -391,6 +391,7 @@ async function addTeam(){
   document.getElementById("tn").value = ''; // added: the name is used up (it stayed in the box after Enter, and a second Enter added the team again)
   saveState();
   render();
+  if(teamsBeyondDraftNote()) showToast(teamsBeyondDraftNote(), 7000);
   setTimeout(() => document.getElementById("tn")?.focus(), 0);
 }
 
@@ -402,6 +403,7 @@ async function parseBulkImport(){
   const _bulk = document.getElementById("bt");
   const lines = _bulk.value.split("\n").filter(l => l.trim());
   const left = []; // lines that added no team
+  let added = 0;
   for(const l of lines){
     const m = l.match(/^(.+?)\s*[,\t]\s*(\d{1,2})\s*[,\t]\s*(\w[\w\s]*?)\s*$/);
     const seed = m ? Number(m[2]) : 0;
@@ -411,8 +413,11 @@ async function parseBulkImport(){
     if(S.teams.some(t => t.name === name && t.seed === seed && t.region === reg)) continue; // already in the list: nothing to correct
     if(teamInSlot(seed, reg)){ left.push(l.trim()); continue; } // the seed is taken in that region (also by an earlier line of this list)
     S.teams.push({id: generateId(), name, seed, region: reg});
+    added++;
   }
-  if(left.length) showToast(left.length + ' line(s) skipped and left in the box. Each needs: Team, Seed (1 to 16), Region (' + REGIONS.join(', ') + '), with a seed that region does not have yet.', 7000);
+  const beyond = added ? teamsBeyondDraftNote() : ''; // see there: a draft is on or over, these teams have no pick
+  if(beyond && !left.length) showToast(beyond, 7000);
+  if(left.length) showToast(left.length + ' line(s) skipped and left in the box. Each needs: Team, Seed (1 to 16), Region (' + REGIONS.join(', ') + '), with a seed that region does not have yet.' + (beyond ? ' ' + beyond : ''), beyond ? 10000 : 7000);
   _bulk.value = left.join("\n"); // what was added is used up
   saveState();
   render();
