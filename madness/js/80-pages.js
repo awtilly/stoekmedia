@@ -306,6 +306,7 @@ async function addPlayer(){
     return;
   }
   const pin = await appPrompt('Set a 4-digit PIN for ' + n + ':', { title: 'Player PIN', placeholder: '4-digit PIN' });
+  if(pin == null) return; // Cancel, Escape or a tap outside the box is not a wrong PIN: nothing to say
   if(!pin || !/^\d{4}$/.test(pin.trim())){ showToast('PIN must be 4 digits'); return; }
   // The draft may have been started on another phone meanwhile. Its order was fixed at the start: a player added
   // now has no turn and no teams, and cannot be removed again without a reset (selfRegister and removePlayer refuse too).
