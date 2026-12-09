@@ -638,7 +638,7 @@ async function confirmPick(tid){
 /* ── My Teams (after the draft) ── */
 function renderMyTeams(c, myId){
   const myP = myId ? S.players.find(p => p.id === myId) : null;
-  const admin = adminUnlocked ? `<div class="admin-row"><button onclick="undoDraft()" ${S.ds.cp === 0 ? 'disabled' : ''}>Undo last pick</button><button class="danger" onclick="resetDraft()">Reset draft</button></div>` : '';
+  const admin = adminUnlocked ? `<div class="admin-row"><button onclick="undoFinishedDraft()" ${S.ds.cp === 0 ? 'disabled' : ''}>Undo last pick</button><button class="danger" onclick="resetDraft()">Reset draft</button></div>` : '';
   if(!myP){
     c.innerHTML = `<div class="page-title">My Teams</div><p class="empty-note">Join as a player to see your teams.</p>${admin}`;
     return;
@@ -673,6 +673,24 @@ function renderMyTeams(c, myId){
   <div class="kicker">Roster<span>Wins \u00b7 Pts</span></div>
   <table class="list">${rows.map(t => { const out = teamEliminated(t.id); return `<tr class="${out ? 'out' : ''}"><td class="sd">${escapeHtml(t.seed)}</td><td><div class="tn">${escapeHtml(teamDisplayName(t))}</div><div class="st">${escapeHtml(t.region)} \u00b7 ${status(t)}</div></td><td class="num">${dots(teamWins(t.id))}</td><td class="num pts">${teamPoints(t.id) || '\u2014'}</td></tr>`; }).join('')}</table>
   ${admin}`;
+}
+
+/* "Undo last pick" on the My Teams page: the draft is finished, perhaps for days. One tap used to take the last pick
+ * back at once (during a draft that is the point of the button): the draft was open again, one player a team short,
+ * and with no draft clock it stayed so until somebody noticed. After the draft the button asks first and names the
+ * pick. The dialog can sit open while things change, so the undo only goes ahead if this pool still shows the same
+ * finished draft; undoDraft() does the rest and is not changed. */
+async function undoFinishedDraft(){
+  const ds = S.ds;
+  if(!ds || !ds.complete || !ds.cp) return undoDraft();
+  const room = roomId, cp = ds.cp;
+  const pl = (S.players || []).find(p => p && p.id === ds.order[cp - 1]);
+  const tid = pl && pl.teamIds && pl.teamIds.length ? pl.teamIds[pl.teamIds.length - 1] : null;
+  const tm = tid ? (S.teams || []).find(t => t && t.id === tid) : null;
+  const what = tm && pl ? 'Take ' + tm.name + ' back from ' + pl.name + '?' : 'Take back the last pick?';
+  if(!await appConfirm('The draft is finished. ' + what + ' The draft opens again until that pick is made again.', { title: 'Undo Last Pick', danger: true, confirmLabel: 'Undo pick' })) return;
+  if(roomId !== room || !S.ds || !S.ds.complete || S.ds.cp !== cp){ showToast('The draft just changed. Check the last pick, then tap Undo again.'); return; }
+  return undoDraft();
 }
 
 function _freshDraftState(players, teams, duration){
