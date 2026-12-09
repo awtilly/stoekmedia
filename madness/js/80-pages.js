@@ -693,15 +693,16 @@ async function undoFinishedDraft(){
   return undoDraft();
 }
 
-/* "Start Draft" in the lobby is offered as soon as there is one team per player. Once a draft has started the team
- * list is locked, so a draft started with 60 of the 64 teams (an import that skipped lines, a list still being
- * typed) could only get the other four after "Reset draft". With fewer than 64 teams the button asks first; a small
- * pool on purpose is one more tap. startDraft() does the rest and is not changed. */
+/* "Start Draft" in the lobby is offered as soon as there is one team per player. A draft has one pick per team
+ * loaded when it starts, so a draft started with 60 of the 64 teams (an import that skipped lines, a list still
+ * being typed) has 60 picks: teams added later are left over unless the draft is reset (and the NCAA.com import is
+ * refused once it has started). With fewer than 64 teams the button asks first; a small pool on purpose is one more
+ * tap. startDraft() does the rest and is not changed. */
 async function startDraftAsked(){
   const n = (S.teams || []).length;
   if(n >= 64 || (S.ds && S.ds.started)) return startDraft();
   const room = roomId;
-  if(!await appConfirm('Only ' + n + ' of 64 teams are loaded. Once the draft has started, teams can only be added after "Reset draft". Start with ' + n + ' teams?', { title: 'Start Draft', confirmLabel: 'Start anyway' })) return;
+  if(!await appConfirm('Only ' + n + ' of 64 teams are loaded. The draft will have one pick per team loaded now: a team added later is left undrafted unless you reset the draft. Start with ' + n + ' teams?', { title: 'Start Draft', confirmLabel: 'Start anyway' })) return;
   if(roomId !== room){ showToast('The draft was not started: you left that pool.'); return; }
   return startDraft();
 }
