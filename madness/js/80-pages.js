@@ -286,6 +286,22 @@ async function movePlayer(i, d){
   render();
 }
 
+/* The lobby's remove button sits right beside the two "move" arrows and took the player out at one tap: the seat,
+ * the PIN that player had set and the place in the draft order were gone, and to come back they had to join again.
+ * The button asks first and names the player. The dialog can sit open while things change, so the removal only goes
+ * ahead if this pool still has that player; removePlayer() does the rest (its own checks included) and is not changed. */
+async function removePlayerAsked(id){
+  if(!await requireAdmin()) return;
+  const p = (S.players || []).find(q => q && q.id === id);
+  if(!p) return;
+  if(S.ds && S.ds.started) return removePlayer(id); // refused there, with its own message
+  const room = roomId;
+  if(!await appConfirm('Remove ' + p.name + ' from this pool? Their place in the draft order and their PIN are deleted. To come back they have to join again.', { title: 'Remove Player', danger: true, confirmLabel: 'Remove' })) return;
+  if(roomId !== room){ showToast('Nobody was removed: you left that pool.'); return; }
+  if(!(S.players || []).some(q => q && q.id === id)) return; // gone meanwhile (removed on another phone)
+  return removePlayer(id);
+}
+
 async function addTeam(){
   if(!await requireAdmin()) return;
   const n = document.getElementById("tn").value.trim();
@@ -570,7 +586,7 @@ function renderDraft(c){
     <div class="card"><span class="label">Players (${S.players.length})</span>
     ${adminUnlocked ? `<div class="row" style="margin-bottom:12px"><input id="pn" placeholder="Player name..." style="flex:1" onkeydown="if(event.key==='Enter')addPlayer()"><button class="btn btn-primary" onclick="addPlayer()">Add</button></div>` : ''}
     ${S.players.length === 0 ? '<p style="color:var(--g400);text-align:center;padding:14px;font-size:13px">No players yet. Share the invite link to get people in.</p>' : ''}
-    ${S.players.map((p,i) => `<div class="player-row"><span class="player-num">#${i+1}</span><span style="flex:1;font-weight:${p.id === myId ? '800' : '600'}${p.id === myId ? ';color:var(--gold)' : ''}">${escapeHtml(p.name)}</span>${adminUnlocked ? `<button class="icon-btn" onclick="movePlayer(${i},-1)">\u25B2</button><button class="icon-btn" onclick="movePlayer(${i},1)">\u25BC</button><button class="icon-btn icon-btn-danger" onclick="removePlayer('${p.id}')">\u2715</button>` : ''}</div>`).join('')}
+    ${S.players.map((p,i) => `<div class="player-row"><span class="player-num">#${i+1}</span><span style="flex:1;font-weight:${p.id === myId ? '800' : '600'}${p.id === myId ? ';color:var(--gold)' : ''}">${escapeHtml(p.name)}</span>${adminUnlocked ? `<button class="icon-btn" onclick="movePlayer(${i},-1)">\u25B2</button><button class="icon-btn" onclick="movePlayer(${i},1)">\u25BC</button><button class="icon-btn icon-btn-danger" onclick="removePlayerAsked('${p.id}')">\u2715</button>` : ''}</div>`).join('')}
     ${S.players.length >= 2 ? `<p style="color:var(--g400);font-size:12px;margin-top:10px">Snake: ${S.players.map(p => escapeHtml(p.name)).join(' \u2192 ')} \u2192 ${[...S.players].reverse().map(p => escapeHtml(p.name)).join(' \u2192 ')} \u2192 ...</p>` : ''}
     ${adminNotPlayer ? `<div style="border-top:1px solid var(--g200);margin-top:14px;padding-top:14px"><button class="btn btn-secondary" onclick="adminJoinAsPlayer()" style="width:100%;justify-content:center">Join as Player (Commissioner)</button></div>` : ''}
     ${adminIsPlayer ? `<p style="color:var(--g400);font-size:12px;margin-top:10px;text-align:center">You're registered as a player in this draft.</p>` : ''}
