@@ -5,9 +5,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { createApp } = require('./_harness');
 
-/* Draft lobby: "Start Draft" is offered as soon as there is one team per player. Once a draft has started the team
- * list is locked, so a draft started with fewer than 64 teams could only get the missing ones after "Reset draft".
- * The lobby button now asks first when fewer than 64 teams are loaded. */
+/* Draft lobby: "Start Draft" is offered as soon as there is one team per player. A draft has one pick per team
+ * loaded when it starts, so in a draft started with fewer than 64 teams the missing ones, added later, are left
+ * undrafted unless the draft is reset. The lobby button now asks first when fewer than 64 teams are loaded. */
 let pagesLoaded = false;
 function lobby(teamCount) {
   const app = createApp();
@@ -56,7 +56,7 @@ test('60 teams: the question says how many, Cancel starts nothing', async t => {
   app.appConfirm = async (m, o) => { seen.asked.push([m, o]); return false; };
   await app.startDraftAsked();
   assert.equal(seen.asked.length, 1);
-  assert.equal(seen.asked[0][0], 'Only 60 of 64 teams are loaded. Once the draft has started, teams can only be added after "Reset draft". Start with 60 teams?');
+  assert.equal(seen.asked[0][0], 'Only 60 of 64 teams are loaded. The draft will have one pick per team loaded now: a team added later is left undrafted unless you reset the draft. Start with 60 teams?');
   assert.equal(seen.asked[0][1].confirmLabel, 'Start anyway');
   assert.equal(seen.started, 0);
 });

@@ -51,7 +51,7 @@
       startButton().click();
       await wait(450);
       const msg = modal() ? modal().querySelector('.modal-msg').innerText.replace(/\s+/g, ' ').trim() : '';
-      check(msg === 'Only 60 of 64 teams are loaded. Once the draft has started, teams can only be added after "Reset draft". Start with 60 teams?', 'one tap asks (' + msg + ')');
+      check(msg === 'Only 60 of 64 teams are loaded. The draft will have one pick per team loaded now: a team added later is left undrafted unless you reset the draft. Start with 60 teams?', 'one tap asks (' + msg + ')');
       check(!S.ds.started, 'and nothing is started while the question is open');
 
       // 2. Cancel.
