@@ -217,6 +217,9 @@ const RESET_WRITE_TIMEOUT_MS = 5000;
 async function resetAll(){
   if(!await requireAdmin()) return;
   if(!await appConfirm("Start a new tournament? This will delete all data.", { title: 'New Tournament', danger: true, confirmLabel: 'Start Fresh' })) return;
+  // The wait for the server below leaves the page usable for seconds: after a tap on Home "the pool on screen" is
+  // the offline pool, whose only copy is the saved one. What is removed at the end belongs to the pool asked here.
+  const savedKey = stateKey(), room = roomId;
   if(roomId){
     if(unsubRoom) unsubRoom();
     const freshState = JSON.parse(JSON.stringify(S));
@@ -244,8 +247,8 @@ async function resetAll(){
     await Promise.race([write, new Promise(r => { timer = setTimeout(r, RESET_WRITE_TIMEOUT_MS); })]);
     clearTimeout(timer);
   }
-  localStorage.removeItem(stateKey());
-  if(roomId) localStorage.removeItem('mm4_me_' + roomId);
+  localStorage.removeItem(savedKey);
+  if(room) localStorage.removeItem('mm4_me_' + room);
   location.reload();
 }
 
