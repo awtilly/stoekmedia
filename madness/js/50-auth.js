@@ -253,6 +253,7 @@ async function claimPlayer(id){
     // No credential at all (a 2026 room from before PINs, or a state edited by hand). Every
     // creation path sets a PIN, so instead of letting any tap take the seat, lock it now.
     const newPin = await appPrompt('This seat has no PIN yet. Set a 4-digit PIN to claim it:', { title: 'Set your PIN', placeholder: '4-digit PIN' });
+    if(newPin == null) return; // Cancel, Escape or a tap outside the box is not a wrong PIN: nothing to say
     if(!newPin || !/^\d{4}$/.test(newPin.trim())){ showToast('PIN must be 4 digits'); return; }
     const hashed = await hashPin(newPin.trim());
     // The seat as it is now: a PIN set on another phone while this prompt was open stands, and is asked for.
@@ -316,6 +317,7 @@ async function adminJoinAsPlayer(){
     return;
   }
   const pin = await appPrompt('Set a 4-digit PIN for ' + n + ':', { title: 'Player PIN', placeholder: '4-digit PIN' });
+  if(pin == null) return; // Cancel, Escape or a tap outside the box is not a wrong PIN: nothing to say
   if(!pin || !/^\d{4}$/.test(pin.trim())){ showToast('PIN must be 4 digits'); return; }
   // The draft may have been started on another phone meanwhile. Its order was fixed at the start: a player added
   // now has no turn and no teams, and cannot be removed again without a reset (selfRegister and removePlayer refuse too).
