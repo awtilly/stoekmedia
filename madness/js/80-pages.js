@@ -447,7 +447,9 @@ function renderLive(c){
   // No answer yet for the day on screen (a day arrow was just tapped, or the tab was just opened): the list is
   // empty because it is still on its way, which is not "No games found".
   const loading = liveScores.length === 0 && !liveLastError && (_liveScoresDay !== currentDate || _emptyDaysChecking.has(currentDate)); // an empty document still being confirmed through the relay is not an answer yet
-  const updatedStr = loading ? 'Loading\u2026' : liveLastRefresh ? 'Updated ' + new Date(liveLastRefresh).toLocaleTimeString() : '';
+  // "Updated <time>" is the time of the answer the list on screen came from. A day that never answered (an arrow
+  // tapped during an outage) showed the time of ANOTHER day's last answer beside its "Scores unavailable" card.
+  const updatedStr = loading ? 'Loading\u2026' : liveLastRefresh && (liveScores.length > 0 || _liveScoresDay === currentDate) ? 'Updated ' + new Date(liveLastRefresh).toLocaleTimeString() : '';
 
   // Shell is painted once per visit; later refreshes patch the dynamic bits in place
   // so the 30 s poll does not rebuild every card (and reload every logo).
