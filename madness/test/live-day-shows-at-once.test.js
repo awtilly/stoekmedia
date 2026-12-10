@@ -143,7 +143,7 @@ test('day arrow: back on a day that answered "no games" a moment ago, the list w
   assert.ok(shown(c, 'live-empty'));
   app.changeLiveDate(1);
   app.changeLiveDate(-1);
-  assert.equal(app.S.liveScoresDate, today(app));
+  assert.equal(app.S.liveScoresDate, '', 'back on today with the arrows is today, not a picked day');
   assert.ok(!shown(c, 'live-empty'), 'asked again, not answered yet');
   await pollAnswers(app, []);
   assert.ok(shown(c, 'live-empty'));

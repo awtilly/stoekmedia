@@ -565,7 +565,10 @@ function changeLiveDate(delta){
  * cards stayed until the new day's scores arrived (up to a couple of seconds), so the arrow got a second tap and
  * the tab jumped two days. '' = today. */
 function _liveShowDay(day){
-  S.liveScoresDate = day;
+  // Back ON today with the arrows (a look at yesterday, then the next-day arrow) is today, not a picked day:
+  // stored as a date it stayed on that date when the scoreboard day turned over, and everything that only runs
+  // for "today" stayed off until "Today" was tapped.
+  S.liveScoresDate = day === scoreboardDay() ? '' : day;
   liveScores = [];
   _liveScoresDay = null;
   liveLastError = false;
