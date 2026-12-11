@@ -16,6 +16,29 @@ function showToast(message, duration = 3000){
 
 /* ── In-App Modal System ── */
 const MODAL_TAP_GUARD_MS = 350; // longer than a double tap, shorter than anybody reads a dialog
+/* A dialog is gone 0.2 s after it is answered, and on a phone its buttons stand right over the tab bar (in the lobby:
+ * over whatever is at the bottom of the screen). The second tap of a double tap on "Cancel" or on the confirm button
+ * came when the dialog had left and pressed what was under it: a player who double tapped "Draft …" was on the
+ * Scores tab the next moment. For as long as the guard at opening lasts, counted from the answer, a tap at the place
+ * where the box stood is dropped. A click without a place (a key press, a click made by code) is not a tap and passes,
+ * and so does a tap on a dialog that opened in the meantime: that one has its own guard. */
+function _dropTapsWhereModalStood(overlay) {
+  if (overlay._closing) return;
+  overlay._closing = true;
+  let r = null;
+  try { r = overlay.querySelector('.modal-box').getBoundingClientRect(); } catch (e) { /* test double: no box to measure */ }
+  if (!r || !r.width || !r.height) return;
+  const until = Date.now() + MODAL_TAP_GUARD_MS;
+  const drop = e => {
+    if (Date.now() >= until) { document.removeEventListener('click', drop, true); return; }
+    if (!e.clientX && !e.clientY) return;
+    if (e.target && e.target.closest && e.target.closest('.modal-overlay')) return;
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { e.stopImmediatePropagation(); e.preventDefault(); }
+  };
+  document.addEventListener('click', drop, true);
+  setTimeout(() => document.removeEventListener('click', drop, true), MODAL_TAP_GUARD_MS);
+}
+
 function _showModal(html) {
   return new Promise(resolve => {
     const opener = document.activeElement; // whatever was tapped or clicked to open this
@@ -29,6 +52,7 @@ function _showModal(html) {
     overlay._close = (val) => {
       document.removeEventListener('keydown', onKey);
       overlay.classList.remove('show');
+      _dropTapsWhereModalStood(overlay);
       setTimeout(() => { overlay.remove(); try { if (overlay._refocus) overlay._refocus(); } catch (e) {} resolve(val); }, 200);
     };
 
