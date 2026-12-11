@@ -317,6 +317,31 @@ function _joinReturningHTML(players, started){
       ` : '';
 }
 
+/* Enter in the join form. Every other text box in the app acts on Enter (room name, room code, player name, team
+ * name, the PIN dialogs); here it did nothing, so a name and a PIN typed with Enter between them ended up in one
+ * box. Enter now goes to the first box that is still empty, and joins when none is (or when that box is the one
+ * the cursor is in: Join then says what is missing). One listener on the page, the form itself is unchanged. */
+const JOIN_FORM_IDS = ['join-name', 'join-pin', 'join-key'];
+function joinFormEnterTarget(id, values){
+  if(!JOIN_FORM_IDS.includes(id)) return null;
+  const empty = JOIN_FORM_IDS.find(k => typeof values[k] === 'string' && values[k].trim() === '');
+  return empty && empty !== id ? empty : 'join';
+}
+function onJoinFormKey(e){
+  if(!e || e.key !== 'Enter' || e.isComposing) return;
+  const id = e.target && e.target.id;
+  if(!JOIN_FORM_IDS.includes(id)) return;
+  const values = {};
+  for(const k of JOIN_FORM_IDS){ const el = document.getElementById(k); if(el) values[k] = el.value; }
+  const to = joinFormEnterTarget(id, values);
+  if(typeof e.preventDefault === 'function') e.preventDefault();
+  if(to === 'join') selfRegister();
+  else { const el = document.getElementById(to); if(el) el.focus(); }
+}
+if(typeof document !== 'undefined' && document && typeof document.addEventListener === 'function'){
+  document.addEventListener('keydown', onJoinFormKey);
+}
+
 let _joinScreenKey = null; // room and form variant (draft started? invite code needed?) whose join form is on the page
 
 function renderJoinScreen(){
