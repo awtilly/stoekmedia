@@ -540,9 +540,11 @@ async function catchUpYesterdaysFinals() {
  * earlier day is never read: its slots stay empty and every later final for them waits in _pendingAdvance. While
  * such a final waits, the days before are read once per session and waiting set, newest first, and only the
  * finals WON by a team of a waiting game are checked (the game that fills the empty feeder is one of those). It
- * costs nothing while no final waits. Ten days reach from the morning after the title game back to Elite Eight
- * Saturday. */
-const FEEDER_MAX_DAYS = 10;
+ * costs nothing while no final waits. The walk goes back as far as the tournament is long: from the morning after
+ * the title game to the first-round Thursday is 19 days, and a chain of missed games can reach that far (ten days
+ * stopped at Elite Eight Saturday, so a missed Sweet 16 game left the title game waiting for good). It ends as
+ * soon as nothing waits, and only March and April days are read. */
+const FEEDER_MAX_DAYS = 21;
 let _feederWalkDone = null; // room + day + the waiting game ids already walked for this session
 let _feederWalkBusy = false;
 let _feederWalkAt = 0;      // when a walk last ended without an answer (unreadable day, on-device copy)
