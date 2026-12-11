@@ -42,6 +42,18 @@ function goHome() {
   renderLobby();
 }
 
+/* A region's bracket is wider than a phone, so the later rounds are reached by scrolling it sideways. Every redraw
+ * (a tap on a winner, a score check, a change from another phone) builds the bracket again, which put it back at
+ * the first round. The position is read before the redraw and put back after it when the same region is drawn. */
+function bracketScrollKeep(wrap){
+  if(!wrap || !wrap.scrollLeft || typeof wrap.getAttribute !== 'function') return null;
+  return { region: wrap.getAttribute('data-region'), left: wrap.scrollLeft };
+}
+function bracketScrollRestore(wrap, keep){
+  if(!wrap || !keep || !keep.region || typeof wrap.getAttribute !== 'function') return;
+  if(wrap.getAttribute('data-region') === keep.region) wrap.scrollLeft = keep.left;
+}
+
 /* ── Main Render ── */
 function render(){
   try {
@@ -51,6 +63,7 @@ function render(){
     ? { id: _active.id, value: _active.value, start: _active.selectionStart, end: _active.selectionEnd } : null;
   const _scrollEl = document.querySelector('.content-scroll');
   const _scrollTop = _scrollEl ? _scrollEl.scrollTop : 0;
+  const _bracketKeep = bracketScrollKeep(document.querySelector('.bracket-wrap'));
   if(roomId && !adminUnlocked){
     const myId = getMyPlayerId();
     if(!myId || !S.players.some(p => p.id === myId)){ renderJoinScreen(); return; }
@@ -113,6 +126,7 @@ function render(){
   }
   const _scrollAfter = document.querySelector('.content-scroll');
   if(_scrollAfter && _scrollTop) _scrollAfter.scrollTop = _scrollTop;
+  if(_bracketKeep) bracketScrollRestore(document.querySelector('.bracket-wrap'), _bracketKeep);
   if(roomId && getMyPlayerId()) showNotificationPrompt();
   } catch(e) {
     console.error('Render error:', e);
@@ -1315,7 +1329,7 @@ function renderRegionBracket(region){
     {name:'Elite 8', games:[14]}
   ];
 
-  let html = '<div class="bracket-wrap"><div class="bracket">';
+  let html = `<div class="bracket-wrap" data-region="${region}"><div class="bracket">`;
   for(let ri = 0; ri < rounds.length; ri++){
     const rd = rounds[ri];
     html += `<div class="round"><div class="round-header">${rd.name}</div>`;
