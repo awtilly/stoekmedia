@@ -759,7 +759,7 @@ function renderDraft(c){
     c.innerHTML = `<div class="section-title">Draft Lobby</div><p class="section-desc">${S.players.length} player${S.players.length!==1?'s':''} joined${S.teams.length ? `, ${S.teams.length} teams loaded` : ''}</p>
     ${inviteCardHTML()}
     <div class="card"><span class="label">Players (${S.players.length})</span>
-    ${adminUnlocked ? `<div class="row" style="margin-bottom:12px"><input id="pn" placeholder="Player name..." style="flex:1" onkeydown="if(event.key==='Enter')addPlayer()"><button class="btn btn-primary" onclick="addPlayer()">Add</button></div>` : ''}
+    ${adminUnlocked ? `<div class="row" style="margin-bottom:12px"><input id="pn" placeholder="Player name..." maxlength="24" style="flex:1" onkeydown="if(event.key==='Enter')addPlayer()"><button class="btn btn-primary" onclick="addPlayer()">Add</button></div>` : ''}
     ${S.players.length === 0 ? '<p style="color:var(--g400);text-align:center;padding:14px;font-size:13px">No players yet. Share the invite link to get people in.</p>' : ''}
     ${S.players.map((p,i) => `<div class="player-row"><span class="player-num">#${i+1}</span><span style="flex:1;font-weight:${p.id === myId ? '800' : '600'}${p.id === myId ? ';color:var(--gold)' : ''}">${escapeHtml(p.name)}</span>${adminUnlocked ? `<button class="icon-btn" onclick="movePlayer(${i},-1)">\u25B2</button><button class="icon-btn" onclick="movePlayer(${i},1)">\u25BC</button><button class="icon-btn icon-btn-danger" onclick="removePlayerAsked('${p.id}')">\u2715</button>` : ''}</div>`).join('')}
     ${S.players.length >= 2 ? `<p style="color:var(--g400);font-size:12px;margin-top:10px">Snake: ${S.players.map(p => escapeHtml(p.name)).join(' \u2192 ')} \u2192 ${[...S.players].reverse().map(p => escapeHtml(p.name)).join(' \u2192 ')} \u2192 ...</p>` : ''}
@@ -1795,7 +1795,7 @@ function renderSettings(c){
       <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="parseBulkImport()">Import</button></div>
     <div style="border-top:1px solid var(--g200);padding-top:14px"><span class="label">Add Single Team</span>
       <div class="row" style="align-items:end;gap:8px;flex-wrap:wrap">
-        <div style="flex:1;min-width:140px"><span class="label" style="font-size:11px">Team Name</span><input id="tn" placeholder="e.g. Duke" style="width:100%" onkeydown="if(event.key==='Enter')addTeam()"></div>
+        <div style="flex:1;min-width:140px"><span class="label" style="font-size:11px">Team Name</span><input id="tn" placeholder="e.g. Duke" maxlength="40" style="width:100%" onkeydown="if(event.key==='Enter')addTeam()"></div>
         <div style="width:75px"><span class="label" style="font-size:11px">Seed</span><select id="ts" style="width:100%">${SEEDS.map(s => `<option value="${s}">#${s}</option>`).join('')}</select></div>
         <div style="width:110px"><span class="label" style="font-size:11px">Region</span><select id="tr" style="width:100%">${REGIONS.map(r => `<option value="${r}">${r}</option>`).join('')}</select></div>
         <button class="btn btn-primary" onclick="addTeam()">Add</button></div></div>
