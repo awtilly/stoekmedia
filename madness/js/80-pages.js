@@ -813,8 +813,8 @@ function renderDraft(c){
   <table class="list rosters">${S.players.map(p => { const pt = S.teams.filter(t => p.teamIds.includes(t.id)).sort((a,b) => a.seed - b.seed); return `<tr class="${p.id === cid ? 'onclock' : ''}"><td class="who">${playerDot(p.id)}<b>${escapeHtml(p.name)}</b>${p.id === myId ? ' <span class="you">you</span>' : ''}</td><td class="st">${pt.map(t => escapeHtml(t.seed + ' ' + teamDisplayName(t))).join(', ') || '\u2014'}</td></tr>`; }).join('')}</table>
 
   <div class="admin-row">${ds.timerDuration > 0 && adminUnlocked ? (ds.timerPaused
-      ? '<button onclick="resumeDraftClock()">Resume clock</button>'
-      : '<button onclick="pauseDraftClock()">Pause clock</button>') : ''}<button onclick="undoDraft()" ${ds.cp === 0 ? 'disabled' : ''}>Undo last pick</button><button class="danger" onclick="resetDraft()">Reset draft</button></div>`;
+      ? '<button onclick="clockButton(\'resume\')">Resume clock</button>'
+      : '<button onclick="clockButton(\'pause\')">Pause clock</button>') : ''}<button onclick="undoTapped()" ${ds.cp === 0 ? 'disabled' : ''}>Undo last pick</button><button class="danger" onclick="resetDraft()">Reset draft</button></div>`;
 }
 
 /* The list of available teams over a redraw. The page keeps how far it was scrolled, but every pick takes a row out
@@ -1521,6 +1521,31 @@ async function autoPickHighestSeed(expiredDeadlineSeconds){
   saveState();
   render();
   updateAppBadge();
+}
+
+/* "Pause clock" and "Resume clock" are drawn in the same place. The second tap of a double tap on one landed on
+ * the other, which had just been drawn under the finger, and undid it: the clock was running again (or paused
+ * again) with nothing to show for it. A tap on the button that replaced the one just used is ignored for a moment. */
+const CLOCK_BUTTON_GUARD_MS = 400;
+let _clockButtonAt = 0, _clockButtonWas = '';
+function clockButton(which){
+  const now = Date.now();
+  if(which !== _clockButtonWas && now - _clockButtonAt < CLOCK_BUTTON_GUARD_MS) return;
+  _clockButtonAt = now;
+  _clockButtonWas = which;
+  return which === 'pause' ? pauseDraftClock() : resumeDraftClock();
+}
+
+/* "Undo last pick" takes back one pick per tap, and the page is redrawn with the button in the same place. Where the
+ * undo is done at once (the pool kept on this phone, or a room that answers faster than a finger), the second tap of a
+ * double tap took back a second pick. A second tap within a moment of the first is not another undo. */
+const UNDO_TAP_GUARD_MS = 400;
+let _undoTapAt = 0;
+function undoTapped(){
+  const now = Date.now();
+  if(now - _undoTapAt < UNDO_TAP_GUARD_MS) return;
+  _undoTapAt = now;
+  return undoDraft();
 }
 
 async function pauseDraftClock(){
