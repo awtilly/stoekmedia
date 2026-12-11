@@ -16,7 +16,7 @@ function setup(opts) {
   const o = Object.assign({ reported: false, docs: null, fromCache: false, snapshotArrived: true }, opts || {});
   const app = createApp({ phase: 'live' });
   vm.runInThisContext('_unsyncedAdvances.clear(); _pendingAdvance.clear(); _reportedFinals.clear(); _advancedFinals.clear();' +
-    ' _catchUpDone = null; _catchUpBusy = false; liveScores = []; _checkFinalsChain = Promise.resolve();');
+    ' _catchUpDone = null; _pastDays.clear(); _catchUpBusy = false; liveScores = []; _checkFinalsChain = Promise.resolve();');
   vm.runInThisContext('_lastSyncedState = ' + (o.snapshotArrived ? '"{}"' : 'null'));
   vm.runInThisContext('_emptyDaysConfirmed.clear(); _emptyDaysConfirmed.add("20270320"); _emptyDayUnconfirmed = null;'); // today's empty doc is a known off day: only the catch-up's relay calls are counted
   const T = id => app.S.teams.find(t => t.id === id);
@@ -60,7 +60,7 @@ function setup(opts) {
     Object.assign(globalThis, realTimers);
     app.scoreboardDay = t.realDay;
     app.ncaa.fetchScoreboard = t.realFetch;
-    vm.runInThisContext('_emptyDaysConfirmed.clear(); _lastSyncedState = null; _catchUpDone = null; _unsyncedAdvances.clear(); _pendingAdvance.clear(); _reportedFinals.clear(); _advancedFinals.clear(); liveScores = [];');
+    vm.runInThisContext('_emptyDaysConfirmed.clear(); _lastSyncedState = null; _catchUpDone = null; _pastDays.clear(); _unsyncedAdvances.clear(); _pendingAdvance.clear(); _reportedFinals.clear(); _advancedFinals.clear(); liveScores = [];');
   };
   return t;
 }
@@ -118,7 +118,7 @@ test('another room gets its own catch-up', async () => {
     vm.runInThisContext('_reportedFinals.clear(); _advancedFinals.clear();'); // connectToRoom-equivalent: a different room has its own finals
     t.app.startLiveRefresh();
     await tick();
-    assert.equal(t.reads.filter(r => r === 'scoreboard/20270319').length, 2);
+    assert.equal(t.reads.filter(r => r === 'scoreboard/20270319').length, 1, 'the day before is read once a session; the second room walks the kept list');
     assert.equal(t.app.S.bracket.South[0], 'South-1');
   } finally { t.done(); }
 });
