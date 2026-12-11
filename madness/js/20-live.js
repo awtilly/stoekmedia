@@ -337,6 +337,11 @@ async function _checkGameFinalsNow(games, quiet) {
         const winnerTeam = S.teams.find(t => t.ncaaId === winner.ncaaId);
         _unsyncedAdvances.set(game.id, { game, teamId: winnerTeam && winnerTeam.id, since: Date.now() });
       }
+    } else if (isFirstReporter && _advancedFinals.has(game.id)) {
+      // This device filled the slot on an earlier poll whose report threw (the advance only reached localStorage) and
+      // the retry made it the first reporter after all. Save now: nothing else on this device would, and the other
+      // devices only repair the room through their 30 s unsynced-advance check.
+      advanced = true; shouldSync = true;
     } else if (reported && awayInRoom && homeInRoom && !_advancedFinals.has(game.id)) {
       // Both teams are ours but no slot matched: a feeder is still undecided. Keep it for the next poll.
       _pendingAdvance.set(game.id, game);
@@ -378,12 +383,12 @@ function autoAdvanceBracket(game) {
     }
   }
 
-  // Check Final Four semis (ff[0], ff[1])
-  const ffPairs = [[0,1],[2,3]];
+  // Check Final Four semis (ff[0], ff[1]); the pairing is the room's (ffPairs), not a fixed South-East / Midwest-West
+  const pairs = ffPairs();
   for (let fi = 0; fi < 2; fi++) {
     if (S.bracket.ff[fi]) continue;
-    const t0id = S.bracket[REGIONS[ffPairs[fi][0]]][14];
-    const t1id = S.bracket[REGIONS[ffPairs[fi][1]]][14];
+    const t0id = S.bracket[pairs[fi][0]][14];
+    const t1id = S.bracket[pairs[fi][1]][14];
     if (!t0id || !t1id) continue;
     const t0 = S.teams.find(t => t.id === t0id);
     const t1 = S.teams.find(t => t.id === t1id);
@@ -638,11 +643,20 @@ function releaseWakeLock() {
   }
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
+/* An installed app is rarely reloaded: it comes back from the background with its state intact, so a day picked
+ * on the Live tab last night would still be picked this morning. After this long away, show today again. */
+const LIVE_PICKED_DAY_MAX_AWAY_MS = 4 * 60 * 60 * 1000;
+let _liveHiddenAt = 0; // when the app last went to the background (0 = it has not)
+
+function liveVisibilityChanged(visible) {
+  if (visible) {
+    if (S.liveScoresDate && _liveHiddenAt && Date.now() - _liveHiddenAt > LIVE_PICKED_DAY_MAX_AWAY_MS) S.liveScoresDate = '';
     if (S.phase === 'live') startLiveRefresh();
   } else {
+    _liveHiddenAt = Date.now();
     stopLiveRefresh();
   }
-});
+}
+
+document.addEventListener('visibilitychange', () => liveVisibilityChanged(document.visibilityState === 'visible'));
 
