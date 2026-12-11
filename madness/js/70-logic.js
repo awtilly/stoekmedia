@@ -201,15 +201,16 @@ async function advanceFF(ffIdx, teamId){
 /* ── Bracket Clear (right-click / long-press) ── */
 let _longPressTimer = null;
 let _longPressTriggered = false;
+let _longPressSwallowClick = false; // a long press fired during the touch that is still down: the click its release makes is not a tap
 
 function startLongPress(fn){
   clearTimeout(_longPressTimer); // never two timers: a second touchstart must not leave the first one running with nothing able to cancel it
   _longPressTriggered = false;
-  _longPressTimer = setTimeout(() => { _longPressTriggered = true; fn(); }, 500);
+  _longPressTimer = setTimeout(() => { _longPressTriggered = true; _longPressSwallowClick = true; fn(); }, 500);
 }
 function endLongPress(event){
   clearTimeout(_longPressTimer);
-  if(_longPressTriggered){ event.preventDefault(); _longPressTriggered = false; }
+  if(_longPressTriggered){ event.preventDefault(); _longPressTriggered = false; _longPressSwallowClick = false; } // cancelled here: no click will follow
 }
 function cancelLongPress(){
   clearTimeout(_longPressTimer);
@@ -231,6 +232,7 @@ function longPressTarget(e){
   return t && typeof t.closest === 'function' ? t.closest('[data-lp]') : null;
 }
 function onBracketTouchStart(e){
+  _longPressSwallowClick = false; // a new touch: the click it makes is its own
   // A second finger down is a gesture (two-finger scroll, a stray palm), not a long press: drop what the first finger started.
   if(e && e.touches && e.touches.length > 1){ cancelLongPress(); return; }
   const el = longPressTarget(e);
@@ -241,11 +243,22 @@ function onBracketTouchStart(e){
 function onBracketTouchEnd(e){
   if(longPressTarget(e)) endLongPress(e); else cancelLongPress();
 }
+/* A clear redraws the bracket under the finger, so the slot that was touched is no longer in the page when the
+ * finger lifts: its touchend never reaches the document, endLongPress cannot cancel anything, and the browser taps
+ * what is drawn there now. That is the same team, so the winner just cleared was set again. The click that ends a
+ * touch whose long press fired is dropped here (capture phase: before any onclick sees it). */
+function onBracketClickCapture(e){
+  if(!_longPressSwallowClick) return;
+  _longPressSwallowClick = false;
+  if(e && typeof e.preventDefault === 'function') e.preventDefault();
+  if(e && typeof e.stopPropagation === 'function') e.stopPropagation();
+}
 if(typeof document !== 'undefined' && document && typeof document.addEventListener === 'function'){
   document.addEventListener('touchstart', onBracketTouchStart, { passive: true });
   document.addEventListener('touchmove', cancelLongPress, { passive: true });
   document.addEventListener('touchcancel', cancelLongPress, { passive: true });
   document.addEventListener('touchend', onBracketTouchEnd, { passive: false });
+  document.addEventListener('click', onBracketClickCapture, true);
 }
 
 async function clearBracketGame(region, gameIdx, event){
