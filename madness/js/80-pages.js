@@ -143,13 +143,8 @@ async function shareRoomLink() {
   const shareUrl = inviteUrl(roomId, S.joinKey);
   const text = 'Join my ' + APP_NAME + ' pool' + (S.year ? ' for the ' + S.year + ' tournament' : '') + '. Room ' + roomId
     + (S.joinKey ? ', invite code ' + S.joinKey : '') + '.\nOn iPhone, get the app: ' + APP_STORE_URL;
-  // The app shell has the native share sheet plugin; WKWebView's navigator.share is not dependable.
-  const nativeShare = isNativeShell && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
-  if (nativeShare) {
-    try { await nativeShare.share({ title: APP_NAME, text, url: shareUrl, dialogTitle: 'Invite players' }); return; }
-    catch (err) { if (/cancel/i.test(String(err && err.message))) return; }
-  }
   const shareData = { title: APP_NAME, text, url: shareUrl };
+  if (await nativeShare(shareData)) return;
   if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
     try {
       await navigator.share(shareData);
@@ -200,6 +195,7 @@ async function shareLeaderboard() {
     text += prefix + ' ' + s.name + ' - ' + s.tot + ' pts\n';
   });
   const shareData = { title: 'Madness Draft Leaderboard', text: text };
+  if (await nativeShare(shareData)) return;
   if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
     try {
       await navigator.share(shareData);
@@ -232,6 +228,9 @@ async function resetAll(){
       bracket: {South:Array(15).fill(null), East:Array(15).fill(null), Midwest:Array(15).fill(null), West:Array(15).fill(null), ff:Array(3).fill(null)},
       bracketRegion:'South', fr:'All', fs:'All', liveScoresDate:'', liveScoresFilter:'all'
     });
+    // A room kept from last March is being reused for the next tournament: move the year on, so the invite text,
+    // the join screen and the import button name the tournament people are joining for. A year set ahead stays.
+    freshState.year = Math.max(Number(S.year) || 0, tournamentYear());
     const shared = {};
     for(const k in freshState){ if(!VIEW_LOCAL.includes(k)) shared[k] = freshState[k]; }
     // Wait for the reset to reach Firestore before reloading: an unawaited write followed by an
@@ -338,7 +337,8 @@ async function importFromNCAA(){
   showToast('Fetching the bracket from NCAA.com...');
 
   try {
-    const teams = await ncaa.fetchTournamentTeams();
+    const bracketData = await ncaa.fetchBracket(S.year);
+    const teams = ncaa.tournamentTeams(bracketData);
     if(teams.length === 0){
       showToast('Tournament bracket not available yet. Try after Selection Sunday.');
       if(btn){ btn.textContent = origText; btn.disabled = false; }
@@ -371,6 +371,8 @@ async function importFromNCAA(){
       record: t.record || '',
       ...(t.playIn ? { playIn: true, playInResolved: false, playInTeams: t.playInTeams } : {})
     }));
+    // The feed says which regions meet in each national semifinal; it changes every year.
+    S.ffPairs = ncaa.finalFourPairs(bracketData) || FF_PAIRINGS[0];
 
     showToast(`Imported ${S.teams.length} teams from NCAA.com!`);
     saveState();
@@ -401,9 +403,7 @@ async function checkPlayIns(){
 /* ── Live Scores Page ── */
 function renderLive(c){
   const hasLive = liveScores.some(g => g.state === 'in');
-  const now = new Date();
-  const todayStr = now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0');
-  const currentDate = S.liveScoresDate || todayStr;
+  const currentDate = S.liveScoresDate || scoreboardDay();
   const displayDate = new Date(+currentDate.slice(0,4), +currentDate.slice(4,6) - 1, +currentDate.slice(6,8)).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
 
   let filtered = liveScores.slice(); // copy: the sort below must not reorder the shared liveScores array
@@ -500,14 +500,14 @@ function renderLive(c){
             <div class="score-team-row ${awayWon?'winner':''} ${isFinal&&!awayWon?'loser':''}">
               <span class="team-seed">${game.away.seed && game.away.seed <= 16 ? game.away.seed : ''}</span>
               <span class="team-name">${escapeHtml(game.away.name)}</span>${ownerTag(awayOwner)}
-              <span class="team-record">${game.away.record || ''}</span>
-              <span class="team-score">${game.away.score || (isPre ? '' : '0')}</span>
+              <span class="team-record">${escapeHtml(game.away.record || '')}</span>
+              <span class="team-score">${escapeHtml(String(game.away.score || (isPre ? '' : '0')))}</span>
             </div>
             <div class="score-team-row ${homeWon?'winner':''} ${isFinal&&!homeWon?'loser':''}">
               <span class="team-seed">${game.home.seed && game.home.seed <= 16 ? game.home.seed : ''}</span>
               <span class="team-name">${escapeHtml(game.home.name)}</span>${ownerTag(homeOwner)}
-              <span class="team-record">${game.home.record || ''}</span>
-              <span class="team-score">${game.home.score || (isPre ? '' : '0')}</span>
+              <span class="team-record">${escapeHtml(game.home.record || '')}</span>
+              <span class="team-score">${escapeHtml(String(game.home.score || (isPre ? '' : '0')))}</span>
             </div>
           </div>
           <div class="score-meta">
@@ -545,8 +545,7 @@ function renderLiveInPlace(){
 }
 
 function changeLiveDate(delta){
-  const n = new Date();
-  const current = S.liveScoresDate || (n.getFullYear() + String(n.getMonth()+1).padStart(2,'0') + String(n.getDate()).padStart(2,'0'));
+  const current = S.liveScoresDate || scoreboardDay();
   const y = parseInt(current.slice(0,4));
   const m = parseInt(current.slice(4,6)) - 1;
   const d = parseInt(current.slice(6,8));
@@ -932,7 +931,26 @@ function playTimerBeep(){
   }
 }
 
+/* Capacitor shell: WKWebView does not expose navigator.share, so the Share plugin opens the iOS share
+ * sheet instead. Returns true when the plugin handled it (shared or cancelled), false to use the web path. */
+async function nativeShare(shareData) {
+  const Sh = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  if (!Sh) return false; // the plugin wins whenever it is present: WKWebView's navigator.share is not dependable
+  try {
+    await Sh.share({ title: shareData.title, text: shareData.text, url: shareData.url, dialogTitle: shareData.title });
+    return true;
+  } catch (err) {
+    return /cancel/i.test((err && err.message) || ''); // cancelled: done; any other failure falls back to the clipboard
+  }
+}
+
 function triggerHaptic(){
+  // Capacitor shell: the Haptics plugin drives the Taptic Engine (the switch trick below is Safari-only)
+  const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+  if(H){
+    H.impact({ style: 'MEDIUM' }).catch(() => {});
+    return;
+  }
   // Android: standard Vibration API
   if(navigator.vibrate){
     navigator.vibrate(50);
@@ -1255,20 +1273,18 @@ function slotHTML(region, gi, team, winnerId){
   return `<div class="slot ${isWinner?'winner':''} ${isLoser?'loser':''} ${isMine?'mine':''}"
     onclick="advanceTeam('${region}',${gi},'${team.id}')"
     oncontextmenu="clearBracketGame('${region}',${gi},event)"
-    ontouchstart="startLongPress(()=>clearBracketGame('${region}',${gi}))"
-    ontouchend="endLongPress(event)"
-    ontouchmove="cancelLongPress()">
+    data-lp="r:${region}:${gi}">
     ${teamLogoHTML(team, 16)}<span class="sd">${escapeHtml(team.seed)}</span><span class="tn">${escapeHtml(teamDisplayName(team))}</span>${ow ? `<span class="ow" style="color:${isMine ? 'var(--gold)' : playerColor(ow.id)}">${escapeHtml(ownerCode(ow.name))}</span>` : ''}
   </div>`;
 }
 
 function renderFF(){
   const area = document.getElementById("bracket-area");
-  const pairs = [[0,1],[2,3]];
-  const pairLabels = [`${REGIONS[0]} vs ${REGIONS[1]}`, `${REGIONS[2]} vs ${REGIONS[3]}`];
+  const pairs = ffPairs();
+  const pairLabels = pairs.map(p => `${p[0]} vs ${p[1]}`);
 
-  const s1t0id = S.bracket[REGIONS[0]][14], s1t1id = S.bracket[REGIONS[1]][14];
-  const s2t0id = S.bracket[REGIONS[2]][14], s2t1id = S.bracket[REGIONS[3]][14];
+  const s1t0id = S.bracket[pairs[0][0]][14], s1t1id = S.bracket[pairs[0][1]][14];
+  const s2t0id = S.bracket[pairs[1][0]][14], s2t1id = S.bracket[pairs[1][1]][14];
   const s1t0 = s1t0id ? S.teams.find(t => t.id === s1t0id) : null;
   const s1t1 = s1t1id ? S.teams.find(t => t.id === s1t1id) : null;
   const s2t0 = s2t0id ? S.teams.find(t => t.id === s2t0id) : null;
@@ -1285,9 +1301,7 @@ function renderFF(){
     return `<div class="ff-slot ${isW?'winner':''} ${isL?'loser':''} ${_isMine?'mine':''}"
       onclick="advanceFF(${ffIdx},'${team.id}')"
       oncontextmenu="clearFFGame(${ffIdx},event)"
-      ontouchstart="startLongPress(()=>clearFFGame(${ffIdx}))"
-      ontouchend="endLongPress(event)"
-      ontouchmove="cancelLongPress()">
+      data-lp="ff:${ffIdx}">
       ${teamLogoHTML(team, 20)}<span class="sd">${escapeHtml(team.seed)}</span>${escapeHtml(teamDisplayName(team))}<span style="margin-left:auto;font-size:10px;color:var(--g400)">${escapeHtml(owner(team.id))}</span></div>`;
   }
 
@@ -1310,16 +1324,12 @@ function renderFF(){
           ${ff0t ? `<div class="ff-slot ${champ===ff0?'winner':''} ${champ&&champ!==ff0?'loser':''}"
             onclick="advanceFF(2,'${ff0}')"
             oncontextmenu="clearFFGame(2,event)"
-            ontouchstart="startLongPress(()=>clearFFGame(2))"
-            ontouchend="endLongPress(event)"
-            ontouchmove="cancelLongPress()">
+            data-lp="ff:2">
             <span class="sd">${ff0t.seed}</span>${escapeHtml(teamDisplayName(ff0t))}</div>` : '<div class="ff-slot empty">TBD</div>'}
           ${ff1t ? `<div class="ff-slot ${champ===ff1?'winner':''} ${champ&&champ!==ff1?'loser':''}"
             onclick="advanceFF(2,'${ff1}')"
             oncontextmenu="clearFFGame(2,event)"
-            ontouchstart="startLongPress(()=>clearFFGame(2))"
-            ontouchend="endLongPress(event)"
-            ontouchmove="cancelLongPress()">
+            data-lp="ff:2">
             <span class="sd">${ff1t.seed}</span>${escapeHtml(teamDisplayName(ff1t))}</div>` : '<div class="ff-slot empty">TBD</div>'}
         </div>
         <div class="champ-box">
@@ -1391,6 +1401,10 @@ function renderSettings(c){
       <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-secondary btn-sm" id="ncaa-import-btn" onclick="importFromNCAA()">Re-Import from NCAA.com</button>
         <button class="btn btn-secondary btn-sm" onclick="checkPlayIns()">Check Play-in Results</button>
+      </div>
+      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+        <div style="flex:1;min-width:160px"><div style="font-weight:700;font-size:13px">Final Four pairing</div><div style="font-size:12px;color:var(--g500)">Set from the NCAA.com bracket on import; it changes every year.</div></div>
+        <select style="width:190px" onchange="setFinalFourPairing(this.value)">${FF_PAIRINGS.map((p, i) => `<option value="${i}" ${ffPairingIndex()===i?'selected':''}>${p[0][0]}–${p[0][1]} / ${p[1][0]}–${p[1][1]}</option>`).join('')}</select>
       </div>`}
     <div style="margin-bottom:14px"><span class="label">Bulk Import (Team, Seed, Region per line)</span>
       <textarea id="bt" rows="4" placeholder="Duke, 1, East\nAuburn, 1, South" style="width:100%"></textarea>
