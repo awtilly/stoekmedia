@@ -109,7 +109,7 @@ function render(){
   const turn = isMyDraftTurn();
   const _hMyId = getMyPlayerId();
   const _hMyP = _hMyId ? S.players.find(p => p.id === _hMyId) : null;
-  const hasLive = liveScores.some(g => g.state === 'in');
+  const hasLive = liveNow();
   app.innerHTML = `
     <div class="header${turn ? ' turn' : ''}">
       <button class="settings-gear" onclick="goHome()" title="Back to Lobby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
@@ -578,6 +578,7 @@ function renderLive(c){
 
   c.querySelector('#live-date').textContent = displayDate;
   c.querySelector('#live-pulse').style.display = hasLive ? '' : 'none';
+  syncHeaderLiveTag(liveNow());
   c.querySelector('#live-updated').textContent = updatedStr;
   for(const k of Object.keys(counts)){
     c.querySelector('#live-cnt-' + k).textContent = counts[k];
@@ -649,6 +650,27 @@ function patchLiveGrid(grid, games, cardHtml){
     return tpl.content.firstElementChild;
   });
   grid.replaceChildren(...nodes);
+}
+
+/* "LIVE" in the header, on every tab. It was read from the score list as last fetched, and scores are only fetched
+ * while the Scores tab is open: a game seen live there stayed "LIVE" in the header of the other tabs for as long as
+ * the app stayed open, the next morning included. A list older than LIVE_TAG_MAX_AGE_MS no longer counts. */
+const LIVE_TAG_MAX_AGE_MS = 10 * 60 * 1000;
+function liveNow(now = Date.now()){
+  return liveScores.some(g => g.state === 'in') && !!liveLastRefresh && now - liveLastRefresh < LIVE_TAG_MAX_AGE_MS;
+}
+/* The Scores tab repaints itself in place every 30 s without redrawing the header: a game that tipped off or ended
+ * meanwhile showed in the page and not in the header. Put the tag there, or take it away. */
+function syncHeaderLiveTag(on){
+  const sub = document.querySelector('.header-sub');
+  if(!sub) return;
+  const tag = sub.querySelector('.live-tag');
+  if(on && !tag){
+    const el = document.createElement('span');
+    el.className = 'live-tag';
+    el.textContent = 'LIVE';
+    sub.insertBefore(el, sub.querySelector('.offline-badge'));
+  } else if(!on && tag) tag.remove();
 }
 
 function renderLiveInPlace(){
