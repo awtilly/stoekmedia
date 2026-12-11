@@ -145,3 +145,29 @@ main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env
   .row .btn{padding:14px 18px}
 }
 @media (min-width:901px) and (max-width:1100px){.split{gap:32px}}
+
+/* ---- v3 (Dec 2026): reels, sitelinks, hook bank, how-it-works, FAQ ---- */
+.ad.reel{background:#0b0b0d;border-color:#0b0b0d;max-width:300px}
+.reelcard{aspect-ratio:9/16;max-height:520px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:16px;background:linear-gradient(180deg,#1b2433 0%,#0b0b0d 45%,#0b0b0d 70%,#1b2433 100%)}
+.reeltop{display:flex;align-items:center;gap:8px;font-size:13px}.reeltop small{opacity:.7}
+.logo.sm{width:28px;height:28px;font-size:13px}
+.reelhook{font-weight:800;font-size:22px;line-height:1.25;text-wrap:balance}
+.reelcap{font-size:12.5px;opacity:.75}
+.reelcta{background:#fff;color:#0b0b0d;border-radius:8px;padding:10px 12px;font-weight:700;font-size:14px}
+.sitelinks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:#1a3fa8}
+.hookbank{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.hooks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.hook{background:#0b0b0d;color:#fff;border-radius:10px;padding:16px;text-decoration:none;display:flex;flex-direction:column;gap:10px;min-height:150px}
+.hook .hn{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-light);font-weight:700}
+.hook .ht{font-weight:700;font-size:16.5px;line-height:1.3}
+.hook:hover{outline:2px solid var(--gold)}
+.how{display:flex;flex-direction:column;gap:10px}
+.how ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;counter-reset:n}
+.how li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14.5px;color:#3c465a;counter-increment:n}
+.how li b{display:block;color:var(--navy);font-size:16px}
+.how li b::before{content:counter(n)". ";color:#7a5f08}
+@media (max-width:520px){.how ol{grid-template-columns:1fr}}
+.faq{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.faq summary{cursor:pointer;font-weight:600}
+.faq p{margin-top:10px;color:#3c465a}
+@media (max-width:900px){.split .how{order:4}.split .faq{order:5}}

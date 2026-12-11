@@ -210,7 +210,15 @@ async function claimPlayer(id){
   render();
 }
 
+// True from entering a room (connectToRoom) until its document has arrived, from the server or from Firestore's
+// own cache (_applyRoomSnapshot). Until then S is only this device's blank default. Declared here, with the join
+// screen that reads it; 60-rooms.js sets it.
+let _awaitingRoom = false;
+
 async function selfRegister(){
+  // The room has not loaded yet (slow or no connection on a first visit): S is a blank default, and joining now
+  // would save a room with one player and no teams over everybody else's.
+  if(roomId && _awaitingRoom){ showToast('Still loading the room. Check your connection and try again in a moment.'); return; }
   // ds.order was fixed when the draft started; a player added now has no turn and no teams (removePlayer has the same guard).
   if(S.ds && S.ds.started){ showToast('The draft has started. Ask the commissioner to reset it before new players join.'); return; }
   const name = document.getElementById('join-name').value.trim();
@@ -254,17 +262,47 @@ async function adminJoinAsPlayer(){
   render();
 }
 
+/* The "Already in this pool?" card: the only part of the join screen that depends on who else has joined. */
+function _joinReturningHTML(players, started){
+  return players.length > 0 ? `
+        ${started ? '' : '<div class="lobby-or">or</div>'}
+        <div class="lobby-card">
+          <h3>Already in this pool?</h3>
+          <p>Tap your name and enter your PIN.</p>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${players.map(p => `<button class="btn btn-secondary" style="width:100%;justify-content:center" onclick="claimPlayer('${p.id}')">${escapeHtml(p.name)}</button>`).join('')}
+          </div>
+        </div>
+      ` : '';
+}
+
+let _joinScreenKey = null; // room and form variant (draft started? invite code needed?) whose join form is on the page
+
 function renderJoinScreen(){
+  const loading = !!roomId && _awaitingRoom; // no join form until the room is here: see selfRegister
   const players = S.players || [];
   const started = !!(S.ds && S.ds.started);
   const needKey = !!S.joinKey && knownJoinKey(roomId) !== S.joinKey;
   const status = !started ? 'Draft not started' : S.ds.complete ? 'Draft complete' : 'Draft in progress';
+  // Every room update redraws this screen (somebody else has just joined). When this room's form is already on
+  // the page only the list of names is refreshed: rebuilding the form wiped the name and PIN being typed and
+  // closed the keyboard, and on join night an update arrives every few seconds. A change to the form itself
+  // (the draft started, an invite code is now needed) still rebuilds it.
+  const screenKey = roomId + '|' + started + '|' + needKey;
+  const list = document.getElementById('join-returning');
+  if(list && _joinScreenKey === screenKey && document.getElementById('join-name')){
+    list.innerHTML = _joinReturningHTML(players, started);
+    return;
+  }
+  _joinScreenKey = screenKey;
   document.getElementById("app").innerHTML = `
     <div class="lobby">
       ${appTitleHTML()}
       <p class="lobby-sub">You're invited to <strong>${escapeHtml(roomId)}</strong></p>
-      <p class="join-meta">${players.length} player${players.length !== 1 ? 's' : ''} \u00b7 ${status}${S.year ? ' \u00b7 ' + escapeHtml(S.year) + ' tournament' : ''}</p>
-      ${started ? `<div class="lobby-card">
+      <p class="join-meta">${loading ? 'Loading the room\u2026' : `${players.length} player${players.length !== 1 ? 's' : ''} \u00b7 ${status}${S.year ? ' \u00b7 ' + escapeHtml(S.year) + ' tournament' : ''}`}</p>
+      ${loading ? `<div class="lobby-card">
+        <p>Getting the players and settings. If this takes more than a few seconds, check your connection.</p>
+      </div>` : started ? `<div class="lobby-card">
         <h3>${S.ds.complete ? "This draft is finished" : "The draft has started"}</h3>
         <p>New players can't join now. If you're already in this pool, tap your name below. Otherwise ask the commissioner to add you before the next draft.</p>
       </div>` : `<div class="lobby-card">
@@ -277,16 +315,7 @@ function renderJoinScreen(){
           <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="selfRegister()">Join</button>
         </div>
       </div>`}
-      ${players.length > 0 ? `
-        ${started ? '' : '<div class="lobby-or">or</div>'}
-        <div class="lobby-card">
-          <h3>Already in this pool?</h3>
-          <p>Tap your name and enter your PIN.</p>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            ${players.map(p => `<button class="btn btn-secondary" style="width:100%;justify-content:center" onclick="claimPlayer('${p.id}')">${escapeHtml(p.name)}</button>`).join('')}
-          </div>
-        </div>
-      ` : ''}
+      <div id="join-returning">${_joinReturningHTML(players, started)}</div>
       ${!isNativeShell ? `<p class="join-meta" style="margin-top:16px">On iPhone? <a href="${APP_STORE_URL}" target="_blank" rel="noopener">Get the app</a> for draft alerts.</p>` : ''}
       <div style="margin-top:16px;display:flex;gap:8px;justify-content:center">
         <button class="btn btn-secondary btn-sm" onclick="goHome()">Switch Tournament</button>
