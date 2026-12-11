@@ -76,6 +76,16 @@
       check($('bt').value === '', 'the bulk box is empty after Import');
       check($('tn').value === 'Half a na', 'a name being typed is still in its box after Import');
 
+      // 4b. Lines that add no team (not "Team, Seed, Region", or a seed the region has) stay in the box across the redraw.
+      $('bt').value = 'Houston 1 West\nIowa, 3, East\nTexas, 2, East';
+      await parseBulkImport();
+      check(S.teams.length === 6 && S.teams[5].name === 'Iowa' && S.teams[5].seed === 3, 'Import adds the one good line of three');
+      check($('bt').value === 'Houston 1 West\nTexas, 2, East', 'the two lines that added nothing are still in the box (' + JSON.stringify($('bt').value) + ')');
+      check(/^2 line\(s\) skipped and left in the box/.test(($('toast') || {}).textContent || ''), 'the message counts them');
+      $('bt').value = 'Houston\t1\tWest';
+      await parseBulkImport();
+      check(S.teams.length === 7 && S.teams[6].name === 'Houston' && $('bt').value === '', 'a row pasted from a spreadsheet (tabs) is read, the box is empty');
+
       // 5. Another tab and back: a fresh form.
       S.phase = 'draft'; render();
       S.phase = 'settings'; render();
