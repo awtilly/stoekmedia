@@ -152,6 +152,7 @@ let _longPressTimer = null;
 let _longPressTriggered = false;
 
 function startLongPress(fn){
+  clearTimeout(_longPressTimer); // never two timers: a second touchstart must not leave the first one running with nothing able to cancel it
   _longPressTriggered = false;
   _longPressTimer = setTimeout(() => { _longPressTriggered = true; fn(); }, 500);
 }
@@ -162,6 +163,38 @@ function endLongPress(event){
 function cancelLongPress(){
   clearTimeout(_longPressTimer);
   _longPressTriggered = false;
+}
+
+/* Bracket slots carry data-lp="r:<region>:<game>" or data-lp="ff:<idx>" instead of
+   inline touch handlers. One passive touchstart/touchmove listener per page keeps
+   horizontal bracket scrolling smooth on iOS; touchend stays non-passive so the
+   ghost click after a long press can still be cancelled. */
+function longPressAction(lp){
+  const p = String(lp || '').split(':');
+  if(p[0] === 'r' && p.length === 3 && p[1] !== '' && p[2] !== '' && !isNaN(p[2])) return () => clearBracketGame(p[1], Number(p[2]));
+  if(p[0] === 'ff' && p.length === 2 && p[1] !== '' && !isNaN(p[1])) return () => clearFFGame(Number(p[1]));
+  return null;
+}
+function longPressTarget(e){
+  const t = e && e.target;
+  return t && typeof t.closest === 'function' ? t.closest('[data-lp]') : null;
+}
+function onBracketTouchStart(e){
+  // A second finger down is a gesture (two-finger scroll, a stray palm), not a long press: drop what the first finger started.
+  if(e && e.touches && e.touches.length > 1){ cancelLongPress(); return; }
+  const el = longPressTarget(e);
+  if(!el) return;
+  const act = longPressAction(el.getAttribute('data-lp'));
+  if(act) startLongPress(act);
+}
+function onBracketTouchEnd(e){
+  if(longPressTarget(e)) endLongPress(e); else cancelLongPress();
+}
+if(typeof document !== 'undefined' && document && typeof document.addEventListener === 'function'){
+  document.addEventListener('touchstart', onBracketTouchStart, { passive: true });
+  document.addEventListener('touchmove', cancelLongPress, { passive: true });
+  document.addEventListener('touchcancel', cancelLongPress, { passive: true });
+  document.addEventListener('touchend', onBracketTouchEnd, { passive: false });
 }
 
 async function clearBracketGame(region, gameIdx, event){
@@ -188,11 +221,46 @@ async function clearFFGame(ffIdx, event){
   render();
 }
 
+/* ── Final Four pairing ──
+ * Which two regional champions meet in each national semifinal changes every year (2025: South-West and
+ * East-Midwest; 2026: East-South and West-Midwest). S.ffPairs holds the room's pairing as [[r, r], [r, r]];
+ * importFromNCAA reads it from the bracket feed, Settings lets an admin pick it for a hand-built room, and rooms
+ * from before this field existed keep the pairing the app always assumed. bracket.ff[0] is the winner of pair 0. */
+const FF_PAIRINGS = [
+  [['South', 'East'], ['Midwest', 'West']],
+  [['South', 'West'], ['East', 'Midwest']],
+  [['South', 'Midwest'], ['East', 'West']]
+];
+function ffPairsValid(p){
+  return Array.isArray(p) && p.length === 2 && p.every(x => Array.isArray(x) && x.length === 2 && x.every(r => REGIONS.includes(r)))
+    && new Set(p.flat()).size === 4;
+}
+function ffPairs(){
+  return ffPairsValid(S.ffPairs) ? S.ffPairs : FF_PAIRINGS[0];
+}
+/** Index into FF_PAIRINGS of the room's pairing (pairs compared as sets), for the Settings control. */
+function ffPairingIndex(){
+  const key = p => p.map(x => x.slice().sort().join('+')).sort().join('|');
+  const cur = key(ffPairs());
+  const i = FF_PAIRINGS.findIndex(p => key(p) === cur);
+  return i < 0 ? 0 : i;
+}
+async function setFinalFourPairing(v){
+  if(!await requireAdmin()){ render(); return; } // redraw so the select shows the room's pairing again, not the refused choice
+  const next = FF_PAIRINGS[Number(v)];
+  if(!next || ffPairingIndex() === Number(v)) return;
+  S.ffPairs = next;
+  cascadeFF(); // a semifinal winner that no longer belongs to its pair is cleared, and the title game with it
+  syncGames();
+  saveState();
+  render();
+}
+
 function cascadeFF(){
-  const ffPairs = [[0,1],[2,3]];
+  const pairs = ffPairs();
   for(let fi = 0; fi < 2; fi++){
-    const rw0 = S.bracket[REGIONS[ffPairs[fi][0]]][14];
-    const rw1 = S.bracket[REGIONS[ffPairs[fi][1]]][14];
+    const rw0 = S.bracket[pairs[fi][0]][14];
+    const rw1 = S.bracket[pairs[fi][1]][14];
     const ffWinner = S.bracket.ff[fi];
     if(ffWinner && ffWinner !== rw0 && ffWinner !== rw1){
       S.bracket.ff[fi] = null;
@@ -220,12 +288,12 @@ function syncGames(){
       games.push({id:`${region}_${gi}`, round, t1:t0.id, t2:t1.id, wid});
     }
   }
-  const ffPairs = [[0,1],[2,3]];
+  const pairs = ffPairs();
   for(let fi = 0; fi < 2; fi++){
     const wid = S.bracket.ff[fi];
     if(!wid) continue;
-    const t0id = S.bracket[REGIONS[ffPairs[fi][0]]][14];
-    const t1id = S.bracket[REGIONS[ffPairs[fi][1]]][14];
+    const t0id = S.bracket[pairs[fi][0]][14];
+    const t1id = S.bracket[pairs[fi][1]][14];
     if(t0id && t1id) games.push({id:`ff_${fi}`, round:5, t1:t0id, t2:t1id, wid});
   }
   if(S.bracket.ff[2]){
@@ -292,6 +360,16 @@ function sanitizeSharedState(s){
       if(Array.isArray(s.bracket[k])) s.bracket[k] = s.bracket[k].map(id => (id == null || isSafeId(id)) ? id : null);
     }
   }
+  // Settings the page prints as numbers (footer scoring line, Settings tab) must arrive as numbers too.
+  const num = (v, fallback) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
+  if('year' in s) s.year = Math.trunc(num(s.year, new Date().getFullYear()));
+  if('rp' in s){
+    const rp = (s.rp && typeof s.rp === 'object') ? s.rp : {};
+    s.rp = {};
+    for(const r of [1,2,3,4,5,6]) s.rp[r] = num(rp[r], 0);
+  }
+  if('ub' in s) s.ub = !!s.ub;
+  if('draftClockDuration' in s) s.draftClockDuration = Math.max(0, num(s.draftClockDuration, 0));
   return s;
 }
 
