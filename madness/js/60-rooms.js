@@ -21,7 +21,7 @@ function _sharedJson(){
 let _droppedDuringPick = null;
 function _debouncedFirestoreWrite(){
   clearTimeout(_firestoreWriteTimer);
-  const target = roomId; // the room this change was made in
+  const target = _writeTimerRoom = roomId; // the room this change was made in
   _firestoreWriteTimer = setTimeout(() => {
     _firestoreWriteTimer = null;
     // Only write into the room the change belongs to. roomId is read again here because goHome +
@@ -61,6 +61,19 @@ function saveState(){
   try { localStorage.setItem(stateKey(), JSON.stringify(S)); } catch(e){}
   if(roomId && !_isRemoteUpdate) _debouncedFirestoreWrite();
 }
+
+/* The app goes to the background (another app, the home screen, the screen locked). Timers are paused there, so
+ * a change made in the last 800 ms was only sent when the app was opened again, and never when it was closed
+ * from the app switcher instead. The waiting save is sent now: the same checks as the timer, just earlier. */
+let _writeTimerRoom = null; // the room the waiting save belongs to
+function sendWaitingSaveOnHide(){
+  if(_firestoreWriteTimer === null) return;
+  clearTimeout(_firestoreWriteTimer);
+  _firestoreWriteTimer = null;
+  if(!roomId || roomId !== _writeTimerRoom || _isRemoteUpdate) return;
+  _writeSharedState();
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') sendWaitingSaveOnHide(); });
 
 /* Replace S with the defaults plus whatever this room (or offline play) last cached locally. */
 function loadState(){
