@@ -371,7 +371,9 @@ async function _checkGameFinalsNow(games, quiet) {
     if (didAdvance) {
       _advancedFinals.add(game.id);
       if (isFirstReporter) shouldSync = true;
-      else if (roomId && reported) {
+      // A quiet catch-up fill is re-checked too: no gameResult was written, so every phone that walks the day is a
+      // "first reporter" and none would look again if another phone's save emptied the slot.
+      if (roomId && reported && (!isFirstReporter || quiet)) {
         const winnerTeam = S.teams.find(t => t.ncaaId === winner.ncaaId);
         _unsyncedAdvances.set(game.id, { game, teamId: winnerTeam && winnerTeam.id, since: Date.now() });
       }
