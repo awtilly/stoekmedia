@@ -72,8 +72,8 @@ let _pinFailCount = 0;
 /* Store a room PIN from an older format in the current one. Not awaited: with no connection set() only settles
  * once the server has the write, so waiting for it left a correct PIN hanging on a spinner-less screen, and a
  * refused write threw away a correct entry. The old format keeps working until the upgrade lands. */
-function _upgradeStoredPin(hashed){
-  db.collection("rooms").doc(roomId).set({ adminPin: hashed, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+function _upgradeStoredPin(room, hashed){
+  db.collection("rooms").doc(room).set({ adminPin: hashed, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
     .catch(e => console.warn('requireAdmin: PIN format upgrade not saved', e));
 }
 
@@ -103,14 +103,20 @@ async function requireAdmin(){
 }
 let _adminAskInFlight = false;
 async function _askAdminPin(){
+  // The question belongs to the pool it was asked in. It waits with nothing on the screen (the read below, the
+  // pause after a wrong PIN): when the person had gone Home and opened another pool by the time it finished, that
+  // pool was unlocked by this pool's PIN, and a PIN kept in an older format was saved again to that pool. Once
+  // the pool on screen is another one, the question ends as if it had been cancelled.
+  const asked = roomId;
   let doc;
   try {
-    doc = await db.collection("rooms").doc(roomId).get();
+    doc = await db.collection("rooms").doc(asked).get();
   } catch(e){
     console.warn('requireAdmin: could not read the room', e);
     showToast("Can't verify the PIN right now. Check your connection and try again.");
     return false;
   }
+  if(roomId !== asked) return false;
   const data = doc.exists ? doc.data() : null;
   if(!data || !data.adminPin){
     const pin = await appPrompt("This room has no admin PIN yet.\nSet a 4-digit PIN to protect editing:", { title: 'Set Admin PIN', placeholder: '4-digit PIN' });
@@ -119,7 +125,7 @@ async function _askAdminPin(){
     const hashed = await hashPin(pin.trim());
     // Two devices can both see "no PIN yet". The first PIN written wins; the other device is told and asked for it,
     // instead of silently replacing the commissioner's PIN with its own.
-    const ref = db.collection("rooms").doc(roomId);
+    const ref = db.collection("rooms").doc(asked);
     let alreadySet = false;
     try {
       await db.runTransaction(async (tx) => {
@@ -135,8 +141,10 @@ async function _askAdminPin(){
     }
     if(alreadySet){
       await appAlert("Someone else just set this room's admin PIN. Enter that PIN to continue.");
+      if(roomId !== asked) return false;
       return _askAdminPin();
     }
+    if(roomId !== asked) return false;
     unlockAdmin();
     return true;
   }
@@ -145,16 +153,19 @@ async function _askAdminPin(){
   if (_pinFailCount > 0) {
     const delay = Math.min(1000 * Math.pow(2, _pinFailCount - 1), 8000);
     await new Promise(r => setTimeout(r, delay));
+    if(roomId !== asked) return false;
   }
 
   const entry = await appPrompt("Enter 4-digit admin PIN:", { title: 'Admin PIN' });
   if(!entry) return false;
+  if(roomId !== asked) return false;
 
   /* Legacy plaintext PIN migration (no colon, not 64 hex chars) */
   if(!data.adminPin.includes(':') && data.adminPin.length !== 64){
     if(entry.trim() === data.adminPin){
-      _upgradeStoredPin(await hashPin(entry.trim()));
+      _upgradeStoredPin(asked, await hashPin(entry.trim()));
       _pinFailCount = 0;
+      if(roomId !== asked) return false;
       unlockAdmin();
       return true;
     }
@@ -167,9 +178,10 @@ async function _askAdminPin(){
   if(ok){
     // Migrate unsalted hash to salted on successful verify
     if(!data.adminPin.includes(':')){
-      _upgradeStoredPin(await migratePin(entry.trim()));
+      _upgradeStoredPin(asked, await migratePin(entry.trim()));
     }
     _pinFailCount = 0;
+    if(roomId !== asked) return false;
     unlockAdmin();
     return true;
   }
