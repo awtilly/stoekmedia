@@ -18,6 +18,7 @@ let _scoreboardFresh = false; // true while the cached doc is current; direct po
 let _scoreboardSeenAt = 0;    // local clock when the last usable snapshot arrived (freshness is measured from here, so a wrong phone clock cannot defeat the cache)
 let _scoreboardDate = null;   // the scoreboard/{date} doc the listener is on (null = not listening)
 let _liveFallbackTimer = null; // startLiveRefresh's one-shot "cached doc did not arrive" poll
+let _liveScoresDay = null;     // the scoreboard day liveScores was last filled from (null = unknown)
 
 /* NCAA.com files every game under its Eastern-time date, and the pollScoreboard function writes the Eastern day
  * (plus the day before until 4 am ET, see functions/scoreboard-logic.js datesToPoll). The phone's own calendar
@@ -57,10 +58,26 @@ function scoreboardIsFresh(data, now) {
 function applyCachedScoreboard(data, fromCache) {
   const usable = fromCache ? scoreboardIsFresh(data) : scoreboardDocValid(data);
   if (!usable) { _scoreboardFresh = false; return false; }
+  // A day's games do not all vanish. An empty doc for the day already on screen is the function having been told
+  // "nothing" by a failing upstream (ncaa-api answers 404 when its own fetch fails, and the function writes that
+  // as an empty day): keep the scores we have and say so. The function is alive (this document just arrived) and
+  // the relay would ask the same upstream, so a direct poll could not do better and every phone polling it would
+  // only add load while the source is struggling: stay on the cache and wait for the next good document.
+  if (data.events.length === 0 && liveScores.length > 0 && _liveScoresDay !== null && _liveScoresDay === _scoreboardDate) {
+    _scoreboardFresh = true;
+    _scoreboardSeenAt = Date.now();
+    liveLastError = true;
+    if (S.phase === 'live') {
+      const c = document.getElementById('c');
+      if (c) renderLive(c);
+    }
+    return true;
+  }
   _scoreboardFresh = true;
   _scoreboardSeenAt = Date.now();
   liveLastError = false;
   liveScores = data.events;
+  _liveScoresDay = _scoreboardDate;
   liveLastRefresh = data.fetchedAt.toMillis();
   checkGameFinals();
   if (S.phase === 'live') {
@@ -110,6 +127,7 @@ async function refreshLiveScores() {
   liveLastError = !data; // fetchScoreboard returns null on any failure
   if (data) {
     liveScores = ncaa.parseScoreboard(data);
+    _liveScoresDay = dateStr;
     liveLastRefresh = Date.now();
     checkGameFinals();
   }
@@ -174,7 +192,18 @@ function retryPendingAdvances() {
   return any;
 }
 
-async function checkGameFinals() {
+/* Runs are serialised. The scoreboard listener delivers Firestore's cached copy and then the server's back to back,
+ * and the 30 s poll can land while a run is inside its Firestore reads below. Two runs over the same new final
+ * (not yet in _reportedFinals when the second started) both wrote the gameResult, the second with the post-game
+ * order as rankingsBefore, and whichever finished first could park the game in _pendingAdvance for good. */
+let _checkFinalsChain = Promise.resolve();
+function checkGameFinals() {
+  const run = _checkFinalsChain.then(_checkGameFinalsNow);
+  _checkFinalsChain = run.catch(() => {}); // one failed run must not block the next
+  return run;
+}
+
+async function _checkGameFinalsNow() {
   if (!S.teams || S.teams.length === 0) return;
 
   // Build a set of NCAA.com team slugs (ncaaId) for teams in this room
@@ -257,6 +286,11 @@ async function checkGameFinals() {
         const winnerTeam = S.teams.find(t => t.ncaaId === winner.ncaaId);
         _unsyncedAdvances.set(game.id, { game, teamId: winnerTeam && winnerTeam.id, since: Date.now() });
       }
+    } else if (isFirstReporter && _advancedFinals.has(game.id)) {
+      // This device filled the slot on an earlier poll whose report threw (the advance only reached localStorage) and
+      // the retry made it the first reporter after all. Save now: nothing else on this device would, and the other
+      // devices only repair the room through their 30 s unsynced-advance check.
+      advanced = true; shouldSync = true;
     } else if (reported && awayInRoom && homeInRoom && !_advancedFinals.has(game.id)) {
       // Both teams are ours but no slot matched: a feeder is still undecided. Keep it for the next poll.
       _pendingAdvance.set(game.id, game);
@@ -298,12 +332,12 @@ function autoAdvanceBracket(game) {
     }
   }
 
-  // Check Final Four semis (ff[0], ff[1])
-  const ffPairs = [[0,1],[2,3]];
+  // Check Final Four semis (ff[0], ff[1]); the pairing is the room's (ffPairs), not a fixed South-East / Midwest-West
+  const pairs = ffPairs();
   for (let fi = 0; fi < 2; fi++) {
     if (S.bracket.ff[fi]) continue;
-    const t0id = S.bracket[REGIONS[ffPairs[fi][0]]][14];
-    const t1id = S.bracket[REGIONS[ffPairs[fi][1]]][14];
+    const t0id = S.bracket[pairs[fi][0]][14];
+    const t1id = S.bracket[pairs[fi][1]][14];
     if (!t0id || !t1id) continue;
     const t0 = S.teams.find(t => t.id === t0id);
     const t1 = S.teams.find(t => t.id === t1id);
@@ -369,11 +403,20 @@ function releaseWakeLock() {
   }
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
+/* An installed app is rarely reloaded: it comes back from the background with its state intact, so a day picked
+ * on the Live tab last night would still be picked this morning. After this long away, show today again. */
+const LIVE_PICKED_DAY_MAX_AWAY_MS = 4 * 60 * 60 * 1000;
+let _liveHiddenAt = 0; // when the app last went to the background (0 = it has not)
+
+function liveVisibilityChanged(visible) {
+  if (visible) {
+    if (S.liveScoresDate && _liveHiddenAt && Date.now() - _liveHiddenAt > LIVE_PICKED_DAY_MAX_AWAY_MS) S.liveScoresDate = '';
     if (S.phase === 'live') startLiveRefresh();
   } else {
+    _liveHiddenAt = Date.now();
     stopLiveRefresh();
   }
-});
+}
+
+document.addEventListener('visibilitychange', () => liveVisibilityChanged(document.visibilityState === 'visible'));
 
