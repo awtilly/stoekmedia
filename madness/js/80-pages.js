@@ -95,6 +95,7 @@ function render(){
   const _scrollTop = _scrollEl ? _scrollEl.scrollTop : 0;
   const _bracketKeep = bracketScrollKeep(document.querySelector('.bracket-wrap'));
   const _formKeep = teamFormKeep(id => document.getElementById(id));
+  const _draftKeep = draftListKeep(draftListScroller(_scrollEl));
   if(roomId && !adminUnlocked){
     const myId = getMyPlayerId();
     if(!myId || !S.players.some(p => p.id === myId)){ renderJoinScreen(); return; }
@@ -160,6 +161,7 @@ function render(){
   if(_scrollAfter && _scrollTop) _scrollAfter.scrollTop = _scrollTop;
   if(_bracketKeep) bracketScrollRestore(document.querySelector('.bracket-wrap'), _bracketKeep);
   if(_formKeep.length) teamFormRestore(_formKeep, id => document.getElementById(id));
+  if(_draftKeep) draftListRestore(draftListScroller(document.querySelector('.content-scroll')), _draftKeep);
   if(roomId && getMyPlayerId()) showNotificationPrompt();
   } catch(e) {
     console.error('Render error:', e);
@@ -763,7 +765,7 @@ function renderDraft(c){
 
   <div class="kicker">Available<select class="seed-filter" onchange="S.fs=this.value;render()"><option value="All" ${S.fs==='All'?'selected':''}>${av.length} teams \u00b7 all seeds</option>${SEEDS.map(s => `<option value="${s}" ${String(S.fs)===String(s)?'selected':''}>Seed ${s}</option>`).join('')}</select></div>
   <div class="tabs">${['All', ...REGIONS].map(r => `<button class="${S.fr === r ? 'on' : ''}" onclick="S.fr='${r}';render()">${r}${r !== 'All' && myP ? `<sup>${myTeams.filter(t => t.region === r).length}</sup>` : ''}</button>`).join('')}</div>
-  <table class="list">${av.map(t => `<tr${canPick ? ` class="tap" onclick="confirmPick('${t.id}')"` : ''}><td class="sd">${escapeHtml(t.seed)}</td><td><div class="tn">${escapeHtml(teamDisplayName(t))}</div><div class="st">${escapeHtml(t.region)}${teamRecordDisplay(t) ? ' \u00b7 ' + escapeHtml(teamRecordDisplay(t)) : ''}</div></td><td class="num">${canPick ? '<span class="pick-link">Draft</span>' : ''}</td></tr>`).join('')}</table>
+  <table class="list">${av.map(t => `<tr data-t="${escapeHtml(t.id)}"${canPick ? ` class="tap" onclick="confirmPick('${t.id}')"` : ''}><td class="sd">${escapeHtml(t.seed)}</td><td><div class="tn">${escapeHtml(teamDisplayName(t))}</div><div class="st">${escapeHtml(t.region)}${teamRecordDisplay(t) ? ' \u00b7 ' + escapeHtml(teamRecordDisplay(t)) : ''}</div></td><td class="num">${canPick ? '<span class="pick-link">Draft</span>' : ''}</td></tr>`).join('')}</table>
 
   ${log.length ? `<div class="kicker">Recent picks<span>Snake order</span></div>
   <table class="list log">${log.slice(-6).reverse().map(({k, pl, t}, i) => `<tr class="${i === 0 ? 'new' : ''}"><td class="pk">${pickLabel(k)}</td><td><b>${escapeHtml(t.seed)} ${escapeHtml(teamDisplayName(t))}</b></td><td class="num who">${playerDot(pl.id)}${escapeHtml(pl.name)}</td></tr>`).join('')}</table>` : ''}
@@ -774,6 +776,44 @@ function renderDraft(c){
   <div class="admin-row">${ds.timerDuration > 0 && adminUnlocked ? (ds.timerPaused
       ? '<button onclick="resumeDraftClock()">Resume clock</button>'
       : '<button onclick="pauseDraftClock()">Pause clock</button>') : ''}<button onclick="undoDraft()" ${ds.cp === 0 ? 'disabled' : ''}>Undo last pick</button><button class="danger" onclick="resetDraft()">Reset draft</button></div>`;
+}
+
+/* The list of available teams over a redraw. The page keeps how far it was scrolled, but every pick takes a row out
+ * of the list: when that row was above the ones on screen, each team moved up one row under the finger, and a tap
+ * aimed at one team asked about its neighbour. The first rows on screen are noted with where they stand, and after
+ * the redraw the list is moved so that the first of them still in the list stands where it stood.
+ * On a phone the content box scrolls; on a wide screen (laptop, iPad) the whole page does. */
+function draftListScroller(box){
+  if(box && box.scrollHeight > box.clientHeight) return box;
+  return (typeof document !== 'undefined' && document.scrollingElement) || null;
+}
+function draftListEdge(scroller){ // where the screen starts for the rows: the top of the box, or of the window
+  return typeof document !== 'undefined' && scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+}
+function draftListKeep(scroller){
+  if(!scroller || !scroller.scrollTop || typeof scroller.querySelectorAll !== 'function') return null;
+  const top = draftListEdge(scroller);
+  const kept = [];
+  for(const tr of scroller.querySelectorAll('tr[data-t]')){
+    const y = tr.getBoundingClientRect().top - top;
+    if(y < 0) continue;
+    kept.push({ id: tr.dataset.t, y });
+    if(kept.length >= 8) break;
+  }
+  return kept.length ? kept : null;
+}
+function draftListRestore(scroller, kept){
+  if(!scroller || !kept || typeof scroller.querySelectorAll !== 'function') return;
+  const rows = {};
+  for(const tr of scroller.querySelectorAll('tr[data-t]')) rows[tr.dataset.t] = tr;
+  const top = draftListEdge(scroller);
+  for(const k of kept){
+    const tr = rows[k.id];
+    if(!tr) continue;
+    const moved = Math.round(tr.getBoundingClientRect().top - top - k.y);
+    if(moved) scroller.scrollTop += moved;
+    return;
+  }
 }
 
 // A pick can't be taken back without the commissioner, so confirm it first.
