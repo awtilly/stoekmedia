@@ -645,6 +645,125 @@ async function catchUpWaitingFeeders() {
   }
 }
 
+/* ── Missed games nothing waits on yet ──
+ * The two walks above find a missed game only through a later one: yesterday's finals, and the earlier games a
+ * waiting final needs. A missed game whose NEXT game has not been played stayed missing until then (Friday's
+ * sixteen first-round winners, with the app opened on Sunday morning only, until Sunday's games ended in front of
+ * somebody), and the standings were short of those points all that time. Once per room, day and session the tick
+ * now reads the days before for every EMPTY slot whose two teams are known and checks the final between exactly
+ * those two. A slot is given up on the day one of its teams won a game the bracket already holds (its previous
+ * game: the missed one cannot be older); a first-round slot on the day before the first-round days; the walk on its sixth day in a row without a
+ * tournament game. On a morning with nothing missed that is two to seven reads. A filled slot can make the next
+ * one known (second round, then Sweet 16), so the walk is repeated over the days it already holds while it fills.
+ * A slot emptied by hand later in the session is not refilled by this walk (once per session, like the catch-up). */
+let _openWalkDone = null; // room + day already walked this session
+let _openWalkBusy = false;
+let _openWalkAt = 0;      // when a walk last ended without an answer (unreadable day, on-device copy)
+
+function openSlotPairs() {
+  const out = [];
+  const add = (t0, t1, first) => { if (t0 && t1 && t0.ncaaId && t1.ncaaId) out.push({ a: t0.ncaaId, b: t1.ncaaId, first }); };
+  const byId = id => id ? S.teams.find(t => t.id === id) : null;
+  for (const region of REGIONS) {
+    for (let gi = 0; gi < 15; gi++) {
+      if (!S.bracket[region] || S.bracket[region][gi]) continue;
+      add(getTeamForSlot(region, gi, 0), getTeamForSlot(region, gi, 1), gi < 8);
+    }
+  }
+  const ff = S.bracket.ff || [];
+  if (!ff[2] && ff[0] && ff[1]) add(byId(ff[0]), byId(ff[1]), false);
+  if (!ff[0] || !ff[1]) { // a semifinal: any two regional champions not through yet (the pairing is autoAdvanceBracket's business)
+    const champs = REGIONS.map(r => S.bracket[r] && S.bracket[r][14]).filter(id => id && id !== ff[0] && id !== ff[1]).map(byId);
+    for (let i = 0; i < champs.length; i++) for (let j = i + 1; j < champs.length; j++) add(champs[i], champs[j], false);
+  }
+  return out;
+}
+function isFirstRoundGame(g) {
+  const a = S.teams.find(t => t.ncaaId === g.away.ncaaId), b = S.teams.find(t => t.ncaaId === g.home.ncaaId);
+  return !!a && !!b && a.region === b.region && Number(a.seed) + Number(b.seed) === 17;
+}
+function bracketWinnerCount() {
+  let n = 0;
+  for (const a of Object.values(S.bracket || {})) if (Array.isArray(a)) for (const v of a) if (v) n++;
+  return n;
+}
+
+async function catchUpOpenSlots() {
+  if (_openWalkBusy || _feederWalkBusy || _catchUpBusy) return;
+  if (S.liveScoresDate || !liveRefreshTimer) return;
+  if (!S.teams || S.teams.length === 0 || !bracketHasWinner()) return; // before the first winner nothing was missed
+  if (S.bracket.ff && S.bracket.ff[2]) return;
+  if (roomId && typeof _lastSyncedState !== 'undefined' && _lastSyncedState === null) return;
+  const room = roomId || '';
+  const key = room + '|' + scoreboardDay();
+  if (_openWalkDone === key) return;
+  if (Date.now() - _openWalkAt < EMPTY_DAY_RECHECK_MS) return;
+  if (!openSlotPairs().length) return;
+  _openWalkBusy = true;
+  let settled = true;
+  const held = new Map(); // day -> games, for the repeated walk
+  try {
+    for (let pass = 0; pass < 6 && settled; pass++) {
+      let open = openSlotPairs();
+      let seenFirst = (liveScores || []).some(g => g.tournament && isFirstRoundGame(g));
+      let quiet = 0, filled = false;
+      let day = scoreboardDay();
+      for (let back = 1; back <= FEEDER_MAX_DAYS && open.length > 0 && quiet < CATCHUP_MAX_DAYS; back++) {
+        day = dayBefore(day);
+        if (!/^0[34]$/.test(day.slice(4, 6))) break;       // the tournament is played in March and April
+        if (_emptyDaysConfirmed.has(day)) { quiet++; continue; }
+        let games = held.get(day) || null;
+        if (!games) {
+          let fromCache = false;
+          try {
+            if (typeof db !== 'undefined' && db) {
+              const doc = await db.collection(SCOREBOARD_COLLECTION).doc(day).get();
+              const data = doc.exists ? doc.data() : null;
+              if (scoreboardDocValid(data)) { games = data.events; fromCache = !!(doc.metadata && doc.metadata.fromCache); }
+            }
+          } catch (e) { /* unreadable (rules, offline): ask the relay below */ }
+          if (!games || games.length === 0) {              // no document, or an empty one nobody confirmed: the relay says
+            const data = await ncaa.fetchScoreboard(day);
+            games = data ? ncaa.parseScoreboard(data) : null;
+            if (games && games.length === 0) _emptyDaysConfirmed.add(day);
+            if (games) fromCache = false;
+          }
+          if ((roomId || '') !== room) return;             // the room changed while the read was out
+          if (!liveRefreshTimer || S.liveScoresDate) return; // left the Live tab, or picked a day, meanwhile: next visit
+          if (!games) { settled = false; break; }          // nothing readable: asked again in two minutes
+          if (fromCache) settled = false;
+          held.set(day, games);
+        }
+        if (!games.some(g => g.tournament)) { quiet++; continue; }
+        quiet = 0;
+        const finals = games.filter(g => g.tournament && g.state === 'post' && g.completed);
+        const hasFirst = finals.some(isFirstRoundGame);
+        const found = [];
+        open = open.filter(sl => {
+          const g = finals.find(x => (x.away.ncaaId === sl.a && x.home.ncaaId === sl.b) || (x.away.ncaaId === sl.b && x.home.ncaaId === sl.a));
+          if (g) { if (!_pendingAdvance.has(g.id) && !_advancedFinals.has(g.id)) found.push(g); return false; }
+          if (finals.some(x => { const w = (x.away.winner ? x.away : x.home).ncaaId; return (w === sl.a || w === sl.b) && !finalWaitsOnFeeder(x); })) return false;
+          return !(sl.first && seenFirst && !hasFirst);
+        });
+        if (hasFirst) seenFirst = true;
+        if (!found.length) continue;
+        const before = bracketWinnerCount();
+        await checkGameFinals(found, true);
+        if ((roomId || '') !== room) return;
+        if (bracketWinnerCount() > before) filled = true;
+      }
+      if (!filled) break;
+    }
+    if (settled) _openWalkDone = key;
+    else _openWalkAt = Date.now();
+  } catch (e) {
+    console.warn('Open-slot catch-up failed:', e);
+    _openWalkAt = Date.now();
+  } finally {
+    _openWalkBusy = false;
+  }
+}
+
 function startLiveRefresh() {
   stopLiveRefresh();
   autoResolvePlayIns();
@@ -652,7 +771,7 @@ function startLiveRefresh() {
   subscribeScoreboard(S.liveScoresDate || scoreboardDay());
   // Give the cached doc a moment to arrive; if it hasn't, poll the scoreboard directly.
   _liveFallbackTimer = setTimeout(() => { _liveFallbackTimer = null; if (!_scoreboardFresh) refreshLiveScores(); }, 1500);
-  liveRefreshTimer = setInterval(() => { refreshLiveScores(); catchUpYesterdaysFinals(); catchUpWaitingFeeders(); }, 30000); // every 30s (both are no-ops once current)
+  liveRefreshTimer = setInterval(() => { refreshLiveScores(); catchUpYesterdaysFinals(); catchUpWaitingFeeders(); catchUpOpenSlots(); }, 30000); // every 30s (all three are no-ops once current)
   requestWakeLock();
 }
 
