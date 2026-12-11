@@ -462,7 +462,16 @@ function autoAdvanceBracket(game) {
  * the Live tab now also reads the day before once per room and session and runs the same check over it. */
 let _catchUpDone = null;  // roomId + '|' + day already walked this session
 let _catchUpBusy = false;
-let _catchUpRelayAt = 0;  // when the relay was last asked to confirm an empty day-before document
+let _catchUpRelayAt = 0;  // when the relay last could not say whether an empty day-before document is real
+// The day before can be an off day (Monday to Wednesday after each weekend, five days before the Final Four, the
+// Sunday before the title game). A final nobody had open on the last game day was then only caught if somebody opened
+// the Live tab on the very next day. A day with no tournament game is stepped over, this many days at most
+// (Elite Eight Sunday is the sixth day before Final Four Saturday), once the bracket has a winner in it: before the
+// first game there is nothing further back to find.
+const CATCHUP_MAX_DAYS = 6;
+function bracketHasWinner() {
+  return Object.values(S.bracket || {}).some(a => Array.isArray(a) && a.some(Boolean));
+}
 
 function dayBefore(dateStr) {
   const d = new Date(Date.UTC(Number(dateStr.slice(0, 4)), Number(dateStr.slice(4, 6)) - 1, Number(dateStr.slice(6, 8))) - 86400000);
@@ -476,18 +485,23 @@ async function catchUpYesterdaysFinals() {
   // The room document has not arrived yet: advancing and saving now would write this phone's stored copy of
   // the room. The 30 s tick comes back.
   if (roomId && typeof _lastSyncedState !== 'undefined' && _lastSyncedState === null) return;
-  const day = dayBefore(scoreboardDay());
-  const key = (roomId || '') + '|' + day;
+  let day = dayBefore(scoreboardDay());
+  const room = roomId || '';
+  const key = room + '|' + day; // the day the walk STARTS from; day moves back over off days below
   if (_catchUpDone === key || _catchUpBusy) return;
   _catchUpBusy = true;
   try {
     let games = null;
     let settled = true; // false = read from the on-device copy, which may predate the final: look again later
+    for (let back = 1; ; back++, day = dayBefore(day)) {
+    games = null;
+    if (back > 1 && back < CATCHUP_MAX_DAYS && _emptyDaysConfirmed.has(day)) continue; // an off day the relay already confirmed this session
+    let fromCache = false;
     try {
       if (typeof db !== 'undefined' && db) {
         const doc = await db.collection(SCOREBOARD_COLLECTION).doc(day).get();
         const data = doc.exists ? doc.data() : null;
-        if (scoreboardDocValid(data)) { games = data.events; settled = !(doc.metadata && doc.metadata.fromCache); }
+        if (scoreboardDocValid(data)) { games = data.events; fromCache = !!(doc.metadata && doc.metadata.fromCache); }
       }
     } catch (e) { /* unreadable (rules, offline): ask the relay below */ }
     // An empty document for the day before can be the function's last poll of that night having been told "nothing"
@@ -502,11 +516,15 @@ async function catchUpYesterdaysFinals() {
       const data = await ncaa.fetchScoreboard(day);
       games = data ? ncaa.parseScoreboard(data) : null;
       if (games && games.length === 0) _emptyDaysConfirmed.add(day);
-      if (games && unconfirmedEmpty) settled = true;     // the relay's answer is current, whatever the document's age
+      if (games && unconfirmedEmpty) { fromCache = false; _catchUpRelayAt = 0; } // the relay's answer is current, whatever the document's age; the wait is for a relay that could not say
     }
     if (!games) return;                                  // nothing readable: the next tick tries again
-    if ((roomId || '') + '|' + day !== key) return;      // the room changed while the read was out
+    if (fromCache) settled = false;
+    if ((roomId || '') !== room) return;                 // the room changed while the read was out
     if (!liveRefreshTimer || S.liveScoresDate) return;   // left the Live tab, or picked a day, meanwhile: next visit
+    if (back >= CATCHUP_MAX_DAYS || games.some(g => g.tournament) || !bracketHasWinner()) break;
+    if (!/^0[34]$/.test(day.slice(4, 6))) break;         // the tournament is played in March and April: a pool left unfinished is not walked six days back all year
+    }
     await checkGameFinals(games, true);
     if (settled) _catchUpDone = key;
   } catch (e) {
