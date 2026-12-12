@@ -1004,6 +1004,7 @@ function joinRoom(){
   const code = sanitizeRoomCode(document.getElementById("room-code").value);
   if(!code){ showToast('Room code must be 2-20 letters or numbers'); return; }
   roomId = code;
+  _typedRoomCode = code; // (_applyRoomSnapshot: a typed code that is not found goes back into this box)
   const url = new URL(window.location);
   url.searchParams.set("room", code);
   window.history.replaceState({}, "", url);
@@ -1080,6 +1081,7 @@ function replayDroppedSnapshot(){
   _applyRoomSnapshot(d.doc);
 }
 
+let _typedRoomCode = null; // the code joinRoom was last given, until its room answers "not found" (see there)
 function _applyRoomSnapshot(doc){
   if(!doc.exists){
     // Offline with nothing cached: wait for the server instead of deciding the room is gone.
@@ -1089,6 +1091,12 @@ function _applyRoomSnapshot(doc){
     const code = roomId;
     forgetRecentRoom(code);
     goHome();
+    // The lobby goHome has just drawn has an empty join box: the code goes back in, so a typing mistake is one
+    // letter to fix instead of the whole code again. Only a code typed into that box (joinRoom): a pool tapped
+    // under "Your Tournaments" that is gone leaves it empty. A box typed into meanwhile is left alone.
+    const box = !roomId && _typedRoomCode === code && typeof document !== 'undefined' && document.getElementById('room-code');
+    _typedRoomCode = null;
+    if(box && !box.value) box.value = code;
     showToast('Room ' + code + ' not found');
     return;
   }
