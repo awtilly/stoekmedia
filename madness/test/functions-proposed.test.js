@@ -46,7 +46,8 @@ test('proposed ncaa-parse: same output as the parser in the app, on both real pa
 const CHANGED = {
   'ncaa-parse.js': { old: 4, add: 6 },
   'scoreboard.js': { old: 3, add: 8 },
-  'index.js': { old: 1, add: 9 }
+  'index.js': { old: 1, add: 9 },
+  'ncaa.js': { old: 1, add: 29, again: 5 }
 };
 for (const name of Object.keys(CHANGED)) {
   test('proposed ' + name + ': functions/' + name + ' plus the documented lines, nothing else', () => {
@@ -58,8 +59,13 @@ for (const name of Object.keys(CHANGED)) {
     const onlyProp = prop.filter(l => !live.includes(l));
     assert.equal(onlyLive.length, CHANGED[name].old, 'lines only in functions/' + name + ':\n' + onlyLive.join('\n'));
     assert.equal(onlyProp.length, CHANGED[name].add, 'lines only in the proposed copy:\n' + onlyProp.join('\n'));
-    // and in the same order: what both have reads the same
-    assert.deepEqual(live.filter(l => !onlyLive.includes(l)), prop.filter(l => !onlyProp.includes(l)));
+    // nothing else of the functions/ file is dropped or moved: its other lines are all in the copy, in the same order
+    const kept = live.filter(l => !onlyLive.includes(l));
+    let i = 0;
+    for (const l of prop) if (i < kept.length && l === kept[i]) i++;
+    assert.equal(i, kept.length, 'first line of functions/' + name + ' not found in order: ' + kept[i]);
+    // (`again`: added lines that read like a line the file already has, a blank line or a closing brace)
+    assert.equal(prop.length - live.length, CHANGED[name].add - CHANGED[name].old + (CHANGED[name].again || 0));
   });
 }
 
@@ -229,4 +235,134 @@ test('proposed index.js: a token the push service no longer knows is still taken
   assert.equal(r.updates.length, 1);
   assert.equal(r.updates[0].path, 'rooms/R/fcmTokens/B');
   assert.deepEqual(Array.from(r.updates[0].u.tokens.remove), ['dead']);
+});
+
+/* docs/functions.proposed/ncaa.js = functions/ncaa.js with section 9 applied (the relay keeps each answer for 30 s
+ * per instance and serves the last good one, up to 10 minutes old, while the upstream is in trouble). Run as an HTTPS
+ * request would run it, with stand-ins for the request, the answer, the upstream and the clock. */
+function relay(file) {
+  const clock = { t: 1e12 };
+  const upstream = { calls: [], answer: () => ({ status: 200, ok: true, text: async () => '{"games":[1]}' }) };
+  const mods = {
+    'firebase-functions/v2/https': { onRequest: (opts, fn) => fn },
+    './scoreboard-logic': logic
+  };
+  const sandbox = {
+    exports: {}, Map, String, JSON,
+    require: n => { if (!(n in mods)) throw new Error('unexpected require: ' + n); return mods[n]; },
+    fetch: async url => { upstream.calls.push(url); return upstream.answer(url); },
+    Date: { now: () => clock.t },
+    console: { warn() {}, log() {}, error() {} }
+  };
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), sandbox, { filename: file });
+  const get = async (p, method = 'GET') => {
+    const res = { headers: {}, code: 0, body: null,
+      set(k, v) { this.headers[k] = v; return this; }, status(c) { this.code = c; return this; }, type() { return this; },
+      json(o) { this.body = JSON.stringify(o); return this; }, send(b) { this.body = b; return this; } };
+    await sandbox.exports.ncaa({ method, path: p }, res);
+    return res;
+  };
+  return { clock, upstream, get };
+}
+const RELAY = path.join(PROPOSED, 'ncaa.js');
+const DAY = '/scoreboard/basketball-men/d1/2027/03/18';
+const trouble = { 429: () => ({ status: 429, ok: false }), 500: () => ({ status: 500, ok: false }), 404: () => ({ status: 404, ok: false }), thrown: () => { throw new Error('network down'); } };
+
+test('proposed ncaa.js: a second request inside 30 seconds is answered from memory; after 30 seconds the upstream is asked again', async () => {
+  const r = relay(RELAY);
+  const a = await r.get(DAY);
+  r.clock.t += 29000;
+  const b = await r.get(DAY);
+  assert.equal(r.upstream.calls.length, 1);
+  assert.equal(a.code, 200); assert.equal(b.code, 200);
+  assert.equal(b.body, a.body);
+  assert.equal(b.headers['X-Cache'], 'hit');
+  r.clock.t += 2000;
+  r.upstream.answer = () => ({ status: 200, ok: true, text: async () => '{"games":[1,2]}' });
+  const c = await r.get(DAY);
+  assert.equal(r.upstream.calls.length, 2);
+  assert.equal(c.body, '{"games":[1,2]}');
+  assert.match(r.upstream.calls[0], /\/scoreboard\/basketball-men\/d1\/2027\/03\/18$/);
+});
+
+for (const kind of Object.keys(trouble)) {
+  test('proposed ncaa.js: upstream trouble (' + kind + ') after a good answer: the last good answer is served, and the upstream is asked once per 30 seconds, not once per phone', async () => {
+    const r = relay(RELAY);
+    const good = await r.get(DAY);
+    r.clock.t += 31000;
+    r.upstream.answer = trouble[kind];
+    for (let i = 0; i < 40; i++) {
+      const s = await r.get(DAY);
+      assert.equal(s.code, 200);
+      assert.equal(s.body, good.body);
+      assert.equal(s.headers['X-Cache'], 'stale');
+      r.clock.t += 500; // 40 phones over 20 seconds
+    }
+    assert.equal(r.upstream.calls.length, 2, 'one good call, one call into the trouble');
+    r.clock.t += 31000;
+    await r.get(DAY);
+    assert.equal(r.upstream.calls.length, 3, 'asked again after 30 seconds');
+  });
+}
+
+test('proposed ncaa.js: an answer older than 10 minutes is not served; the relay then answers what it answers today', async () => {
+  const r = relay(RELAY);
+  await r.get(DAY);
+  r.clock.t += 10 * 60 * 1000 + 1000;
+  r.upstream.answer = trouble[429];
+  const a = await r.get(DAY);
+  assert.equal(a.code, 502);
+  assert.equal(JSON.parse(a.body).error, 'upstream 429');
+  r.upstream.answer = trouble[404];
+  const b = await r.get(DAY);
+  assert.equal(b.code, 200);
+  assert.deepEqual(JSON.parse(b.body), { games: [], upstreamStatus: 404 });
+  r.upstream.answer = trouble.thrown;
+  const c = await r.get(DAY);
+  assert.equal(c.code, 502);
+});
+
+test('proposed ncaa.js: with nothing kept, a 404 is the empty day (or the empty bracket) as before, and it is not kept', async () => {
+  const r = relay(RELAY);
+  r.upstream.answer = trouble[404];
+  const a = await r.get(DAY);
+  assert.deepEqual(JSON.parse(a.body), { games: [], upstreamStatus: 404 });
+  const b = await r.get('/brackets/basketball-men/d1/2027');
+  assert.deepEqual(JSON.parse(b.body), { championships: [], upstreamStatus: 404 });
+  await r.get(DAY);
+  assert.equal(r.upstream.calls.length, 3, 'an empty answer is asked for again');
+});
+
+test('proposed ncaa.js: memory is bounded: 64 routes are kept, the one asked for longest ago is dropped', async () => {
+  const r = relay(RELAY);
+  const day = i => '/scoreboard/basketball-men/d1/2027/' + String(1 + Math.floor(i / 28)).padStart(2, '0') + '/' + String(1 + i % 28).padStart(2, '0');
+  for (let i = 0; i < 65; i++) await r.get(day(i));
+  assert.equal(r.upstream.calls.length, 65);
+  assert.equal((await r.get(day(64))).headers['X-Cache'], 'hit');
+  assert.equal((await r.get(day(1))).headers['X-Cache'], 'hit');
+  assert.equal(r.upstream.calls.length, 65);
+  await r.get(day(0)); // the first route was dropped when the 65th came in
+  assert.equal(r.upstream.calls.length, 66);
+});
+
+test('proposed ncaa.js: other methods and other routes are refused without a call upstream, as before', async () => {
+  const r = relay(RELAY);
+  assert.equal((await r.get(DAY, 'POST')).code, 405);
+  assert.equal((await r.get('/stats/basketball-men/d1')).code, 404);
+  assert.equal(r.upstream.calls.length, 0);
+});
+
+test('proposed ncaa.js: the 10 minute limit can be passed by up to 30 seconds (the answer served last before it is repeated from memory)', async () => {
+  const r = relay(RELAY);
+  const good = await r.get(DAY);
+  r.clock.t += 9 * 60 * 1000 + 50 * 1000; // 9:50 after the good answer
+  r.upstream.answer = trouble[429];
+  assert.equal((await r.get(DAY)).body, good.body);
+  r.clock.t += 20 * 1000; // 10:10: older than the limit, still inside the 30 seconds of the last check
+  const late = await r.get(DAY);
+  assert.equal(late.code, 200);
+  assert.equal(late.headers['X-Cache'], 'stale');
+  r.clock.t += 11 * 1000; // 10:21: the upstream is asked again and the old answer is not served any more
+  assert.equal((await r.get(DAY)).code, 502);
+  assert.equal(r.upstream.calls.length, 3);
 });
