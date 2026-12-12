@@ -46,6 +46,7 @@ if(urlRoom){
   // navigate() is what normally starts the score updates and it has not run, so the tab sat empty until the
   // person left it and came back. Only once the app shell is up (not behind the join screen).
   if(S.phase === 'live' && document.getElementById('c')) startLiveRefresh();
+  else if(S.phase === 'live') startLiveWhenShellAppears();
 } else {
   if (tabParam === 'live') {
     // No room known at all: render the app shell first, otherwise refreshLiveScores()
@@ -57,6 +58,21 @@ if(urlRoom){
   } else {
     renderLobby();
   }
+}
+
+/* Opened on the Live tab before the app shell could be drawn: a phone with no stored copy of the pool waits for the
+ * room document, or stands at the join screen. The score updates are started once, when the shell appears; before,
+ * the tab said "No games found" until the person left it and came back. Nothing is started for another pool, on
+ * another tab, or when the updates are already running. */
+function startLiveWhenShellAppears(){
+  if(typeof MutationObserver !== 'function' || !document.body) return;
+  const room = roomId;
+  const obs = new MutationObserver(() => {
+    if(!document.getElementById('c')) return;
+    obs.disconnect();
+    if(roomId === room && S.phase === 'live' && !liveRefreshTimer) startLiveRefresh();
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
 }
 
 /* ── Service Worker & Install Banner ── */
