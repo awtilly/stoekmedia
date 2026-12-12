@@ -408,7 +408,8 @@ marked todo until this lands), run `node --test "test/*.test.js"`, and deploy:
 firebase deploy --only functions:pollScoreboard --project march-madness-snake-draft
 ```
 
-Nothing is urgent before March; `pollScoreboard` does not write outside the 3/10-4/10 window. The replay script that
+**Needed before 2027-03-10** (section 15 has the ready file and the reason for the date): `pollScoreboard` does not
+write outside the 3/10-4/10 window, and from 3/10 on every phone takes its games from it. The replay script that
 found this is `caddyshack/tools/night-shift/progress/madness-scripts/ncaa-tournament-replay.js` (`--harness` points it
 at any checkout); with the fix it reports 67 writes, 0 pending, champion Michigan, in order and out of order.
 
@@ -466,7 +467,8 @@ request for today uses up the whole invocation and yesterday is not polled that 
 firebase deploy --only functions:pollScoreboard --project march-madness-snake-draft
 ```
 
-Nothing is urgent before March; `pollScoreboard` does not write outside the 3/10-4/10 window.
+Deploy it with section 10, before 2027-03-10 (section 15 has both as ready files); `pollScoreboard` does not write
+outside the 3/10-4/10 window.
 
 ## 12. functions/index.js: "Game Final" goes to seats that are still in the room, each token once (found Shift 61, 2026-11-10)
 
@@ -596,3 +598,41 @@ served with it talks to the score relay directly (no service-worker answer for t
 seconds; the page reports no errors). Offline shell (7c): open the app, open `privacy.html`, stop the web server,
 open the app address again: the app's lobby is shown, not the privacy page. Not checked here: the push paths (7a,
 7b, 7d) need a real push to a real device, and none of this was run in Safari.
+
+## 15. One folder for sections 10 and 11: `docs/functions.proposed/` (Shift 143, 2026-12-12; needed before 2027-03-10)
+
+`docs/functions.proposed/ncaa-parse.js` and `docs/functions.proposed/scoreboard.js` are the two files on main (54146bff) with
+section 10 and section 11 applied and nothing else changed. They are built by a script, and
+`test/functions-proposed.test.js` fails if they differ from `functions/` in any other line, so a later change to
+`functions/` cannot be undone by copying an old proposal back. To use them, from `madness/`:
+
+```sh
+cp docs/functions.proposed/ncaa-parse.js docs/functions.proposed/scoreboard.js functions/
+# test/conf-tournament-flag.test.js: remove the { todo: ... } option of the last test
+node --test "test/*.test.js"        # 0 fail, 0 todo
+firebase deploy --only functions:pollScoreboard --project march-madness-snake-draft
+```
+
+**Why the date.** With no `scoreboard/_config` document, `pollScoreboard` switches itself on on March 10, and from
+then on the phones take the day's games from `scoreboard/{date}` instead of asking the relay. The app's own parser
+has had the section 10 fix since November; the function's copy has not. So on Selection Sunday evening (2027-03-14),
+once a pool has imported the new bracket, the conference finals of that day would again be reported as tournament
+games: "Game Final" / "UPSET!" pushes, stored results, and conference results kept waiting for a bracket game between
+the same two teams (section 10 has the numbers from the 2026 feed). If a deploy before March 10 is not possible:
+create `scoreboard/_config` with `enabled` = false (boolean) before March 10 and delete it on 2027-03-16, after the
+conference tournaments; until then the phones read the scores through the relay, as they do today.
+
+**What was run** (`test/functions-proposed.test.js`, 10 tests; with today's `functions/` files put in the copies' place
+8 of the 10 fail):
+
+- the parser copy gives the same output as the parser in the app on both recorded payloads (the Selection Sunday
+  weekend sample: four conference games not flagged, the First Four game flagged, its note without the `&#174;`);
+- the poller copy, run as the scheduler runs it with stand-ins for Firestore and the network: a 404 or 403 leaves a
+  day's cached games as they are and logs one line; a 404 for a day with no document (or an empty one) is still
+  written as an empty day; a good answer is written over whatever was cached; a 500 or a request that throws writes
+  nothing and the next day is still asked for; every request carries the 10 second limit;
+  `_config {enabled:false}` asks for nothing and writes nothing.
+
+Not checked here: a real deploy, the real Admin SDK and scheduler, and how the phones behave while a kept document
+goes stale during a long upstream outage (they fall back to the relay once the document is older than their limit;
+that path has its own tests in `test/scoreboard-cache.test.js`).
