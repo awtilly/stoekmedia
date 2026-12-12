@@ -1,0 +1,81 @@
+<!doctype html>
+<!--
+  Browser check: after a "Points Per Round" value (or the year) is changed in Settings, the box tapped next keeps
+  the focus and a button tapped next still works (js/80-pages.js changeScoring / changeYear / tapThrough, the ids
+  on the boxes). Run (from repo root):
+    python -m http.server 8787 --bind 127.0.0.1
+    chrome --headless=new --dump-dom --virtual-time-budget=5000 http://127.0.0.1:8787/madness/test/browser/points-box-next-tap.html | grep -A20 'id="out"'
+  (or `node madness/scripts/browser-check.js points-box` where that runner exists). Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<div class="container" id="app"></div>
+<pre id="out"></pre>
+<script>
+  const fakeFirestore = () => ({ enablePersistence: () => Promise.resolve(), collection: () => ({ doc: () => ({}) }) });
+  fakeFirestore.FieldValue = { serverTimestamp: () => 0 };
+  window.firebase = { initializeApp() {}, firestore: fakeFirestore, messaging: () => ({}) };
+</script>
+<script src="../../js/00-constants.js"></script>
+<script src="../../js/10-ncaa.js"></script>
+<script src="../../js/20-live.js"></script>
+<script src="../../js/30-state.js"></script>
+<script src="../../js/40-ui.js"></script>
+<script src="../../js/50-auth.js"></script>
+<script src="../../js/60-rooms.js"></script>
+<script src="../../js/70-logic.js"></script>
+<script src="../../js/80-pages.js"></script>
+<script>
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const finish = () => { document.getElementById('out').textContent = out.join('\n'); };
+
+  (async () => {
+    try {
+      requireAdmin = async () => true;
+      saveState = () => {};
+      adminUnlocked = true;
+      window.repositionInstallBanner = () => {};   // lives in js/90-boot.js, which also starts the app: not loaded here
+      S.teams = []; S.players = []; S.games = []; S.phase = 'settings';
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const boxes = () => [...document.querySelectorAll('.grid-3 input[type=number]')];
+      render();
+      check(boxes().length === 6, 'six points boxes are drawn');
+
+      // 1. Type in the first box, then go to the second one (what a tap on it does: the first box is left, which
+      //    saves it, and the second gets the focus in the same moment).
+      boxes()[0].focus(); boxes()[0].value = '7';
+      boxes()[0].dispatchEvent(new Event('change', { bubbles: true }));
+      boxes()[1].focus();
+      await wait(50);
+      check(S.rp[1] === 7, 'the first value is saved');
+      check(boxes()[0].value === '7', 'and shown');
+      check(document.activeElement === boxes()[1], 'the second box still has the focus after the save has redrawn the page');
+
+      // 2. The same from the last points box to the year box and back.
+      boxes()[5].focus(); boxes()[5].value = '40';
+      boxes()[5].dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('yr').focus();
+      await wait(50);
+      check(S.rp[6] === 40 && document.activeElement === document.getElementById('yr'), 'from a points box to the year box: saved, focus on the year box');
+      document.getElementById('yr').value = '2031';
+      document.getElementById('yr').dispatchEvent(new Event('change', { bubbles: true }));
+      boxes()[2].focus();
+      await wait(50);
+      check(S.year === 2031 && document.activeElement === boxes()[2], 'from the year box to a points box: saved, focus on the points box');
+
+      // 3. A preset tapped right after typing: the button that was on the page when the box was left still works.
+      boxes()[0].focus(); boxes()[0].value = '9';
+      const linear = [...document.querySelectorAll('.preset-btn')].find(b => b.textContent.startsWith('Linear'));
+      boxes()[0].dispatchEvent(new Event('change', { bubbles: true }));
+      await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+      check(linear.isConnected, 'the preset button is still on the page right after the box was left');
+      linear.click();
+      await wait(50);
+      check([1, 2, 3, 4, 5, 6].map(r => S.rp[r]).join() === '1,2,3,4,5,6', 'the preset tapped after typing is applied');
+      check(!document.getElementById('app').textContent.includes('Something went wrong'), 'no render error on the way');
+    } catch (e) {
+      out.push('FAIL exception: ' + (e && e.stack || e));
+    }
+    finish();
+  })();
+</script>
