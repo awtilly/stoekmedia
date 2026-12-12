@@ -1,6 +1,6 @@
 # Madness on the App Store: Capacitor wrapper plan
 
-Status: DRAFT for Joe's review (night shift, 2026-10-14; refreshed 2026-11-02 for the NCAA.com data source, #53). Scaffold is on main (builds 1-7, version 1.0.1); section 12 refreshed 2026-11-20 after #65; nothing submitted.
+Status: DRAFT for Joe's review (night shift, 2026-10-14; refreshed 2026-11-02 for the NCAA.com data source, #53). Scaffold is on main (builds 1-7, version 1.0.1); section 12 refreshed 2026-12-01 after the 2026-11-30 merge (push, haptics and the support page are on main); nothing submitted.
 Target go/no-go: **2027-02-01**. Selection Sunday 2027 is **2027-03-14**. Feature freeze **2027-02-15**.
 
 ## 1. Scope and constraints
@@ -132,7 +132,7 @@ console, APNs auth key (.p8) uploaded to Firebase > Project settings > Cloud Mes
 | **4.2 Minimum functionality** ("just a website") | High for a wrapped PWA | Bundle locally; native push, haptics, share sheet, app badge, offline cache; splash + app icon; no "open in browser" links. Mention these in Review Notes. |
 | 4.2.2 web content | Medium | Do not use `server.url`. Everything in the bundle except Firestore calls and the scores/bracket relay (the `ncaa` Cloud Function). |
 | **5.3 Gaming, gambling** | Medium: bracket pools read as betting | App moves no money, has no prizes, no entry fees, no payment links. Say so explicitly in Review Notes and the description ("for fun among friends"). Do not add any "buy-in" wording to the app. |
-| 5.1.1 Data collection | Low | Privacy policy URL (section 7). Only name, PIN hash, push token, room data. |
+| 5.1.1 Data collection | Low | Privacy policy URL (section 7). Only name, PIN hash, push token, room data. **Open, found 2026-12-05:** 5.1.1(i) asks for the privacy policy link inside the app as well as in the listing, and no page of the app links to `privacy.html` or `support.html` (1.0.1 passed review without it). Staged fix: branch `madness/privacy-help-links` (a "Privacy · Help" line at the bottom of the lobby and the join screen, public pages in a new tab). Merge it before the next build is cut, then tap both links once in TestFlight (expected: Safari opens, the app is unchanged on return). |
 | 2.1 App completeness | Medium: off-season there is no live tournament | Reviewer demo room (section 8) with a completed draft and partially filled bracket. |
 | 2.3.8 Metadata | Low | Screenshots must match the app; no NCAA marks. |
 | 5.1.1 / privacy manifest (ITMS-91053) | Low (checked 2026-10-26) | The app's own Swift (`AppDelegate`, `SceneDelegate`) calls no required-reason APIs, and Capacitor 8 and the Firebase iOS SDK ship their own `PrivacyInfo.xcprivacy`, so no app-level manifest is required. If a plugin or Swift addition ever touches `UserDefaults`, file timestamps or disk space, add `App/PrivacyInfo.xcprivacy` in Xcode (project uses explicit file references, so it must be added through Xcode, not by dropping a file). Fill the App Store Connect **App Privacy** questionnaire before the first upload: Name, Other User Content (picks, room data), Device ID (push token); not used for tracking; linked to the user only by their own display name. |
@@ -214,7 +214,7 @@ Reviewers get a demo in the Review Notes, no account needed (good: no login = no
   no phone talks to NCAA.com directly.
 - Web Share availability in WKWebView: verify on the first simulator build before relying on it.
 
-## 12. Submission gate: what must be in the build before "Submit for Review" (added 2026-11-09, refreshed 2026-11-20)
+## 12. Submission gate: what must be in the build before "Submit for Review" (added 2026-11-09, refreshed 2026-12-01)
 
 Every build is bundled from `main` as it stands on the day (`npm run sync` copies `../index.html` and `../js` into
 `www/`), so a build has exactly the native features `main` had when it was cut:
@@ -223,28 +223,30 @@ Every build is bundled from `main` as it stands on the day (`npm run sync` copie
 |-------|----------|----------------------------|
 | 1-4 (to 2026-10-31) | `main` before #65 | none: the web code only detected the shell (`isNativeShell` in `js/90-boot.js`) |
 | 5-7 (1.0.1, 2026-11-10) | `main` the same afternoon #65 landed | run the check below on the archive's `www/`; before #65 = none |
-| the next one, from `main` today | `main` with #65 | iOS share sheet, invite links that open the app (universal links). Still **no push, no haptics** |
+| 8 (2026-11-10) and any build cut before 2026-11-30 | `main` with #65 | iOS share sheet, invite links that open the app (universal links). **No push, no haptics** |
+| the next one, from `main` today | `main` with #51, #54, #58 (merged 2026-11-30) | share sheet, universal links, native push (app side), haptics |
 
 What #65 settled (2026-11-10): sharing from the app sends an `https://stoekmedia.com/madness/?room=...` link
 instead of `capacitor://localhost/...`, the share goes through the native share sheet, and a tapped invite link
-opens the installed app. What is still missing on `main`:
+opens the installed app. What the merge of 2026-11-30 added to `main`:
 
-- push notifications (the web-push path is switched off inside the shell, the native one is in #54);
-- haptics (#58; the share half of #58 overlaps #65 and merges clean).
+- push notifications: the app asks for permission, registers and stores its token through the native plugin (#51, #54);
+- haptics at the ten-second pick-clock warning (#58).
 
-A build without push is still close to the "just a website" case from the 4.2 row in section 6: the share sheet
-alone is thin. A build submitted in this state is likely to come back rejected and costs one of the review rounds
-the timeline allows for.
+The repository records no build after 8 (2026-11-10): build 8 and everything before it were bundled before the merge, so without push and haptics. A build
+without push is still close to the "just a website" case from the 4.2 row in section 6: the share sheet alone is
+thin. Submitting one of the existing builds is likely to come back rejected and costs one of the review rounds the
+timeline allows for. Cut a new build first.
 
-**Merged into `main`, and the build cut after that:**
+**What gates the submission, and where each stands (2026-12-01):**
 
-| Order | What | Why it gates the submission |
-|-------|------|------------------------------|
-| 1 | #51 `fcm-token-once`, then #54 `native-push` (stacked on #51) | Native push: permission prompt, token, "you're on the clock" |
-| 2 | #58 `native-haptics-share` | Taptic feedback at the ten-second pick-clock warning |
-| 3 | `madness/ios-badge-reset` (Swift, staged) | Badge clears when the app opens |
-| 4 | Section 5 (push payload in `functions/`, APNs key in Firebase) | Without it iOS shows nothing while the app is in the background (data-only messages) |
-| 5 | #69 `support-page` | The Support URL in section 13 is a 404 until it merges; App Review opens that link |
+| Order | What | Why it gates the submission | Status |
+|-------|------|------------------------------|--------|
+| 1 | #51 `fcm-token-once`, then #54 `native-push` (stacked on #51) | Native push: permission prompt, token, "you're on the clock" | on `main` since 2026-11-30 |
+| 2 | #58 `native-haptics-share` | Taptic feedback at the ten-second pick-clock warning | on `main` since 2026-11-30 |
+| 3 | `madness/ios-badge-reset` (Swift, staged) | Badge clears when the app opens | **open**: branch staged, not merged (build it in Xcode first) |
+| 4 | Section 5 (push payload in `functions/`, APNs key in Firebase) | Without it iOS shows nothing while the app is in the background (data-only messages) | **open**: `functions/` and the Firebase console, Joe only |
+| 5 | #69 `support-page` | The Support URL in section 13; App Review opens that link | on `main` since 2026-11-30, the page answers 200 |
 
 **Ten-second check on the Mac, after `npm run sync` and before archiving** (from `madness/ios-app/`):
 
@@ -254,13 +256,14 @@ grep -c "Plugins.PushNotifications" www/js/30-state.js    # 1 or more = #54 is i
 grep -c "Plugins.Haptics" www/js/80-pages.js              # 1 = #58 is in the bundle
 ```
 
-Checked 2026-11-20: `main` prints 1 / 0 / 0, and the tree with #54 and #58 merged prints 1 / 1 / 1. Submit only a
-build that prints three non-zero lines. Then the device pass from section 9 (push on draft turn, haptic at 10 s,
+Checked 2026-12-01 on `main` (the same three lines against `js/` instead of `www/js/`): 1 / 1 / 1. Before the
+2026-11-30 merge `main` printed 1 / 0 / 0, which is what build 8 and earlier were bundled from. Submit only a build that prints three
+non-zero lines. Then the device pass from section 9 (push on draft turn, haptic at 10 s,
 share an invite and open it on a second phone), and only then the Review Notes, which should name those three
 features.
 
-Two links outside the build that App Review can reach (probed 2026-11-20): the Support URL
-`https://stoekmedia.com/madness/support.html` answers 404 until #69 merges, and the App Store link that every
+Two links outside the build that App Review can reach: the Support URL
+`https://stoekmedia.com/madness/support.html` answers 200 since #69 merged (probed 2026-12-01), and the App Store link that every
 invite text carries (`apps.apple.com/app/id6829126016`) answers 404 until the app is approved. The second one is
 expected during review; if approval slips past the go/no-go date, hide that line of the invite text on the website.
 
@@ -348,6 +351,194 @@ Before sending: (1) section 8 step 5, the room still exists; (2) the three nativ
 running the exact build being submitted (section 12's ten-second check, then the device pass); (3) the push line's
 placeholder is replaced with something the reviewer can actually do, or the sentence is cut; (4) the subtitle in
 section 2 is updated to whichever 30-character version Joe picks.
+
+## 14. After launch: the app is on the App Store (added 2026-12-01)
+
+Seen 2026-12-01 22:00 EST: `https://apps.apple.com/app/id6829126016` answers 200 ("Madness Draft", version 1.0.1,
+free, Sports, minimum iOS 15.0, released 2026-12-01). The link in every invite and on the join screen now leads
+somewhere. The go/no-go date of 2027-02-01 (section 9) is met two months early; what is left of this plan is
+upkeep. Three things change with a live app.
+
+### 14.1 Which build is live (one line from Joe)
+
+The repository still says build 8 (`CURRENT_PROJECT_VERSION = 8`, cut 2026-11-10). Section 12's table says what
+that means: a build cut before 2026-11-30 has the share sheet and invite links, **no push and no haptics**, and
+the store description promises "a push notification when it's your turn to pick". If the live build was cut
+from `main` after the 2026-11-30 merge, commit the bumped `project.pbxproj` so the table can name it. If it is
+build 8, the next update should be cut from `main` soon, and push additionally needs section 5 (the payload
+change in `functions/` and the APNs key), without which iOS shows nothing while the app is in the background.
+
+### 14.2 The app does not update with the website
+
+The website serves `main` within minutes of a merge. The app runs the copy of `index.html` and `js/` that was
+bundled on the day of its build, until a new build passes review and the phone installs it. So:
+
+- A fix merged to `main` reaches app users only with the next App Store update. Batch fixes into an update
+  before each stretch that matters: before the first drafts (Selection Sunday 2027-03-14) and before the first
+  round. Review usually takes a day or two; allow a week.
+- A bug found on tournament night in the app cannot be fixed that night. The website can: "open
+  stoekmedia.com/madness in Safari" is the fallback to tell a pool, and it works with the same room and PIN.
+- The code freeze of 2027-02-15 is also the natural date for the last pre-tournament build.
+- **One fix that has to be in the store before Selection Sunday (added 2026-12-11).** Builds cut before
+  2026-11-30 (build 8 and older) still count conference-tournament finals as NCAA tournament games: the
+  bundled score reader marks a game by `bracketRound`, which ncaa.com also sets for conference brackets
+  (`main` reads the numeric `bracketId` only since 2026-11-30). Build 8's own reader run over the recorded
+  2026 feed marks 23 conference games with a bracket team besides the 67 real ones: 18 on the Saturday and 5
+  on Selection Sunday; today's `main` marks none. Build 8's own finals check, run over that Sunday for a pool
+  holding the 2026 bracket, writes five results (two flagged as upsets); `main` writes none, and a real
+  first-round day gives the same 16 on both. In a pool that has imported the new bracket, one phone on
+  such a build with the Scores tab open that evening reports those finals, and the whole pool gets a "Game
+  Final" push for each. So the pre-tournament update should be live by 2027-03-13, not only by the first
+  round. The shared score function has the same old rule in its server copy until section 10 of
+  `docs/proposed-joe-only-changes.md` is deployed; it switches itself on on 2027-03-10.
+
+### 14.3 Old and new code share the same rooms
+
+A pool will have website players on today's `main` and app players on an older bundle, all reading and
+writing the same room. Every phone writes the whole room state as it understands it. Rules for any change to
+what a room stores, from now on:
+
+- **Add, never repurpose.** A new field is safe when older code ignores it (older code keeps fields it does
+  not know and writes them back unchanged; checked 2026-12-01 for build 8). Changing what an existing field
+  means is not safe.
+- **Known gap, builds cut before 2026-11-30 (build 8 and older):** rooms now store the Final Four pairing
+  (`ffPairs`, on `main` since 2026-11-30). Those builds do not read it and always pair South with East and
+  Midwest with West. 2026 had that pairing; 2025 did not; 2027 is known on Selection Sunday. Measured
+  2026-12-01 by running build 8's own code on a room made by `main` with the pairing South-West /
+  East-Midwest and both semifinals decided:
+  - when the old build rebuilds the games list (after a score check of its own fills a game, or a hand tap),
+    it lists the semifinals as South v East and Midwest v West, so both semifinal winners count as
+    eliminated; that list travels to the whole pool with the phone's next save;
+  - when a commissioner on the old build sets or corrects **any** regional game by hand, both semifinal
+    winners are emptied for the whole pool (31 points for each winner drop to 15), until a phone on newer
+    code fills them in again from the scores or by hand.
+
+  Nothing on the website side can stop an older build from doing this; the cure is that no phone in March
+  still runs such a build. A build cut from today's `main` reads the pairing and does neither. This is the
+  strongest reason to settle 14.1 and, if the live build is older, to ship an update well before
+  Selection Sunday (phones update on their own within days when automatic updates are on, not all do).
+- **Worth adding before the next build: a version line.** A room could carry the lowest build it needs, and
+  a build that is older would say "Update the app to open this pool" instead of writing to it. Build 8
+  cannot learn this any more, but every build from the next one on could, which makes later changes to what
+  a room stores safe. Not built; say the word.
+- The stack of sync fixes waiting on `madness/staging-all` adds no field at the top of the room state, but
+  it does add one inside the draft state: a counter of draft starts and resets (`ds.epoch`), which the
+  stack uses to refuse a pick or an undo that belongs to an earlier draft. A phone on older code does not
+  know that counter and can hand the pool an older value of it with its next save. What that does on a
+  draft night was measured 2026-12-02 with the draft simulator: four phones, 300 simulated drafts, three
+  phones on the stack and one on today's `main` as an ordinary player (not the commissioner), two random
+  seeds each:
+
+  | What the older phone does during the draft | Drafts with an error (of 300) | of those: a pick taken back | draft left one turn past a team nobody holds |
+  |--------------------------------------------|-------------------------------|-----------------------------|----------------------------------------------|
+  | makes its picks, switches tabs | 0 and 0 | 0 | 0 |
+  | also sets a PIN on its seat during the draft (first tap on its name) | 27 and 30 | 23 and 26 | 3 and 3 |
+  | also changes settings, names and the player order all the time (a far busier room than a real one) | 182 and 177 | 165 and 165 | 41 and 37 |
+  | **on build 8's code instead** (2026-11-10): makes its picks, never switches tabs | 0 and 0 | 0 | 0 |
+  | on build 8's code: makes its picks and switches tabs | 94 and 97 | 82 and 91 | 10 and 7 |
+
+  So an older phone's **picks are safe**: they reach the pool the same way on old and new code. Every
+  other save made by older code sends that phone's whole copy of the pool; when it lands right after
+  somebody else's pick, that pick is gone and has to be made again (the same thing the live site does
+  today between any two phones). The last column also shows up when a phone with the fixes saves with no connection; the
+  waiting fix `madness/save-room-draft-behind` takes it to 0 in every row it was run on (the picks taken back stay,
+  they are the older phone's doing). All four phones on the stack: 0 of 300 in every row.
+  The **commissioner's phone is the one that matters**: on older code its Pause and Resume of the pick
+  clock are such whole-copy saves (in a first simulator reading with an older commissioner who only picks,
+  pauses and undoes, picks were taken back only when the clock was paused or resumed; with no pause, none
+  in 300 drafts), and a pick it makes for another player can still go to the next player in line (fixed by
+  the waiting `madness/admin-pick-moved`). No rate is given: the simulated commissioner pauses far more
+  often than a real one. For draft night: run the draft from the website or from an updated app.
+  **Build 8 is a different case** (the two last rows): it was cut before the fix that stops a tab switch
+  from saving the pool, so on build 8 every tab switch sends the phone's whole copy. If the build in the
+  store is build 8, any app user moving between tabs during the draft can take a pick back, and a new
+  build is needed before the first draft night. Besides, **the stack's
+  protection only holds when every phone in the pool has it.** Measured 2026-12-01 with the sync simulator
+  (three phones adding and removing players and changing settings at the same moment, 300 simulated
+  sessions, a room far busier than a real one; first reading of a new simulator variant, the cause of each
+  loss not traced):
+
+  | Phones in the pool | Sessions in which a change was lost or came back |
+  |--------------------|--------------------------------------------------|
+  | 3 on the stack | 0 of 300 |
+  | 2 on the stack, 1 on today's `main` | 259 of 300 |
+  | 1 on the stack, 2 on today's `main` | 297 of 300 |
+  | 3 on today's `main` (the live site today) | 300 of 300 |
+
+  The same for a tournament night (four phones with the Scores tab open while the 63 games go final, 100
+  simulated nights):
+
+  | Phones in the pool | Nights with a decided winner emptied for a while | Nights ending without all 63 winners |
+  |--------------------|--------------------------------------------------|--------------------------------------|
+  | 4 on the stack | 0 of 100 | 0 |
+  | 3 on the stack, 1 on today's `main` | 20 of 100 | 1 |
+  | 2 on the stack, 2 on today's `main` | 26 of 100 | 1 |
+  | 4 on today's `main` (the live site today) | 45 of 100 | 8 |
+
+  In these two simulations (players and settings; tournament night) a mixed pool is about as good as its
+  oldest phones, not worse than today, and the kinds of loss are the same; one phone on older code is
+  enough to bring a large part of them back. Draft night: the table further up. So when the stack is merged, the app build that carries it should be in
+  the store well before the first draft; until phones have updated, the website is the safe way in.
+- **A winner lost on a mixed tournament night stays missing until a phone is reopened** (traced 2026-12-03
+  on one simulated night: two phones on the stack, two on today's `main`). A save from an older phone sent
+  its whole copy of the pool and took five decided winners back. The next save from a stack phone put back
+  only the games its running score check had just advanced; three winners from earlier checks stayed
+  empty through four more score checks on every phone, because each phone keeps a list of the finals it
+  has already handled and skips them. Closing and reopening the app on any ONE phone (older or newer) with
+  the Scores tab open brought all 63 winners back: that list starts empty on every start. Caution: in the
+  simulator a reopened phone is shown every final of the tournament; the real app fetches the day on
+  screen and catches up on yesterday, so a winner from an earlier round would have to be set by hand.
+  So on a game night with app phones that have not updated: if a decided winner is missing, close the app
+  or reload the page once and open Scores.
+
+  A prototype was measured, NOT built as a branch (nine lines in the score check: a final already handled
+  whose slot is empty again is filled again and saved by the existing 30-second repair). Over 960 mixed
+  nights (two seeds, four configurations, one or two older phones, 60 nights each) every night ended with
+  all 63 winners; the stack without it ended 3 of those 16 lists with winners missing (11 in total). Pools
+  with every phone on the stack showed no problem either way. How long a slot stays empty in between did
+  not clearly change (not traced).
+
+  What it means for a winner the commissioner takes back BY HAND, run 2026-12-03 (the champion cleared at
+  the end of 18 simulated nights; today's `main`, the stack and the prototype, six nights each): in all 18
+  the winner was back in the pool within four score checks (two minutes; at the first check, 31 seconds
+  later, in the one night traced), with no phone reopened. That is today's behaviour, not the
+  prototype's. Cause: a phone that learns of a final after another phone has already saved its winner
+  files that game as "waiting for an earlier round" and never takes it off that list, so it fills the slot
+  again as soon as it is empty. Checked by emptying those lists on every phone before the clear: on `main`
+  and on the stack the champion then stayed empty through the four checks in 12 of 12 nights and came
+  back once one phone was reopened; with the prototype it came back without a reopen, 6 of 6. Which
+  phones hold a game on that list is a matter of timing, which is also why a lost winner sometimes comes
+  back by itself and sometimes (the night above) does not. So today a hand clear of a game the feed calls
+  final usually does not last while a phone has Scores open. Changing the winner to the other team does
+  last: run the same way, the changed champion was still there after four checks and after a phone was
+  reopened, 12 of 12 (today's `main` and the stack, each with and without the prototype). The prototype would make the
+  refill the rule on every phone instead of a matter of timing. Joe's call which way:
+  the feed always wins for finished games (the prototype), or a hand clear stays (needs the stale list
+  entries removed and the cleared slot remembered).
+- Before each new build, note in section 12's table which commit it was cut from, so a later question
+  "does the app have fix X" has an answer.
+
+### 14.4 Minimum iOS version
+
+The listing says iOS 15.0. On iOS 15.0 to 15.3 the function the app uses to make ids does not exist, so Join
+with a new name, Add player and Add team do nothing there. The fix is staged as `madness/id-without-randomuuid`
+(11 lines); the alternative is to raise the minimum to 15.4 in Xcode. Either way it needs a new build to
+reach the app.
+
+### 14.5 A tapped notification when the app was closed (added 2026-12-02)
+
+Read from the code, not tried in the app. A notification carries the room it is about, and the app goes to that
+room (and tab) when it is tapped. The code that listens for the tap was only switched on once a room was open
+with a player claimed. An app that was closed starts in the lobby, so there the tap did nothing: the person
+saw "Your Tournaments" and had to open the room by hand. With the app merely in the background it worked.
+
+Staged as `madness/push-tap-cold-start` (13 lines in `js/30-state.js` + 5 tests): the app listens from the
+start. The push plugin keeps a tap until somebody listens (read in its source), so the tap is not lost. It asks
+iOS for no permission. Like everything in the app it needs a new build to reach phones, so it is worth merging
+before the build that switches push on (section 5).
+
+One more line for the TestFlight list of section 9: close the app completely, have somebody pick so that it is
+your turn, tap the notification: the app should open in that pool, not in the lobby.
 
 ## Appendix A. Every place the "March Madness" name lives (inventory 2026-10-17)
 
