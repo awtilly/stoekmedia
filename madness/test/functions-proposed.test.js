@@ -45,7 +45,8 @@ test('proposed ncaa-parse: same output as the parser in the app, on both real pa
  * lines of sections 10 / 11; once it is applied they are the same file. */
 const CHANGED = {
   'ncaa-parse.js': { old: 4, add: 6 },
-  'scoreboard.js': { old: 3, add: 8 }
+  'scoreboard.js': { old: 3, add: 8 },
+  'index.js': { old: 1, add: 9 }
 };
 for (const name of Object.keys(CHANGED)) {
   test('proposed ' + name + ': functions/' + name + ' plus the documented lines, nothing else', () => {
@@ -160,4 +161,72 @@ test('proposed scoreboard.js: switched off by scoreboard/_config {enabled:false}
   const r = await runPoller(POLLER, { docs: { 'scoreboard/_config': { enabled: false } }, answer: status(200, { games: [] }) });
   assert.equal(r.fetched.length, 0);
   assert.equal(r.sets.length, 0);
+});
+
+/* docs/functions.proposed/index.js = functions/index.js with section 12 applied (notifyGameFinal: the final goes to
+ * the seats that are in the room, each token once, and a token document of a seat that is gone is deleted). Run as
+ * Firestore would trigger it, with stand-ins for the Admin SDK and for sending. Sections 3 and 6 are not in it. */
+function runIndex(file, { players, tokenDocs, result = {}, failing = [] }) {
+  const sent = [], deleted = [], updates = [];
+  const state = { players, games: [], teams: [] };
+  const db = {
+    doc: p => ({
+      get: async () => p === 'rooms/R' ? { exists: true, data: () => ({ state: JSON.stringify(state) }) }
+        : { exists: p.split('/').pop() in tokenDocs, data: () => ({ tokens: tokenDocs[p.split('/').pop()] }) },
+      update: async u => { updates.push({ path: p, u }); }
+    }),
+    collection: p => ({ get: async () => {
+      const docs = Object.keys(tokenDocs).map(id => ({ id, data: () => ({ tokens: tokenDocs[id] }), ref: { delete: async () => { deleted.push(id); } } }));
+      return { empty: docs.length === 0, forEach: fn => docs.forEach(fn) };
+    } })
+  };
+  const mods = {
+    'firebase-functions/v2/firestore': { onDocumentUpdated: (p, fn) => fn, onDocumentCreated: (p, fn) => fn },
+    'firebase-admin/messaging': { getMessaging: () => ({ sendEachForMulticast: async m => {
+      sent.push(m);
+      return { responses: m.tokens.map(t => failing.includes(t) ? { success: false, error: { code: 'messaging/registration-token-not-registered' } } : { success: true }) };
+    } }) },
+    'firebase-admin/firestore': { getFirestore: () => db, FieldValue: { arrayRemove: (...t) => ({ remove: t }) } },
+    'firebase-admin/app': { initializeApp() {} },
+    './scoreboard': { pollScoreboard: 'the poller' },
+    './ncaa': { ncaa: 'the relay' }
+  };
+  const sandbox = { exports: {}, require: n => { if (!(n in mods)) throw new Error('unexpected require: ' + n); return mods[n]; }, console: { warn() {}, log() {}, error() {} } };
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), sandbox, { filename: file });
+  const event = { params: { roomId: 'R', gameId: 'G1' }, data: { data: () => Object.assign({ awayName: 'Duke', awayScore: 70, homeName: 'UMBC', homeScore: 74, winnerName: 'UMBC', isUpset: true }, result) } };
+  return sandbox.exports.notifyGameFinal(event).then(() => ({ sent, deleted, updates, exported: sandbox.exports }));
+}
+const INDEX = path.join(PROPOSED, 'index.js');
+const seats = ids => ids.map(id => ({ id, name: 'Player ' + id, teamIds: [] }));
+
+test('proposed index.js: a final goes to the seats in the room; a token document of a seat that is gone is left out and deleted', async () => {
+  const r = await runIndex(INDEX, { players: seats(['A', 'B']), tokenDocs: { A: ['a1'], B: ['b1', 'b2'], GONE: ['g1'] } });
+  assert.equal(r.sent.length, 1);
+  assert.deepEqual(Array.from(r.sent[0].tokens), ['a1', 'b1', 'b2']);
+  assert.equal(r.sent[0].data.title, 'Game Final (UPSET!)');
+  assert.equal(r.sent[0].data.body, 'Duke 70 - UMBC 74');
+  assert.deepEqual(r.deleted, ['GONE']);
+  assert.equal(r.exported.pollScoreboard, 'the poller'); // the other functions are still exported
+  assert.equal(r.exported.ncaa, 'the relay');
+  assert.equal(typeof r.exported.notifyDraftTurn, 'function');
+});
+
+test('proposed index.js: a phone whose token sits in two documents gets the final once', async () => {
+  const r = await runIndex(INDEX, { players: seats(['A', 'B']), tokenDocs: { A: ['same', 'a1'], B: ['same', 'b1'] } });
+  assert.equal(r.sent.length, 1);
+  assert.deepEqual(Array.from(r.sent[0].tokens), ['same', 'a1', 'b1']);
+  assert.deepEqual(r.deleted, []);
+});
+
+test('proposed index.js: only documents of seats that are gone: nothing is sent, they are deleted', async () => {
+  const r = await runIndex(INDEX, { players: seats(['A']), tokenDocs: { OLD1: ['x'], OLD2: ['y'] } });
+  assert.equal(r.sent.length, 0);
+  assert.deepEqual(r.deleted.sort(), ['OLD1', 'OLD2']);
+});
+
+test('proposed index.js: a token the push service no longer knows is still taken out of the document it came from', async () => {
+  const r = await runIndex(INDEX, { players: seats(['A', 'B']), tokenDocs: { A: ['a1'], B: ['dead', 'b1'] }, failing: ['dead'] });
+  assert.equal(r.updates.length, 1);
+  assert.equal(r.updates[0].path, 'rooms/R/fcmTokens/B');
+  assert.deepEqual(Array.from(r.updates[0].u.tokens.remove), ['dead']);
 });
