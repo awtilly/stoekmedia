@@ -623,8 +623,8 @@ the same two teams (section 10 has the numbers from the 2026 feed). If a deploy 
 create `scoreboard/_config` with `enabled` = false (boolean) before March 10 and delete it on 2027-03-16, after the
 conference tournaments; until then the phones read the scores through the relay, as they do today.
 
-**What was run** (`test/functions-proposed.test.js`; with today's `functions/` files put in the copies' place 16 of
-its 26 tests fail, 6 of them for these two files):
+**What was run** (`test/functions-proposed.test.js`; with today's `functions/` files put in the copies' place 17 of
+its 27 tests fail, 7 of them for these two files):
 
 - the parser copy gives the same output as the parser in the app on both recorded payloads (the Selection Sunday
   weekend sample: four conference games not flagged, the First Four game flagged, its note without the `&#174;`);
@@ -632,7 +632,10 @@ its 26 tests fail, 6 of them for these two files):
   day's cached games as they are and logs one line; a 404 for a day with no document (or an empty one) is still
   written as an empty day; a good answer is written over whatever was cached; a 500 or a request that throws writes
   nothing and the next day is still asked for; every request carries the 10 second limit;
-  `_config {enabled:false}` asks for nothing and writes nothing.
+  `_config {enabled:false}` asks for nothing and writes nothing;
+- both halves together: the document the poller copy writes from the recorded payload, handed to the app the way
+  the listener hands it over, is taken, shows the same games as the app's own parser makes of that payload, and
+  stops the phone from asking the relay. (No phone has read a real document of the function yet.)
 
 Not checked here: a real deploy, the real Admin SDK and scheduler, and how the phones behave while a kept document
 goes stale during a long upstream outage (they fall back to the relay once the document is older than their limit;
@@ -687,3 +690,23 @@ methods and routes are refused without a call upstream. One thing the tests pin 
 the 10 minute limit can be passed by up to 30 seconds (an answer served just before the limit is repeated from
 memory until the upstream is asked again). Not checked: a real deploy, and more than one instance (each keeps its
 own answers, so up to 5 calls upstream per route per 30 seconds).
+
+### 15.3 What sections 9 and 11 do together during an outage (read before deploying 11 without 9)
+
+Section 11 changes what the phones do during one kind of outage. Today, when the score source answers 404 (its own
+request to NCAA.com failed), the function writes an empty day every minute. Phones that already show games keep
+them and stay on the shared document; a phone that opens the Scores tab during the outage sees "No games found".
+With section 11 the function writes nothing during that outage, so every phone shows the last known scores. But
+after three minutes without a new document each open Scores tab starts asking the relay every 30 seconds, as it
+already does today when the source fails in any other way (a 500, a 429, no answer). There is no back-off.
+
+Without section 9 each of those requests is passed on to the score source. With it the relay answers them from
+memory for the first ten minutes of an outage and asks the source once per 30 seconds per instance; after ten
+minutes every request is passed on again (a failed answer is not remembered). The source allows about 3 requests a
+second from one address, which is about 90 open Scores tabs. The function's own once-a-minute request may leave
+from the same address as the relay's (not checked); if it does, a crowd in fallback could keep the function locked
+out after the source is back, and the phones would stay in fallback.
+
+With a few pools this is far from the limit, and section 11 is still the better behaviour. Two things follow:
+deploy section 9 together with 10 and 11 when you can; and if the app ever has hundreds of people on the Scores
+tab on a game night, the relay should also remember a failed answer for 30 seconds (not built).
