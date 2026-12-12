@@ -661,6 +661,7 @@ function renderDraft(c){
 async function confirmPick(tid){
   const t = S.teams.find(x => x.id === tid);
   if(!t) return;
+  if(pickStillSending()) return; // an earlier pick is on its way: say so instead of asking about a team that cannot be sent
   const rec = teamRecordDisplay(t);
   const seenCp = S.ds ? S.ds.cp : null; // the pick this tap is for: see pickTeam
   const seenEpoch = S.ds ? (S.ds.epoch || 0) : null; // and the draft it is for
@@ -781,6 +782,23 @@ async function startDraft(){
 // Eliminates the "two clients pick at once" race that broke the live draft last year.
 // Server-state is the source of truth; local S updates via the snapshot listener.
 let _pickInFlight = false;
+/* A pick is sent as a transaction and the screen only changes when it has landed. On a slow connection that takes
+ * seconds, and nothing said so: the team stayed in the list with its "Draft" link, and tapping it (or another team)
+ * and confirming again did nothing at all. Now a pick that takes longer than PICK_SLOW_MS says it is being sent,
+ * and a tap on a team meanwhile is answered instead of opening a dialog whose answer is thrown away. */
+const PICK_SLOW_MS = 1500;
+const PICK_SENDING_TEXT = 'Sending your pick\u2026';
+function pickStillSending(){
+  if(!_pickInFlight) return false;
+  showToast('Your pick is still being sent\u2026');
+  return true;
+}
+function _pickSendingDone(timer){
+  clearTimeout(timer);
+  // Take the "Sending" line away with the pick; a message about how it went (shown before this runs) stays.
+  const toast = typeof document !== 'undefined' && document.getElementById ? document.getElementById('toast') : null;
+  if(toast && toast.textContent === PICK_SENDING_TEXT) toast.className = 'toast';
+}
 async function pickTeam(tid, seenCp, seenEpoch){
   if(_pickInFlight) return; // ignore re-entrant taps while a pick is settling
   const myId = getMyPlayerId();
@@ -789,6 +807,7 @@ async function pickTeam(tid, seenCp, seenEpoch){
     return _pickTeamLocal(tid, myId);
   }
   _pickInFlight = true;
+  const slow = setTimeout(() => { if(_pickInFlight) showToast(PICK_SENDING_TEXT, 60000); }, PICK_SLOW_MS);
   try {
     await db.runTransaction(async (tx) => {
       const ref = db.collection("rooms").doc(roomId);
@@ -831,9 +850,11 @@ async function pickTeam(tid, seenCp, seenEpoch){
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
     });
+    _pickSendingDone(slow);
     _beeped = false;
     updateAppBadge();
   } catch(err){
+    _pickSendingDone(slow);
     if(err && err.msg) showToast(err.msg);
     else { console.warn('Pick transaction failed:', err); showToast('Pick failed \u2014 try again'); }
   } finally {
