@@ -666,7 +666,12 @@ async function confirmPick(tid){
   const seenCp = S.ds ? S.ds.cp : null; // the pick this tap is for: see pickTeam
   const seenEpoch = S.ds ? (S.ds.epoch || 0) : null; // and the draft it is for
   // appConfirm escapes its text, so the message is built as plain text.
-  const ok = await appConfirm(t.seed + ' seed \u00b7 ' + t.region + (rec ? ' \u00b7 ' + rec : ''), { title: teamDisplayName(t), confirmLabel: 'Draft ' + teamDisplayName(t) });
+  // An unlocked commissioner picks for whoever is on the clock, and the dialog named only the team. When that
+  // player (or the auto-pick) picked a moment BEFORE the tap, the tap already belongs to the next player's turn and
+  // nothing on the dialog said so. A pick made for somebody else now names them.
+  const onClock = S.ds && S.ds.order ? S.ds.order[S.ds.cp] : null;
+  const forP = onClock && onClock !== getMyPlayerId() ? S.players.find(p => p.id === onClock) : null;
+  const ok = await appConfirm(t.seed + ' seed \u00b7 ' + t.region + (rec ? ' \u00b7 ' + rec : ''), { title: teamDisplayName(t) + (forP ? ' for ' + forP.name : ''), confirmLabel: 'Draft ' + teamDisplayName(t) });
   if(ok) pickTeam(tid, seenCp, seenEpoch);
 }
 
