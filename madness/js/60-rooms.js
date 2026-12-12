@@ -165,6 +165,8 @@ function _gamesOfBracket(st){
 function _bracketHasAll(b, fv){
   try { const o = JSON.parse(fv); return Object.keys(b).every(r => Array.isArray(o[r]) && o[r].length === b[r].length && o[r].every((v, i) => !v || b[r][i] === v)); } catch(e){ return false; }
 }
+// Score checks running on this phone (20-live.js counts itself in and out).
+let _scoreChecks = 0;
 function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
   _pendingBase = {};
   const flying = Object.keys(_inFlight);
@@ -172,7 +174,10 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
   // Finals being scored in a score check: its slots are filled one by one and the save is started at the end of the
   // check. Until then the screen is ahead of the room with no save waiting and none on its way; an update that
   // arrived in that moment replaced the bracket, and the finals (already reported) were never filled again.
-  const midCheck = !_firestoreWriteTimer && !!_syncedShared && !_inFlight.bracket && !!S.bracket && JSON.stringify(S.bracket) !== JSON.stringify(_syncedShared.bracket);
+  // (Also while this phone's previous bracket save is confirmed and its echo has not arrived yet: the echo, or any
+  // update in that moment, used to drop the finals the running check had filled since. Only during a score check:
+  // outside one, a confirmed save with no timer is a tap that has been saved, and the update wins as before.)
+  const midCheck = !_firestoreWriteTimer && !!_syncedShared && (!_inFlight.bracket || (_scoreChecks > 0 && !!_inFlight.bracket.acked)) && !!S.bracket && JSON.stringify(S.bracket) !== JSON.stringify(_syncedShared.bracket);
   if(!_firestoreWriteTimer && !flying.length && !midCheck) return null;
   const edits = {};
   // (Only as fills laid over the update's bracket, decided here: the screen can also be BEHIND the room in that state,
@@ -206,7 +211,7 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
     const f = _inFlight[k];
     if(!isKnown(k, theirs) && !(f && older(f))){
       // (bracket: a final scored here and not sent yet stays, on top of the winners the update brings)
-      const fills = k === 'bracket' && !f && _syncedShared ? _bracketFillsOnto(_syncedShared.bracket, S.bracket, remote.bracket) : null;
+      const fills = k === 'bracket' && (!f || (midCheck && f.acked)) && _syncedShared ? _bracketFillsOnto(_syncedShared.bracket, S.bracket, remote.bracket) : null;
       if(fills){ edits.bracket = fills; continue; }
       delete edits[k]; delete _inFlight[k]; continue;
     }
