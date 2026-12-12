@@ -366,3 +366,23 @@ test('proposed ncaa.js: the 10 minute limit can be passed by up to 30 seconds (t
   assert.equal((await r.get(DAY)).code, 502);
   assert.equal(r.upstream.calls.length, 3);
 });
+
+/* Both halves together: no phone has read a document of the poller yet (it has only run in the off-season, when it
+ * writes nothing). The document the proposed poller writes from a recorded payload is handed to the app the way the
+ * listener hands it over: the app takes it and shows the games its own parser makes of the same payload. */
+test('proposed scoreboard.js + the app: the document the poller writes is one the app reads, with the same games', async () => {
+  const payload = fixture('ncaa-scoreboard-selection-sunday.json');
+  const r = await runPoller(POLLER, { answer: status(200, payload) });
+  const doc = Object.assign({}, r.sets[0].doc, { fetchedAt: { toMillis: () => Date.now() - 5000 } }); // Firestore hands the app a Timestamp
+  const app = createApp();
+  assert.equal(app.scoreboardIsFresh(doc), true);
+  assert.equal(app.applyCachedScoreboard(doc, false), true);
+  const shown = JSON.parse(JSON.stringify(app.eval('liveScores')));
+  assert.deepEqual(shown, JSON.parse(JSON.stringify(app.ncaa.parseScoreboard(payload))));
+  assert.equal(shown.length, 5);
+  assert.deepEqual(shown.filter(g => g.tournament).map(g => g.id), [FIRST_FOUR_ID]);
+  let fetches = 0;
+  app.fetch = async () => { fetches++; return { ok: true, json: async () => ({ games: [] }) }; };
+  await app.refreshLiveScores();
+  assert.equal(fetches, 0, 'with a current document the phone does not ask the relay');
+});
