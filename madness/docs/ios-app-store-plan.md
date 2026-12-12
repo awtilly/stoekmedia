@@ -379,6 +379,18 @@ bundled on the day of its build, until a new build passes review and the phone i
 - A bug found on tournament night in the app cannot be fixed that night. The website can: "open
   stoekmedia.com/madness in Safari" is the fallback to tell a pool, and it works with the same room and PIN.
 - The code freeze of 2027-02-15 is also the natural date for the last pre-tournament build.
+- **One fix that has to be in the store before Selection Sunday (added 2026-12-11).** Builds cut before
+  2026-11-30 (build 8 and older) still count conference-tournament finals as NCAA tournament games: the
+  bundled score reader marks a game by `bracketRound`, which ncaa.com also sets for conference brackets
+  (`main` reads the numeric `bracketId` only since 2026-11-30). Build 8's own reader run over the recorded
+  2026 feed marks 23 conference games with a bracket team besides the 67 real ones: 18 on the Saturday and 5
+  on Selection Sunday; today's `main` marks none. Build 8's own finals check, run over that Sunday for a pool
+  holding the 2026 bracket, writes five results (two flagged as upsets); `main` writes none, and a real
+  first-round day gives the same 16 on both. In a pool that has imported the new bracket, one phone on
+  such a build with the Scores tab open that evening reports those finals, and the whole pool gets a "Game
+  Final" push for each. So the pre-tournament update should be live by 2027-03-13, not only by the first
+  round. The shared score function has the same old rule in its server copy until section 10 of
+  `docs/proposed-joe-only-changes.md` is deployed; it switches itself on on 2027-03-10.
 
 ### 14.3 Old and new code share the same rooms
 
