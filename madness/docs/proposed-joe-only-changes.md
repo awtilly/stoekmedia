@@ -709,4 +709,11 @@ out after the source is back, and the phones would stay in fallback.
 
 With a few pools this is far from the limit, and section 11 is still the better behaviour. Two things follow:
 deploy section 9 together with 10 and 11 when you can; and if the app ever has hundreds of people on the Scores
-tab on a game night, the relay should also remember a failed answer for 30 seconds (not built).
+tab on a game night, the relay should also remember a failed answer for 30 seconds (not in the proposed file).
+
+Run on 2026-12-12, outside the repository: the phone side with the app's own code (a current document: no relay
+request in 5 ticks; no new document for three minutes: 10 requests in 10 ticks, the games stay on screen with the
+"unavailable" notice), and a simulated 30 minute outage with 100 phones in fallback after one good answer: the
+relay of section 9 passes 3,923 requests on to the score source, a variant that also remembers a failed answer for
+30 seconds passes on 60. The phones get the same answers from both; with the variant fresh scores come up to 30
+seconds later once the source is back.
