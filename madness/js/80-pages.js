@@ -34,6 +34,7 @@ function goHome() {
   if(_autoPickRetry){ clearTimeout(_autoPickRetry); _autoPickRetry = null; }
   flushFirestoreWrite(); // last edit in this room goes to this room, before roomId is cleared
   if(unsubRoom) { unsubRoom(); unsubRoom = null; }
+  if(typeof forgetUnansweredRoom === 'function') forgetUnansweredRoom(); // (60-rooms.js; unit tests load goHome alone) a mistyped code that never answered does not stay under "Your Tournaments"
   roomId = null;
   loadState(); // drop the room's state from memory so nothing from it can reach the offline cache
   const url = new URL(window.location);
