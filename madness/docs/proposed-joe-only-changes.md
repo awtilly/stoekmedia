@@ -602,6 +602,9 @@ open the app address again: the app's lobby is shown, not the privacy page. Not 
 
 ## 15. One folder for sections 9 to 12: `docs/functions.proposed/` (Shift 143, 2026-12-12; needed before 2027-03-10)
 
+The folder holds four files. The two with a date are here; `index.js` is in 15.1, `ncaa.js` in 15.2, and 15.3 is
+worth reading before deploying `scoreboard.js` without `ncaa.js`.
+
 `docs/functions.proposed/ncaa-parse.js` and `docs/functions.proposed/scoreboard.js` are the two files on main (54146bff) with
 section 10 and section 11 applied and nothing else changed. They are built by a script, and
 `test/functions-proposed.test.js` fails if they differ from `functions/` in any other line, so a later change to
@@ -637,9 +640,8 @@ its 27 tests fail, 7 of them for these two files):
   the listener hands it over, is taken, shows the same games as the app's own parser makes of that payload, and
   stops the phone from asking the relay. (No phone has read a real document of the function yet.)
 
-Not checked here: a real deploy, the real Admin SDK and scheduler, and how the phones behave while a kept document
-goes stale during a long upstream outage (they fall back to the relay once the document is older than their limit;
-that path has its own tests in `test/scoreboard-cache.test.js`).
+Not checked here: a real deploy, the real Admin SDK and scheduler. What the phones do while a kept document goes
+stale during a long outage of the score source is in 15.3.
 
 ### 15.1 `docs/functions.proposed/index.js`: section 12 (no hard date; before the first draft night)
 
