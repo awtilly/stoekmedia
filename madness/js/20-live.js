@@ -538,6 +538,115 @@ async function catchUpYesterdaysFinals() {
   }
 }
 
+/* ── Finals waiting on an earlier game ──
+ * The walk above ends at the last day with tournament games. When that day and the one before it were both game
+ * days and nobody had the earlier one open (Thursday's finals unwatched, no Live tab on Friday morning), the
+ * earlier day is never read: its slots stay empty and every later final for them waits in _pendingAdvance. While
+ * such a final waits, the days before are read once per session and waiting set, newest first, and only the
+ * finals WON by a team of a waiting game are checked (the game that fills the empty feeder is one of those). It
+ * costs nothing while no final waits. Ten days reach from the morning after the title game back to Elite Eight
+ * Saturday. */
+const FEEDER_MAX_DAYS = 10;
+let _feederWalkDone = null; // room + day + the waiting game ids already walked for this session
+let _feederWalkBusy = false;
+let _feederWalkAt = 0;      // when a walk last ended without an answer (unreadable day, on-device copy)
+
+/* A final in _pendingAdvance whose own slot is already decided is only a leftover of this session (every placed
+ * final seen again lands there); one whose slot cannot be found, or is found empty, waits on a feeder. */
+function finalWaitsOnFeeder(g) {
+  const w = S.teams.find(t => t.ncaaId === (g.away.winner ? g.away : g.home).ncaaId);
+  const l = S.teams.find(t => t.ncaaId === (g.away.winner ? g.home : g.away).ncaaId);
+  if (!w || !l) return false;
+  for (const region of REGIONS) {
+    for (let gi = 0; gi < 15; gi++) {
+      if (!S.bracket[region][gi]) continue;
+      const t0 = getTeamForSlot(region, gi, 0), t1 = getTeamForSlot(region, gi, 1);
+      if (t0 && t1 && ((t0.id === w.id && t1.id === l.id) || (t0.id === l.id && t1.id === w.id))) return false;
+    }
+  }
+  const ff = S.bracket.ff || [];
+  const champs = REGIONS.map(r => S.bracket[r][14]);
+  if (champs.includes(w.id) && champs.includes(l.id)) {
+    const wIn = ff[0] === w.id || ff[1] === w.id, lIn = ff[0] === l.id || ff[1] === l.id;
+    if (wIn && lIn) return false;                      // the title game with both semifinals in
+    if (wIn) return !(ff[0] && ff[1]);                 // a decided semifinal, unless the other one is missing (it may be the title game)
+  }
+  return true;
+}
+/* The earlier game is in today's list (a slot emptied again after it was filled, or a final of this afternoon not
+ * placed yet): the poll owns that one, and no day before has it. */
+function feederIsToday(w) {
+  return (liveScores || []).some(g => g.id !== w.id && g.tournament && g.state === 'post' && g.completed &&
+    [w.away.ncaaId, w.home.ncaaId].includes((g.away.winner ? g.away : g.home).ncaaId) && finalWaitsOnFeeder(g));
+}
+function waitingFinals() {
+  const out = [];
+  for (const g of _pendingAdvance.values()) if (finalWaitsOnFeeder(g) && !feederIsToday(g)) out.push(g);
+  return out;
+}
+
+async function catchUpWaitingFeeders() {
+  if (_pendingAdvance.size === 0 || _feederWalkBusy || _catchUpBusy) return;
+  if (S.liveScoresDate || !liveRefreshTimer) return;
+  if (!S.teams || S.teams.length === 0) return;
+  if (roomId && typeof _lastSyncedState !== 'undefined' && _lastSyncedState === null) return;
+  let waits = waitingFinals();
+  if (!waits.length) return;
+  const room = roomId || '';
+  let day = scoreboardDay();
+  const keyOf = () => room + '|' + scoreboardDay() + '|' + waits.map(g => g.id).sort().join(',');
+  if (_feederWalkDone === keyOf()) return;
+  if (Date.now() - _feederWalkAt < EMPTY_DAY_RECHECK_MS) return;
+  _feederWalkBusy = true;
+  let settled = true;
+  try {
+    for (let back = 1; back <= FEEDER_MAX_DAYS && waits.length > 0; back++) {
+      day = dayBefore(day);
+      if (!/^0[34]$/.test(day.slice(4, 6))) break;       // the tournament is played in March and April
+      if (_emptyDaysConfirmed.has(day)) continue;        // an off day the relay already confirmed this session
+      let games = null;
+      let fromCache = false;
+      try {
+        if (typeof db !== 'undefined' && db) {
+          const doc = await db.collection(SCOREBOARD_COLLECTION).doc(day).get();
+          const data = doc.exists ? doc.data() : null;
+          if (scoreboardDocValid(data)) { games = data.events; fromCache = !!(doc.metadata && doc.metadata.fromCache); }
+        }
+      } catch (e) { /* unreadable (rules, offline): ask the relay below */ }
+      if (!games || games.length === 0) {                // no document, or an empty one nobody confirmed: the relay says
+        const data = await ncaa.fetchScoreboard(day);
+        games = data ? ncaa.parseScoreboard(data) : null;
+        if (games && games.length === 0) _emptyDaysConfirmed.add(day);
+        if (games) fromCache = false;
+      }
+      if ((roomId || '') !== room) return;               // the room changed while the read was out
+      if (!liveRefreshTimer || S.liveScoresDate) return; // left the Live tab, or picked a day, meanwhile: next visit
+      if (!games) { settled = false; break; }            // nothing readable: asked again in two minutes
+      if (fromCache) settled = false;
+      const waiting = new Set();
+      for (const g of waits) { waiting.add(g.away.ncaaId); waiting.add(g.home.ncaaId); }
+      const feeders = games.filter(g => g.tournament && g.state === 'post' && g.completed &&
+        waiting.has((g.away.winner ? g.away : g.home).ncaaId) && !_pendingAdvance.has(g.id) && !_advancedFinals.has(g.id) && finalWaitsOnFeeder(g));
+      if (!feeders.length) continue;
+      await checkGameFinals(feeders, true);
+      // one filled feeder can free a chain (first round, then the second-round game that waited on it)
+      for (let n = _pendingAdvance.size + 1; _pendingAdvance.size > 0 && _pendingAdvance.size < n; ) {
+        n = _pendingAdvance.size;
+        await checkGameFinals([], true);
+      }
+      if ((roomId || '') !== room) return;
+      waits = waitingFinals();
+    }
+    if (settled) _feederWalkDone = keyOf();
+    else _feederWalkAt = Date.now();
+  } catch (e) {
+    console.warn('Feeder catch-up failed:', e);
+    _feederWalkAt = Date.now();
+  } finally {
+    _feederWalkBusy = false;
+  }
+}
+
 function startLiveRefresh() {
   stopLiveRefresh();
   autoResolvePlayIns();
@@ -545,7 +654,7 @@ function startLiveRefresh() {
   subscribeScoreboard(S.liveScoresDate || scoreboardDay());
   // Give the cached doc a moment to arrive; if it hasn't, poll the scoreboard directly.
   _liveFallbackTimer = setTimeout(() => { _liveFallbackTimer = null; if (!_scoreboardFresh) refreshLiveScores(); }, 1500);
-  liveRefreshTimer = setInterval(() => { refreshLiveScores(); catchUpYesterdaysFinals(); }, 30000); // every 30s (both are no-ops once current)
+  liveRefreshTimer = setInterval(() => { refreshLiveScores(); catchUpYesterdaysFinals(); catchUpWaitingFeeders(); }, 30000); // every 30s (both are no-ops once current)
   requestWakeLock();
 }
 
