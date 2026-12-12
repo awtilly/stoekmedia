@@ -364,6 +364,7 @@ was not touched.
  });
 ```
 
+(Section 15.2 has the result as a ready file, with tests.)
 Then `firebase deploy --only functions:ncaa --project march-madness-snake-draft`, and `curl -sI` the scoreboard
 route twice within 30 s: the second answer should carry `X-Cache: hit` and return in well under a second.
 
@@ -599,7 +600,7 @@ seconds; the page reports no errors). Offline shell (7c): open the app, open `pr
 open the app address again: the app's lobby is shown, not the privacy page. Not checked here: the push paths (7a,
 7b, 7d) need a real push to a real device, and none of this was run in Safari.
 
-## 15. One folder for sections 10, 11 and 12: `docs/functions.proposed/` (Shift 143, 2026-12-12; needed before 2027-03-10)
+## 15. One folder for sections 9 to 12: `docs/functions.proposed/` (Shift 143, 2026-12-12; needed before 2027-03-10)
 
 `docs/functions.proposed/ncaa-parse.js` and `docs/functions.proposed/scoreboard.js` are the two files on main (54146bff) with
 section 10 and section 11 applied and nothing else changed. They are built by a script, and
@@ -622,8 +623,8 @@ the same two teams (section 10 has the numbers from the 2026 feed). If a deploy 
 create `scoreboard/_config` with `enabled` = false (boolean) before March 10 and delete it on 2027-03-16, after the
 conference tournaments; until then the phones read the scores through the relay, as they do today.
 
-**What was run** (`test/functions-proposed.test.js`; with today's `functions/` files put in the copies' place 9 of
-its 15 tests fail, 6 of them for these two files):
+**What was run** (`test/functions-proposed.test.js`; with today's `functions/` files put in the copies' place 16 of
+its 26 tests fail, 6 of them for these two files):
 
 - the parser copy gives the same output as the parser in the app on both recorded payloads (the Selection Sunday
   weekend sample: four conference games not flagged, the First Four game flagged, its note without the `&#174;`);
@@ -661,3 +662,28 @@ One limit, not in section 12 as first written: the function decides "gone" from 
 moment. A seat that drops out of the room for a moment and comes back under the same id (the lost-change cases the
 sync work is about) loses its token document if a final is reported in exactly that moment, and that phone writes
 it again only when the app is next started, not on the next update. Until then it gets no pushes.
+
+### 15.2 `docs/functions.proposed/ncaa.js`: section 9 (no hard date; it protects the fallback)
+
+The fourth file is `functions/ncaa.js` with the diff of section 9 applied (the same text `git apply` of that diff
+gives). The relay then keeps each answer for 30 seconds per instance and serves the last good one, up to 10 minutes
+old, while the score source is in trouble. Today every request to the relay is its own request to the score source,
+which allows about 3 a second from one address; until March 10, and after that whenever the shared score document
+is missing or stale, that is every open Scores tab every 30 seconds. To use the file, from `madness/`:
+
+```sh
+cp docs/functions.proposed/ncaa.js functions/
+node --test "test/*.test.js"
+firebase deploy --only functions:ncaa --project march-madness-snake-draft
+```
+
+Run with stand-ins for the request, the answer, the score source and the clock (9 tests; 7 of them fail on today's
+`functions/ncaa.js`): a second request inside 30 seconds makes no call upstream and the next one after 30 seconds
+does; after a good answer, 40 requests during a 429, a 500, a 404 or a failed request all get the last good answer
+and make one call upstream, and the next call comes 30 seconds later; an answer older than 10 minutes is not served
+and the relay answers as it does today (502, or the empty day); with nothing kept a 404 is the empty day or the
+empty bracket as before, and is not kept; 64 routes are kept and the one asked for longest ago is dropped; other
+methods and routes are refused without a call upstream. One thing the tests pin down that section 9 does not say:
+the 10 minute limit can be passed by up to 30 seconds (an answer served just before the limit is repeated from
+memory until the upstream is asked again). Not checked: a real deploy, and more than one instance (each keeps its
+own answers, so up to 5 calls upstream per route per 30 seconds).
