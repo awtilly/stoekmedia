@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  Browser check: the second tap of a double tap on a dialog button does not press what is under the dialog (js/40-ui.js).
+  A dialog leaves the page 0.2 s after it is answered. On a phone its buttons stand over the tab bar, so a second tap
+  on "Cancel" or on the confirm button, a moment after the first, pressed a tab. Taps at the place where the box stood
+  are dropped for 350 ms from the answer; taps elsewhere, clicks without a place (keys, code) and later taps are not.
+  Run: node scripts/browser-check.js dialog-close-second-tap
+  Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<style>
+  body { margin: 0; }
+  .modal-overlay { position: fixed; inset: 0; display: flex; align-items: flex-end; }
+  .modal-box { width: 100%; padding: 20px; background: #fff; }
+  .modal-box .btn { height: 44px; min-width: 120px; }
+  #under { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; }
+  #far { position: fixed; left: 0; top: 0; width: 120px; height: 44px; }
+</style>
+<button id="far">far from the dialog</button>
+<button id="under">tab bar under the dialog</button>
+<pre id="out"></pre>
+<script>
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+</script>
+<script src="../../js/40-ui.js"></script>
+<script>
+(async () => {
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const overlay = () => document.querySelector('.modal-overlay');
+  const btn = sel => document.querySelector('.modal-overlay ' + sel);
+  const centre = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  // a tap as the browser reports it: a click with a place, sent to whatever stands at that place NOW
+  const tapAt = p => { const el = document.elementFromPoint(p.x, p.y); el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y })); return el; };
+  let under = 0, far = 0;
+  document.getElementById('under').addEventListener('click', () => under++);
+  document.getElementById('far').addEventListener('click', () => far++);
+  const farPt = centre(document.getElementById('far'));
+
+  for (const [sel, name, answer] of [['.btn-primary', 'the confirm button', true], ['.btn-secondary', 'Cancel', false]]) {
+    under = 0; far = 0;
+    const c = appConfirm('Draft Duke?', { confirmLabel: 'Draft Duke' });
+    await wait(450);
+    const p = centre(btn(sel));
+    check(tapAt(p) === btn(sel), name + ': the first tap lands on the button');
+    await wait(260); // the dialog has left the page
+    check(await c === answer, name + ': the dialog was answered by the first tap');
+    check(overlay() === null, name + ': the dialog is gone');
+    const hit = tapAt(p);
+    check(hit && hit.id === 'under', name + ': the second tap finds the tab bar at that place');
+    check(under === 0, name + ': the second tap, 0.26 s after the first, does not press it');
+    tapAt(farPt);
+    check(far === 1, name + ': a tap elsewhere on the page works in that moment');
+    document.getElementById('under').click();
+    check(under === 1, name + ': a click without a place (a key press, code) passes');
+    await wait(200); // 0.46 s after the answer
+    tapAt(p);
+    check(under === 2, name + ': a tap at that place works again once the moment is over');
+  }
+
+  // a dialog that opens right after another one (PIN question, then "are you sure?") takes its taps as before
+  let first = appConfirm('One?');
+  await wait(450);
+  const p1 = centre(btn('.btn-primary'));
+  tapAt(p1);
+  await first;
+  const second = appConfirm('Two?');
+  await wait(450);
+  under = 0;
+  check(tapAt(centre(btn('.btn-primary'))) === btn('.btn-primary'), 'a dialog opened right after: the tap lands on its button');
+  check(await second === true, 'a dialog opened right after another one is answered by its own button');
+  await wait(400);
+
+  // outside the box: a tap on the dark part closes the dialog, a second one there is not dropped (nothing of the box stood there)
+  under = 0; far = 0;
+  const c3 = appConfirm('Three?');
+  await wait(450);
+  overlay().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: farPt.x, clientY: farPt.y }));
+  check(await c3 === null, 'a tap outside the box cancels as before');
+  tapAt(farPt);
+  check(far === 1, 'and a second tap there reaches the page');
+  check(overlay() === null, 'nothing left open');
+  document.getElementById('out').textContent = out.join(String.fromCharCode(10));
+})().catch(e => { document.getElementById('out').textContent = 'FAIL exception: ' + e.message; });
+</script>
