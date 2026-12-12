@@ -525,7 +525,7 @@ the one document it was counted from. Costs one delete per orphan document, once
 firebase deploy --only functions:notifyGameFinal --project march-madness-snake-draft
 ```
 
-Nothing is urgent before March; the function only runs when a final is written. Worth doing before the first draft
+Section 15.1 has this as a ready file. Nothing is urgent before March; the function only runs when a final is written. Worth doing before the first draft
 night if any room code is reused from 2026.
 
 ## 13. sw.js: the score relay's answers are cached forever (found Shift 66, 2026-11-12; LIVE on the website today)
@@ -599,7 +599,7 @@ seconds; the page reports no errors). Offline shell (7c): open the app, open `pr
 open the app address again: the app's lobby is shown, not the privacy page. Not checked here: the push paths (7a,
 7b, 7d) need a real push to a real device, and none of this was run in Safari.
 
-## 15. One folder for sections 10 and 11: `docs/functions.proposed/` (Shift 143, 2026-12-12; needed before 2027-03-10)
+## 15. One folder for sections 10, 11 and 12: `docs/functions.proposed/` (Shift 143, 2026-12-12; needed before 2027-03-10)
 
 `docs/functions.proposed/ncaa-parse.js` and `docs/functions.proposed/scoreboard.js` are the two files on main (54146bff) with
 section 10 and section 11 applied and nothing else changed. They are built by a script, and
@@ -622,8 +622,8 @@ the same two teams (section 10 has the numbers from the 2026 feed). If a deploy 
 create `scoreboard/_config` with `enabled` = false (boolean) before March 10 and delete it on 2027-03-16, after the
 conference tournaments; until then the phones read the scores through the relay, as they do today.
 
-**What was run** (`test/functions-proposed.test.js`, 10 tests; with today's `functions/` files put in the copies' place
-8 of the 10 fail):
+**What was run** (`test/functions-proposed.test.js`; with today's `functions/` files put in the copies' place 9 of
+its 15 tests fail, 6 of them for these two files):
 
 - the parser copy gives the same output as the parser in the app on both recorded payloads (the Selection Sunday
   weekend sample: four conference games not flagged, the First Four game flagged, its note without the `&#174;`);
@@ -636,3 +636,28 @@ conference tournaments; until then the phones read the scores through the relay,
 Not checked here: a real deploy, the real Admin SDK and scheduler, and how the phones behave while a kept document
 goes stale during a long upstream outage (they fall back to the relay once the document is older than their limit;
 that path has its own tests in `test/scoreboard-cache.test.js`).
+
+### 15.1 `docs/functions.proposed/index.js`: section 12 (no hard date; before the first draft night)
+
+The third file in the folder is `functions/index.js` with section 12 applied and nothing else: a "Game Final" push
+goes to the players who are in the room, each phone once, and the token document of a seat that is gone is deleted.
+Sections 3 and 6 are not in it. Section 3 changes what iOS shows and needs section 4 (`sw.js`) and the APNs key with
+it. Section 6 would switch the "Leaderboard Shake-up" push on: the app already writes what it needs, the
+push has never been sent so far, and on a first-round day it could mean a second push after most
+games. That one is a decision, not a repair. To use the file, from `madness/`:
+
+```sh
+cp docs/functions.proposed/index.js functions/
+node --test "test/*.test.js"
+firebase deploy --only functions:notifyGameFinal --project march-madness-snake-draft
+```
+
+Run with stand-ins for the Admin SDK and for sending (4 tests; 3 of them fail on today's `functions/index.js`): a
+final goes to the seated players' tokens and a leftover document is left out and deleted; a token that sits in two
+documents is sent to once; with only leftover documents nothing is sent; a token the push service no longer knows is
+still removed from the document it came from. Not checked: a real deploy and a real push.
+
+One limit, not in section 12 as first written: the function decides "gone" from the room document as it is at that
+moment. A seat that drops out of the room for a moment and comes back under the same id (the lost-change cases the
+sync work is about) loses its token document if a final is reported in exactly that moment, and that phone writes
+it again only when the app is next started, not on the next update. Until then it gets no pushes.
