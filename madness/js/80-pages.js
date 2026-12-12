@@ -972,7 +972,7 @@ async function pickTeam(tid, seenCp, seenEpoch){
   const myId = getMyPlayerId();
   // No-room (solo/offline) mode: simple local mutation
   if(!roomId){
-    return _pickTeamLocal(tid, myId);
+    return _pickTeamLocal(tid, myId, seenCp);
   }
   _pickInFlight = true;
   const slow = setTimeout(() => { if(_pickInFlight) showToast(PICK_SENDING_TEXT, 60000); }, PICK_SLOW_MS);
@@ -1031,9 +1031,13 @@ async function pickTeam(tid, seenCp, seenEpoch){
   }
 }
 
-function _pickTeamLocal(tid, myId){
+function _pickTeamLocal(tid, myId, seenCp){
   const ds = S.ds;
   if(ds.complete) return;
+  // The pool on this phone has one screen for everybody. When the pick clock ran out while the "Draft …?" dialog
+  // was open, the auto-pick gave the player on the clock a team and the answer to the dialog then gave the asked-for
+  // team to the NEXT player. Same answer as in a room: look again, then pick.
+  if(seenCp != null && ds.cp !== seenCp){ showToast('Another pick just came in. Check who is on the clock, then pick again.'); return; }
   _beeped = false;
   if(!adminUnlocked && myId !== ds.order[ds.cp]){ showToast("It's not your turn!"); return; }
   const taken = S.players.flatMap(p => p.teamIds || []);
