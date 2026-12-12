@@ -205,6 +205,19 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
   // sent before the commit can still arrive after the confirmation).
   const older = f => f.sent && _notAfter(at, f.preAt, _serverSeen === f.pre);
   const isEcho = f => f.sent && (f.acked || f.sawPre) && !older(f);
+  // During a score check, an update from BEFORE this phone's confirmed bracket save (delivered late) cannot take that
+  // save's winners off the screen: the screen is that save plus the finals filled since, and it stays as it is.
+  if(midCheck && _inFlight.bracket && older(_inFlight.bracket) && _bracketHasAll(S.bracket, _inFlight.bracket.v)) edits.bracket = S.bracket;
+  // The bracket hold (see the second loop below): the screen's bracket laid over the update's, or null for no hold.
+  const heldBracket = (f, newer) => {
+    if((f.acked && !newer) || !seen || !remote.bracket || !_bracketHasAll(S.bracket, f.v) || !_bracketHasAll(remote.bracket, JSON.stringify(seen.bracket))) return null;
+    const both = _bracketFillsOnto(seen.bracket, S.bracket, remote.bracket);
+    // A slot the update fills itself shows the update's winner (another phone wrote that slot, perhaps after this
+    // phone's save landed): only winners in slots the update leaves open stay. None left = no hold. (Not a winner
+    // one of this phone's own recent saves put there: that is the echo of an older save, and a correction made here since stays.)
+    if(both){ for(const r of Object.keys(both)) both[r] = both[r].map((w, i) => { const t = remote.bracket[r][i]; return t && !_recentSent.some(x => x.bracket && x.bracket[r] && x.bracket[r][i] === t) ? t : w; }); }
+    return both && JSON.stringify(both) !== JSON.stringify(remote.bracket) ? both : null;
+  };
   for(const k of Object.keys(edits)){
     if(k === 'ds' || k === 'players') continue;
     const theirs = JSON.stringify(remote[k]);
@@ -213,6 +226,11 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
       // (bracket: a final scored here and not sent yet stays, on top of the winners the update brings)
       const fills = k === 'bracket' && (!f || (midCheck && f.acked)) && _syncedShared ? _bracketFillsOnto(_syncedShared.bracket, S.bracket, remote.bracket) : null;
       if(fills){ edits.bracket = fills; continue; }
+      // (bracket: a save on its way AND a newer final waiting for its own save. The update used to win whole here;
+      // the save landed all the same, and the next one went out as a bracket that had "cleared" this phone's winners.
+      // Also once that save is confirmed: the waiting final is not in the room yet, whatever the update shows.)
+      const both = k === 'bracket' && f ? heldBracket(f, true) : null;
+      if(both){ edits.bracket = both; _pendingBase[k] = f.v; f.held = true; continue; }
       delete edits[k]; delete _inFlight[k]; continue;
     }
     if(!f) continue;
@@ -237,14 +255,8 @@ function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
     // Only when the update is itself a fill over the room as last seen here (every winner seen is still there). One
     // that changed or cleared a winner is a correction, written whole: it can have landed AFTER this phone's save,
     // and the room then no longer has these winners. The update wins there, as it did before.
-    if(k === 'bracket' && !f.acked && seen && remote.bracket && _bracketHasAll(S.bracket, f.v) && _bracketHasAll(remote.bracket, JSON.stringify(seen.bracket))){
-      const both = _bracketFillsOnto(seen.bracket, S.bracket, remote.bracket);
-      // A slot the update fills itself shows the update's winner (another phone wrote that slot, perhaps after this
-      // phone's save landed): only winners in slots the update leaves open stay. None left = no hold. (Not a winner
-      // one of this phone's own recent saves put there: that is the echo of an older save, and a correction made here since stays.)
-      if(both){ for(const r of Object.keys(both)) both[r] = both[r].map((w, i) => { const t = remote.bracket[r][i]; return t && !_recentSent.some(x => x.bracket && x.bracket[r] && x.bracket[r][i] === t) ? t : w; }); }
-      if(both && JSON.stringify(both) !== theirs){ edits.bracket = both; _pendingBase[k] = f.v; f.held = true; continue; }
-    }
+    const both = k === 'bracket' ? heldBracket(f) : null;
+    if(both){ edits.bracket = both; _pendingBase[k] = f.v; f.held = true; continue; }
     if(JSON.stringify(S[k]) !== f.v || (!older(f) && (f.acked || !(isKnown(k, theirs) || (f.carried && !seenRaw))))){ delete _inFlight[k]; continue; }
     edits[k] = S[k];
     _pendingBase[k] = f.v;
