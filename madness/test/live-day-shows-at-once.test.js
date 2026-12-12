@@ -141,9 +141,10 @@ test('day arrow: back on a day that answered "no games" a moment ago, the list w
   app.renderLive(c);
   await pollAnswers(app, []);
   assert.ok(shown(c, 'live-empty'));
+  app.catchUpYesterdaysFinals = () => {}; // back on today the overnight catch-up would run (where the build has one) and take this file's one-answer relay
   app.changeLiveDate(1);
   app.changeLiveDate(-1);
-  assert.equal(app.S.liveScoresDate, today(app));
+  assert.equal(app.S.liveScoresDate, '', 'back on today with the arrows is today, not a picked day');
   assert.ok(!shown(c, 'live-empty'), 'asked again, not answered yet');
   await pollAnswers(app, []);
   assert.ok(shown(c, 'live-empty'));
