@@ -61,9 +61,20 @@ function nameControls(root) {
   });
   // the little drawings inside buttons say nothing
   all('button svg').forEach(s => s.setAttribute('aria-hidden', 'true'));
+  // the short messages at the bottom of the screen are a status line (spoken when they change)
+  all('#toast').forEach(t => t.setAttribute('role', 'status'));
 }
 if (typeof MutationObserver === 'function' && typeof document !== 'undefined' && document.documentElement) {
   new MutationObserver(() => nameControls(document)).observe(document.documentElement, { childList: true, subtree: true });
+  // A screen reader speaks a status line only when it was on the page BEFORE the message was written into it,
+  // so the (empty, invisible) toast element is put there now instead of with the first message.
+  if (document.body && !document.getElementById('toast')) {
+    const line = document.createElement('div');
+    line.id = 'toast';
+    line.className = 'toast';
+    line.setAttribute('role', 'status');
+    document.body.appendChild(line);
+  }
 }
 
 /* ── In-App Modal System ── */

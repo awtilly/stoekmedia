@@ -136,6 +136,48 @@ test('drawings inside buttons are skipped, and a missing page is no error', () =
   assert.doesNotThrow(() => nameControls({}));
 });
 
+// The lines that run when js/40-ui.js loads (the observer and the early toast element), run on a stand-in page.
+function boot(existingToast) {
+  const src = read('40-ui.js');
+  const from = src.indexOf('\nif (typeof MutationObserver');
+  const to = src.indexOf('/* ── In-App Modal System', from);
+  assert.ok(from >= 0 && to > from, 'the load-time lines are in js/40-ui.js');
+  const added = [], watched = [];
+  const document = {
+    documentElement: {},
+    body: { appendChild: (e) => added.push(e) },
+    getElementById: (id) => (id === 'toast' ? existingToast || null : null),
+    createElement: (tag) => el(tag)
+  };
+  class MutationObserver { constructor(fn) { this.fn = fn; } observe(target, opts) { watched.push({ target, opts, fn: this.fn }); } }
+  const named = [];
+  new Function('document', 'MutationObserver', 'nameControls', src.slice(from, to))(document, MutationObserver, (r) => named.push(r));
+  return { added, watched, named, document };
+}
+
+test('the message line at the bottom is on the page, as a status line, before the first message', () => {
+  const { added, watched, named, document } = boot(null);
+  assert.strictEqual(added.length, 1);
+  assert.strictEqual(added[0].id, 'toast', 'the element showToast() looks for');
+  assert.strictEqual(added[0].className, 'toast', 'not shown: showToast() adds "show"');
+  assert.strictEqual(added[0].attrs.role, 'status');
+  assert.strictEqual(added[0].textContent, '', 'empty until a message comes');
+  // and every redraw runs the naming again, on the whole page
+  assert.strictEqual(watched.length, 1);
+  assert.deepStrictEqual(watched[0].opts, { childList: true, subtree: true });
+  watched[0].fn();
+  assert.deepStrictEqual(named, [document]);
+});
+
+test('a message line that is already there is not added twice, and gets the status role', () => {
+  const nameControls = load();
+  const old = el('div', { text: 'Room ABC12 not found' });
+  assert.strictEqual(boot(old).added.length, 0);
+  nameControls(page({ '#toast': [old] }));
+  assert.strictEqual(old.attrs.role, 'status');
+  assert.strictEqual(old.textContent, 'Room ABC12 not found', 'the message itself is not touched');
+});
+
 test('the markup nameControls looks for is still what the pages draw', () => {
   const pages = read('80-pages.js'), ui = read('40-ui.js');
   for (const piece of ['class="player-row"', 'onclick="movePlayer(${i},-1)"', 'onclick="movePlayer(${i},1)"', 'onclick="removePlayer',
