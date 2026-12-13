@@ -1911,6 +1911,10 @@ tr.out .wins { opacity: .6; }
 .byround td { font-size: 14px; }
 .byround .num { width: 34px; color: var(--g600); }
 .byround .num.z { color: var(--g300); }
+/* long player names: wrap onto a second line instead of widening the table / the row */
+table.stand td.who, table.byround td:nth-child(2) { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
+.player-row > span:nth-child(2) { min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
+.page-title > span:not(.date-nav), .page-title small { min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
 
 /* scores: box scores */
 .live-meta { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--g500); padding: 4px 0 0; }
