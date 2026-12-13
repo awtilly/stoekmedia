@@ -43,11 +43,15 @@ test('the name is still the cell the css points at', () => {
 });
 
 test('a long name in the lobby row wraps instead of pushing the buttons out', () => {
-  const sel = '.player-row > span:nth-child(2)';
-  breaksLongWords(sel);
-  // a flex item never gets narrower than its longest word unless min-width is 0
-  assert.match(decls(sel), /min-width:\s*0/);
-  // the name is the second child of the row, after the number
+  // only the row that has the commissioner's buttons after the name (a player's row has room for the whole name)
+  const d = decls('.player-row > span:nth-child(2):not(:last-child)');
+  // a flex item never gets narrower than its longest word, up to its max-width: the cap is what lets a longer
+  // word break; it grows with the screen and never goes under the width a 14-letter word needs
+  assert.match(d, /max-width:\s*max\(128px,\s*calc\(100vw - 262px\)\)/);
+  // break-word, not anywhere: a word that fits under the cap must stay whole
+  assert.match(d, /overflow-wrap:\s*break-word/);
+  assert.doesNotMatch(d, /anywhere|min-width/);
+  // the name is the second child of the row, after the number, and the buttons follow it
   assert.match(pages, /<div class="player-row"><span class="player-num">[^<]*<\/span><span style="flex:1;/);
 });
 

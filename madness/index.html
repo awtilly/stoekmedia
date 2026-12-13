@@ -1874,7 +1874,8 @@ tr.out .wins { opacity: .6; }
 .byround .num.z { color: var(--g300); }
 /* long player names: wrap onto a second line instead of widening the table / the row */
 table.stand td.who, table.byround td:nth-child(2) { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
-.player-row > span:nth-child(2) { min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
+/* lobby row with the commissioner buttons: a word that fits today (up to 128px at 390) stays whole, a longer one breaks */
+.player-row > span:nth-child(2):not(:last-child) { max-width: max(128px, calc(100vw - 262px)); overflow-wrap: break-word; }
 .page-title > span:not(.date-nav), .page-title small { min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
 
 /* scores: box scores */
