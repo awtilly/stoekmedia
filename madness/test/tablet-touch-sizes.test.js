@@ -55,6 +55,16 @@ test('the buttons and boxes measured too small on an iPad are in the tablet bloc
   assert.match(tablet.get('.icon-btn'), /min-width:\s*44px/);
 });
 
+test('the bracket rows a winner is tapped on are as tall on a wide touch screen as on the phone', () => {
+  const phone = rules(block('@media (max-width: 700px)'));
+  const tablet = rules(block(TABLET));
+  for (const sel of ['.bracket .slot', '.ff-slot']) {
+    const h = /(?:^|[\s;])height:\s*(\d+)px/.exec(phone.get(sel) || '');
+    assert.ok(h, 'the phone block sets a height for ' + sel);
+    assert.match(tablet.get(sel) || '', new RegExp('(?:^|[\\s;])height:\\s*' + h[1] + 'px'), sel);
+  }
+});
+
 test('text boxes on a wide touch screen are 16px, the size below which iOS zooms the page on focus', () => {
   assert.match(rules(block(TABLET)).get('input, select'), /font-size:\s*16px/);
 });
