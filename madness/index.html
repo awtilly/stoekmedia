@@ -1917,6 +1917,8 @@ table.stand td.who, table.byround td:nth-child(2) { white-space: normal; word-br
 .player-row > span:nth-child(2):not(:last-child) { max-width: max(128px, calc(100vw - 262px)); overflow-wrap: break-word; }
 .page-title > span:not(.date-nav), .page-title small { min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
 .page-title > span:not(.date-nav) + small { flex-shrink: 0; }
+/* join screen: a name button wraps instead of widening its card */
+.lobby-card .btn { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
 
 /* scores: box scores */
 .live-meta { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--g500); padding: 4px 0 0; }

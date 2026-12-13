@@ -66,3 +66,12 @@ test('a long name in a page title wraps; the day arrows of the Scores title are 
   assert.match(pages, /<div class="page-title">My Teams<small>\$\{playerDot\(myId\)\}\$\{escapeHtml\(myP\.name\)\}<\/small>/);
   assert.match(pages, /<span class="date-nav">/);
 });
+
+test('a long name on the join screen wraps inside its button', () => {
+  breaksLongWords('.lobby-card .btn');
+  assert.match(decls('.lobby-card .btn'), /white-space:\s*normal/);
+  const auth = fs.readFileSync(path.join(__dirname, '..', 'js', '50-auth.js'), 'utf8');
+  // the name buttons are .btn inside the "Already in this pool?" card
+  assert.match(auth, /<div class="lobby-card">\s*<h3>Already in this pool\?<\/h3>/);
+  assert.match(auth, /<button class="btn btn-secondary"[^>]*onclick="claimPlayer\(/);
+});
