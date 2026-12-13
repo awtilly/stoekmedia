@@ -60,6 +60,8 @@ test('a long name in a page title wraps; the day arrows of the Scores title are 
   breaksLongWords(sel);
   assert.match(decls(sel), /min-width:\s*0/);
   breaksLongWords('.page-title small');
+  // the "Rd 2 · Pick 3" label beside "<name> is picking" keeps its width; the name gives way
+  assert.match(decls('.page-title > span:not(.date-nav) + small'), /flex-shrink:\s*0/);
   assert.match(pages, /<div class="page-title"><span>\$\{cp \? playerDot\(cp\.id\) \+ escapeHtml\(cp\.name\)/);
   assert.match(pages, /<div class="page-title">My Teams<small>\$\{playerDot\(myId\)\}\$\{escapeHtml\(myP\.name\)\}<\/small>/);
   assert.match(pages, /<span class="date-nav">/);
