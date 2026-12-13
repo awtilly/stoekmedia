@@ -51,11 +51,10 @@ function nameControls(root) {
     const caption = text(side.firstElementChild ? side.firstElementChild : side);
     if (caption && caption.length <= 40) name(f, caption);
   });
-  // dialogs: announced as a dialog, the page behind it is left alone, the text box carries the question
+  // dialogs: announced as a dialog, the text box carries the question (no aria-modal: not tried with VoiceOver)
   all('.modal-box').forEach(box => {
     const about = text(box.querySelector('.modal-title')), ask = text(box.querySelector('.modal-msg'));
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-modal', 'true');
     name(box, about || ask);
     const input = box.querySelector('.modal-input');
     if (input) name(input, ask || about);

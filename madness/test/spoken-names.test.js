@@ -121,7 +121,7 @@ test('a dialog is announced as a dialog and its text box carries the question', 
   const plain = el('div', { q: { '.modal-msg': el('div', { text: 'Remove Bo from this pool?' }) } });
   nameControls(page({ '.modal-box': [box, plain] }));
   assert.strictEqual(box.attrs.role, 'dialog');
-  assert.strictEqual(box.attrs['aria-modal'], 'true');
+  assert.strictEqual(box.attrs['aria-modal'], undefined, 'not marked modal until it is tried with VoiceOver');
   assert.strictEqual(box.attrs['aria-label'], 'Admin PIN');
   assert.strictEqual(input.attrs['aria-label'], 'Enter the 4-digit PIN');
   assert.strictEqual(plain.attrs['aria-label'], 'Remove Bo from this pool?');
