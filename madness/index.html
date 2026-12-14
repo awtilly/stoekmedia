@@ -1574,6 +1574,47 @@ button, a, .preset-btn, .live-filter-btn, .icon-btn {
   }
 }
 
+/* ── Touch sizes on a tablet ── */
+/* The 44px touch sizes above sit in the (max-width: 700px) block, so an iPad (wider, still a finger) got the
+   mouse sizes: lobby arrows 26px, Settings buttons 26px high. Same numbers as the phone block; a mouse or
+   trackpad screen (pointer: fine) is not touched. */
+@media (min-width: 701px) and (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+  }
+
+  .btn-sm {
+    min-height: 44px;
+  }
+
+  input, select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .preset-btn {
+    min-height: 44px;
+  }
+
+  /* the bracket's tap-a-winner rows, at the phone block's heights */
+  .bracket .slot {
+    height: 34px;
+    font-size: 12px;
+  }
+
+  .ff-slot {
+    height: 44px;
+  }
+}
+
 /* ── Page Transitions ── */
 .page-enter {
   animation: pageIn .2s ease-out;
