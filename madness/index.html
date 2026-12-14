@@ -1856,6 +1856,9 @@ table.list .who { white-space: nowrap; }
 .tabs button.on { color: var(--black); border-color: var(--black); }
 .tabs sup { font-size: 10px; margin-left: 2px; color: var(--navy2); font-weight: 800; }
 .kicker .seed-filter { min-height: 0 !important; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--g500); text-transform: none; letter-spacing: 0; text-align: right; }
+/* keyboard focus mark for the two controls that had none (they set outline: none and nothing else) */
+textarea:focus { border-color: var(--gold); }
+.kicker .seed-filter:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* draft room */
 .turnhead { margin-top: 6px; padding: 14px 16px; background: var(--gold-bg); border-top: 3px solid var(--m1); }
