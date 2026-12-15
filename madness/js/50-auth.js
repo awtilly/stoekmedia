@@ -63,7 +63,8 @@ function unlockAdmin(){
 function lockAdmin(){
   adminUnlocked = false;
   const k = adminSessionKey();
-  if(k) localStorage.removeItem(k);
+  // Storage refused altogether (a browser set to block all site data): nothing was stored, the page still locks.
+  if(k){ try { localStorage.removeItem(k); } catch(e){} }
   render();
 }
 
