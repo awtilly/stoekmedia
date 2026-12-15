@@ -261,7 +261,8 @@ function _applyRoomSnapshot(doc){
       S.ds.pickDeadline = new firebase.firestore.Timestamp(S.ds.pickDeadline.seconds, S.ds.pickDeadline.nanoseconds || 0);
     }
     _sharedAtSync = _sharedJson(); // taken from S (after sanitising), so it compares cleanly against S later
-    localStorage.setItem(stateKey(), JSON.stringify(S));
+    // The offline copy is a convenience; a full storage must not stop the screen from updating.
+    try { localStorage.setItem(stateKey(), JSON.stringify(S)); } catch(e){}
     render();
     updateAppBadge();
     if('Notification' in window && Notification.permission === 'granted') initFCM().catch(() => {});
