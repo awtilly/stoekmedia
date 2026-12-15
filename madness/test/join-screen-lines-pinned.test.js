@@ -52,3 +52,10 @@ test('invite page on the website: the line that points iPhone users to the app i
   const { page } = joinPage({ players: [ann] });
   assert.match(page.draw(), /Get the app<\/a> for draft alerts/);
 });
+
+test('invite page: the join form asks for a PIN of four digits, in its text and in its box', () => {
+  const { page } = joinPage({ players: [ann] });
+  const html = page.draw();
+  assert.match(html, /Pick a name and a 4-digit PIN\./);
+  assert.match(html, /id="join-pin"[^>]*maxlength="4"/);
+});
