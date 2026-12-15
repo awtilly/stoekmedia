@@ -10,10 +10,10 @@ var SEG={
     line:"If you manage a commercial building in St. Louis and you're still chasing your security company for reports, we want to walk your site with you and put the plan in writing.",
     head:"If you manage a commercial building in St. Louis, start here.",
     hook:"Still chasing your security company for reports?",g1:"Security for St. Louis Commercial Buildings",q:"commercial security guard company st louis",aud:"property and facility managers in St. Louis",sample:{sites:"2 buildings, lobby desk 7am to 7pm weekdays",pain:2}},
-  retail:{label:"Retail and mixed-use",prop:"Retail or mixed-use",
-    line:"If you run a store or mixed-use property in St. Louis and you hear about call-offs after the shift starts, we want to walk your site with you and put the plan in writing.",
-    head:"If you run a store or mixed-use property in St. Louis, start here.",
-    hook:"Hearing about call-offs after the shift was supposed to start?",g1:"Security for St. Louis Retail Properties",q:"retail security guards st louis",aud:"store and operations managers in St. Louis",sample:{sites:"1 center, evenings and weekends",pain:1}},
+  industrial:{label:"Industrial and warehouse",prop:"Industrial or warehouse",
+    line:"If you run a warehouse, plant or yard in St. Louis and your gatehouse depends on whoever shows up tonight, we want to walk your site with you and put the plan in writing.",
+    head:"If you run a warehouse, plant or yard in St. Louis, start here.",
+    hook:"Running a gatehouse? Here's what a good one looks like.",g1:"Gatehouse and Armed Security, St. Louis",q:"warehouse security guards st louis",aud:"facility and operations managers in St. Louis",sample:{sites:"1 plant, gatehouse 24/7",pain:1}},
   health:{label:"Healthcare",prop:"Medical",
     line:"If you manage a medical facility in St. Louis and you're tired of meeting a new officer every few weeks, we want to walk your site with you and put the plan in writing.",
     head:"If you manage a medical facility in St. Louis, start here.",
@@ -28,7 +28,7 @@ var PAINS=[
  {opt:"No security company yet",short:"no security company yet",reply:"You said you don't have a security company yet. We'd start with a walk of your site and a plan in writing."}
 ];
 var ASK=" Want 15 minutes to go over your site?";
-var VIDEO=["I'm [first name], [title] at Gateway Security. St. Louis-built, family-run.","If you're responsible for security at a building, a store or a clinic in St. Louis, you probably already have a security company, and you're probably the one managing it.","Here's how it starts: a short call, then a walk of your site, an honest read on your setup, whoever you hire.","Then a proposal in person, and a written plan."];
+var VIDEO=["I'm [first name], [title] at Gateway Security. St. Louis-built, family-run.","If you're responsible for security at a building, a campus or a warehouse in St. Louis, you probably already have a security company, and you're probably the one managing it.","Here's how it starts: a short call, then a walk of your site, an honest read on your setup, whoever you hire.","Then a proposal in person, and a written plan.","And if you need cover tonight, for a fire watch or a gate, call us. We answer around the clock."];
 
 var qs=new URLSearchParams(location.search);
 function bag(){try{var o=JSON.parse(window.name||"{}");return o&&o.gw?o:{gw:1}}catch(e){return{gw:1}}}
@@ -48,10 +48,10 @@ var page=document.body.getAttribute("data-page");
 var HOOKS=[
  {a:"Universal",t:"If you manage security for a St. Louis property, this video is for you.",s:"pm"},
  {a:"Commercial",t:"If you manage a commercial building in St. Louis, this is for you.",s:"office"},
- {a:"Retail",t:"If you run a store or mixed-use property in St. Louis, this is for you.",s:"retail"},
+ {a:"Industrial",t:"If you run a warehouse or a plant in St. Louis, this is for you.",s:"industrial"},
  {a:"Healthcare",t:"If you manage a medical facility in St. Louis, this is for you.",s:"health"},
  {a:"Pain: turnover",t:"Still meeting a new officer at your front desk every few weeks?",s:"health"},
- {a:"Pain: call-offs",t:"Hearing about call-offs after the shift was supposed to start?",s:"retail"},
+ {a:"Pain: call-offs",t:"Hearing about call-offs after the shift was supposed to start?",s:"industrial"},
  {a:"Pain: reports",t:"Still chasing your security company for reports?",s:"office"},
  {a:"Trigger: new building",t:"Just took over a St. Louis building? Get a second opinion on its security.",s:"pm"},
  {a:"Trigger: renewal",t:"Security contract up for renewal? Watch this before you sign again.",s:"pm"},
@@ -59,10 +59,11 @@ var HOOKS=[
  {a:"Process",t:"We walk your site, write the scope, staff the posts, and show you every shift.",s:"pm"},
  {a:"Second opinion",t:"Already have a security company? Here's what a second opinion looks like.",s:"pm"},
  {a:"Brand",t:"St. Louis-built. Family-run. Always answering. Here's what that looks like on your site.",s:"pm"},
+ {a:"Services",t:"Armed or unarmed, a gatehouse or a front desk: here's how we'd staff your site.",s:"industrial"},
  {a:"Old way, disowned",t:"Buying security shouldn't start with a tour of everything that could go wrong.",s:"pm"},
  {a:"Buyer's voice",t:"Ever looked at your front-desk officer and thought, “I haven't met this one”?",s:"pm"}
 ];
-var TRIG={office:"If you just took over a building in St. Louis, we want to give you a second opinion on the security you inherited.",retail:"If you're opening a new location in St. Louis, we want to walk the site with you before day one.",health:"If your security contract is up for renewal, we want to give you a second opinion before you sign again.",pm:"If your security contract is up for renewal, we want to give you a second opinion before you sign again."};
+var TRIG={office:"If you just took over a building in St. Louis, we want to give you a second opinion on the security you inherited.",industrial:"If you're opening a new site in St. Louis, we want to walk it with you and staff the gate before day one.",health:"If your security contract is up for renewal, we want to give you a second opinion before you sign again.",pm:"If your security contract is up for renewal, we want to give you a second opinion before you sign again."};
 if(page==="hub"){
   var cur=SEG[segKey]?segKey:"pm";
   var draw=function(){
@@ -90,7 +91,7 @@ if(page==="start"){
   play.addEventListener("click",function(){var i=0;play.hidden=true;cap.textContent="“"+VIDEO[0]+"”";clearInterval(vt);vt=setInterval(function(){i++;if(i>=VIDEO.length){clearInterval(vt);cap.textContent="Video 1 runs about two and a half minutes.";play.hidden=false;return}cap.textContent="“"+VIDEO[i]+"”"},3400)});
   var a=store("gw-answers")||{};if(a.sample)a={};if(s&&!a.prop)a.prop=s.prop;
   var step=0;
-  var PROPS=["Office","Medical","Retail or mixed-use","Industrial or warehouse","Residential or HOA","Other"];
+  var PROPS=["Office","Industrial or warehouse","Medical","Campus or school","Residential or HOA","Other"];
   var CONS=["In the next 90 days","Later this year","Month-to-month","Not sure"];
   function radios(name,legend,list,get,set){var fs=el("fieldset",null,[el("legend",{text:legend})]);list.forEach(function(o,n){var r=el("input",{type:"radio",name:name,id:name+n});r.checked=get()===(typeof o==="string"?o:n);var lab=el("label",{"class":"opt"+(r.checked?" sel":""),"for":name+n},[r,typeof o==="string"?o:o.opt]);r.addEventListener("change",function(){set(typeof o==="string"?o:n);var all=fs.querySelectorAll(".opt");for(var q=0;q<all.length;q++)all[q].className="opt";lab.className="opt sel"});fs.appendChild(lab)});return fs}
   var AC={name:"given-name",email:"email",company:"organization",phone:"tel"};

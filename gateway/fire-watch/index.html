@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<title>Gateway Security · Fire watch in St. Louis</title>
+<link rel="stylesheet" href="../funnel/funnel.css?v=1215a">
+<link rel="stylesheet" href="../cameras/cameras.css?v=1215a">
+</head>
+<body data-page="fire">
+<header class="top"><a class="name" href="/gateway/fire-watch/">Gateway <b>Security</b></a><span class="tel">St. Louis · (314) 555-0100</span></header>
+<main class="wide">
+  <div class="split">
+    <div class="copy">
+      <div class="eyebrow">Fire watch · St. Louis and the metro</div>
+      <h1>Sprinkler or alarm down? A fire watch officer on site in [X hours].</h1>
+      <p class="subhead">Licensed officers, day or night, with the written log the fire marshal asks for. Call now, or leave your details and we'll call you within 5 minutes.</p>
+      <div class="callnow">
+        <a class="btn gold block" href="tel:+13145550100">Call (314) 555-0100</a>
+        <small>Answered around the clock by a person in St. Louis.</small>
+      </div>
+      <div class="marks"><span>On site in [X hours]</span><span>24/7</span><span>Fire marshal log included</span></div>
+      <div class="video">
+        <div class="cap">“Your sprinkler or fire alarm system is down, and the fire marshal says you need a fire watch. Here's what to do.”</div>
+        <small>Fire watch clip F1 (30 seconds) goes here.</small>
+      </div>
+      <section class="how">
+        <h2>How it works</h2>
+        <ol>
+          <li><b>You call or send the form.</b>We confirm the address, what's down and when it's due back.</li>
+          <li><b>An officer arrives in [X hours].</b>Licensed, briefed on your building before they walk in.</li>
+          <li><b>They patrol every [30 minutes].</b>Every floor and area the fire marshal named, logged with the time.</li>
+          <li><b>You get the log.</b>Signed, ready for the fire marshal and your insurer. Coverage ends when the system is back.</li>
+        </ol>
+      </section>
+      <details class="faq">
+        <summary><i>“Is there a minimum?”</i></summary>
+        <p>[Minimum shift: X hours.] Most fire watches run from a single night to a few weeks while the system is repaired.</p>
+      </details>
+      <details class="faq">
+        <summary><i>“Do you do hot work fire watch on construction sites?”</i></summary>
+        <p>Yes. Same officers, same log, for welding and cutting work that needs a watch during and after.</p>
+      </details>
+      <details class="faq">
+        <summary><i>“We also need guards long term.”</i></summary>
+        <p>That's most of what we do: armed and unarmed officers, front desks, patrols and gatehouses. <a href="/gateway/funnel/start/">See how we run a post.</a></p>
+      </details>
+    </div>
+    <div class="book card" id="book">
+      <div class="bookhead"><b>Need a fire watch?</b><span>Five quick fields. We call you within 5 minutes.</span></div>
+      <form class="card" id="fw" novalidate>
+        <div class="q">
+          <label class="main" for="fw-name">First name</label><input id="fw-name" type="text" autocomplete="given-name">
+          <label class="main" for="fw-where">Building address</label><input id="fw-where" type="text" autocomplete="street-address">
+          <fieldset><legend>What's down?</legend>
+            <label class="opt"><input type="radio" name="down" value="Sprinkler system">Sprinkler system</label>
+            <label class="opt"><input type="radio" name="down" value="Fire alarm">Fire alarm</label>
+            <label class="opt"><input type="radio" name="down" value="Both">Both</label>
+            <label class="opt"><input type="radio" name="down" value="Hot work">Hot work on a job site</label>
+          </fieldset>
+          <fieldset><legend>When do you need someone?</legend>
+            <label class="opt"><input type="radio" name="when" value="Right now">Right now</label>
+            <label class="opt"><input type="radio" name="when" value="Later today">Later today</label>
+            <label class="opt"><input type="radio" name="when" value="A set date">A set date</label>
+          </fieldset>
+          <label class="main" for="fw-phone">Best phone number</label><input id="fw-phone" type="tel" autocomplete="tel">
+        </div>
+        <p class="consent">By sending this, you agree that Gateway Security may call and text you at this number about your request. Message and data rates may apply. Reply STOP to opt out.</p>
+        <p class="warn" id="fw-warn" role="status"></p>
+        <button class="btn gold block" type="submit">Call me now</button>
+      </form>
+      <div class="done" id="fw-done" hidden></div>
+    </div>
+  </div>
+</main>
+<footer><span>Preview of the Gateway Security fire watch page. The form is not connected yet: nothing you enter is sent or saved. Words in [brackets] wait on leadership.</span><span class="other">Other funnels: <a href="/gateway/funnel/">Guards</a> · <a href="/gateway/cameras/">Camera units</a></span></footer>
+<script>
+(function(){
+  var f=document.getElementById("fw");
+  f.addEventListener("change",function(e){if(e.target.type!=="radio")return;var all=f.querySelectorAll('input[name="'+e.target.name+'"]');for(var i=0;i<all.length;i++)all[i].parentNode.className="opt"+(all[i].checked?" sel":"")});
+  f.addEventListener("submit",function(e){e.preventDefault();
+    var v=function(id){return (document.getElementById(id).value||"").trim()},r=function(n){var x=f.querySelector('input[name="'+n+'"]:checked');return x?x.value:""};
+    var w=document.getElementById("fw-warn");
+    if(!v("fw-name")||!v("fw-where")||!r("down")||!r("when")){w.textContent="Fill in each field so we can send the right officer.";return}
+    if(v("fw-phone").replace(/\D/g,"").length<10){w.textContent="Add a 10-digit phone number so we can call you.";return}
+    f.hidden=true;var d=document.getElementById("fw-done");d.hidden=false;
+    d.textContent="Thanks, "+v("fw-name")+". We're calling you now about "+v("fw-where")+" ("+r("down").toLowerCase()+", "+r("when").toLowerCase()+"). If you miss us, call (314) 555-0100.";
+  });
+})();
+</script>
+</body>
+</html>
