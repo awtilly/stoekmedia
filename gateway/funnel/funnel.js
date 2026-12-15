@@ -115,8 +115,8 @@ if(page==="start"){
     f.addEventListener("submit",function(e){e.preventDefault();if(!cur.ok()){warn.textContent=cur.bad||"Answer this one to continue.";return}if(last){store("gw-answers",a);store("gw-booked",null);location.href="../thanks/"}else{step++;drawForm(true)}});
     box.appendChild(f);fit();if(focus){var first=f.querySelector("input");if(first&&first.type!=="radio")first.focus({preventScroll:true});$("book").scrollIntoView({block:"nearest"})}
   }
-  drawForm(false);
-  $("open").addEventListener("click",function(e){e.preventDefault();clearInterval(vt);$("book").scrollIntoView({behavior:"smooth",block:"start"});var i=$("form").querySelector("input");if(i)setTimeout(function(){i.focus({preventScroll:true})},350)});
+  if($("form"))drawForm(false);
+  $("open").addEventListener("click",function(e){e.preventDefault();clearInterval(vt);$("book").scrollIntoView({behavior:"smooth",block:"start"});var i=$("form")&&$("form").querySelector("input");if(i)setTimeout(function(){i.focus({preventScroll:true})},350)});
   (function(){var box=$("cal");if(!box)return;var now=new Date(),y=now.getFullYear(),mo=now.getMonth(),mons=["January","February","March","April","May","June","July","August","September","October","November","December"];
     var open={},x=new Date(now.getTime()),n=0;while(n<4){x.setDate(x.getDate()+1);if(x.getDay()!==0&&x.getDay()!==6){if(x.getMonth()===mo)open[x.getDate()]=1;n++}}
     if(Object.keys(open).length<2){mo=(mo+1)%12;if(mo===0)y++;open={};x=new Date(y,mo,1);n=0;while(n<4){if(x.getDay()!==0&&x.getDay()!==6){open[x.getDate()]=1;n++}x.setDate(x.getDate()+1)}}
