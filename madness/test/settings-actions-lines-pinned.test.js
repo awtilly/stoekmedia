@@ -304,10 +304,18 @@ test('the pasted team list: seeds 1 to 16 and the four regions in any capitals a
 
   const clean = pagesApp();
   clean.S.teams = [];
-  form(clean, { bt: 'Duke, 1, East\nHouston, 2, Midwest\n' });
+  // the same name with another seed elsewhere, and a second team in a region, are both new teams
+  form(clean, { bt: 'Duke, 1, East\nHouston, 2, Midwest\nDuke, 3, West\nAkron, 4, East\n' });
   await clean.parseBulkImport();
-  assert.equal(clean.S.teams.length, 2);
+  assert.deepEqual(clean.S.teams.map(t => t.name + ' ' + t.seed + ' ' + t.region), ['Duke 1 East', 'Houston 2 Midwest', 'Duke 3 West', 'Akron 4 East']);
   assert.equal(clean.__calls.toasts.length, 0, 'a list used completely: nothing to say');
+
+  const one = pagesApp();
+  one.S.teams = [];
+  form(one, { bt: 'Duke, 1, East\nLost, 5, Nowhere' });
+  await one.parseBulkImport();
+  assert.equal(one.S.teams.length, 1);
+  assert.equal(one.__calls.toasts.length, 1, 'a single unused line is said too');
 
   const shut = pagesApp();
   shut.S.teams = [];
