@@ -256,3 +256,21 @@ test('undo in a pool copes with a player who has no team list, and with a player
   assert.equal(left.srv.read().ds.cp, 0);
   assert.deepEqual(left.srv.read().players[1].teamIds, ['t1'], 'nobody else loses a team');
 }));
+
+test('reset in the pool kept on the phone asks first (as a dangerous question) and leaves an unstarted draft with empty rosters', () => frozen(async () => {
+  const app = draftApp(picked());
+  const asked = [];
+  let answer = false;
+  app.appConfirm = async (m, o) => { asked.push(o); return answer; };
+  await app.resetDraft();
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].danger, true);
+  assert.equal(app.S.ds.cp, 2, 'answered No: the draft stays');
+  assert.equal(app.__calls.saveState, 0);
+  answer = true;
+  await app.resetDraft();
+  assert.deepEqual([app.S.ds.order, app.S.ds.cp, app.S.ds.started, app.S.ds.complete], [[], 0, false, false]);
+  assert.deepEqual(app.S.players.map(p => p.teamIds), [[], []]);
+  assert.equal(app.clockStops, 1);
+  assert.equal(app.__calls.saveState, 1);
+}));
