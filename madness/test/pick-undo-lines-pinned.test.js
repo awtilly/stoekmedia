@@ -225,3 +225,34 @@ test('undo in the pool kept on the phone: the same, saved and drawn; nothing bef
   assert.equal(none.S.ds.cp, 0);
   assert.equal(none.__calls.saveState, 0);
 }));
+
+test('a pick in a pool: a second tap while the first is on its way is ignored; a failure without a message says "try again"', () => frozen(async () => {
+  const { app, srv } = room(state());
+  const run = app.db.runTransaction;
+  let during = null;
+  app.db.runTransaction = async fn => { during = vm.runInThisContext('_pickInFlight'); await app.pickTeam('t4'); return run(fn); };
+  await app.pickTeam('t3');
+  assert.equal(during, true, 'marked as under way while the save runs');
+  assert.equal(srv.updates.length, 1, 'the second tap wrote nothing');
+  assert.deepEqual(srv.read().players[0].teamIds, ['t3']);
+
+  const bad = room(state());
+  bad.app.db.runTransaction = async () => { throw new Error('unavailable'); };
+  await bad.app.pickTeam('t3');
+  assert.equal(bad.app.__calls.toasts.length, 1);
+  assert.match(bad.app.__calls.toasts[0], /try again/);
+  assert.equal(vm.runInThisContext('_pickInFlight'), false, 'and the next tap is accepted');
+}));
+
+test('undo in a pool copes with a player who has no team list, and with a player who has left', () => frozen(async () => {
+  const bare = room(state({ order: ['p1', 'p2'], cp: 1 }));
+  await bare.app.undoDraft();
+  assert.deepEqual(bare.app.__calls.toasts, []);
+  assert.equal(bare.srv.read().ds.cp, 0);
+
+  const left = room(state({ order: ['p9', 'p2'], cp: 1 }));
+  await left.app.undoDraft();
+  assert.deepEqual(left.app.__calls.toasts, []);
+  assert.equal(left.srv.read().ds.cp, 0);
+  assert.deepEqual(left.srv.read().players[1].teamIds, ['t1'], 'nobody else loses a team');
+}));
