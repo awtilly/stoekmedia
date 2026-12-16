@@ -324,3 +324,24 @@ test('the pasted team list: seeds 1 to 16 and the four regions in any capitals a
   await shut.parseBulkImport();
   assert.equal(shut.S.teams.length, 0, 'without the admin PIN no team is added');
 });
+
+test('the import asks about the tournament year only when the pool is on an older year', async () => {
+  const app = pagesApp();
+  const thisYear = app.tournamentYear();
+  let asked = [], answers = [];
+  app.appConfirm = async (m, o) => { asked.push(o.title); return answers.shift() || false; };
+  app.S.year = thisYear;
+  await app.importFromNCAA();
+  assert.deepEqual(asked, ['Replace Teams'], 'this year: only the replace question, answered No');
+  asked = [];
+  app.S.year = thisYear - 1;
+  await app.importFromNCAA();
+  assert.deepEqual(asked, ['Update Tournament Year', 'Replace Teams']);
+  assert.equal(app.S.year, thisYear - 1, 'answered No: the year stays');
+  assert.equal(app.__calls.saveState, 0);
+  asked = []; answers = [true];
+  await app.importFromNCAA();
+  assert.equal(app.S.year, thisYear, 'answered Update: the year moves');
+  assert.equal(app.__calls.saveState, 1);
+  assert.equal(app.S.teams.length, 64, 'and No to the replace question leaves the teams');
+});
