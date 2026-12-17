@@ -109,3 +109,19 @@ test('with no room update in between, a player the save wrote is noted as seen a
   await r.finish(1);
   assert.deepEqual(r.server().players.map(p => p.id), ['p1']);
 }));
+
+/* The other half of the same moment: a player this save lists whom the room no longer has and this screen no
+ * longer shows (removed on another phone, shown here while the save was waiting) is not written back, and the
+ * player this save is adding still goes into the room with it. */
+test('a save that drops a player removed elsewhere meanwhile still writes the player it adds', withTimers(async () => {
+  const r = stampedRoom();
+  r.deliver(r.elsewhere(room => { room.players.push(N('p2')); }));
+  r.app.S.players = r.app.S.players.concat([N('n1')]);
+  r.app._debouncedFirestoreWrite();
+  await r.fire();                                      // the save (p1, p2, n1) is on its way
+  r.deliver(r.elsewhere(room => { room.players = room.players.filter(p => p.id !== 'p2'); })); // p2 removed elsewhere, shown here
+  await r.finish(0);
+  assert.deepEqual(r.server().players.map(p => p.id).sort(), ['n1', 'p1'], 'n1 is in the room, p2 is not back');
+  r.deliver(r.now());
+  assert.deepEqual(r.app.S.players.map(p => p.id).sort(), ['n1', 'p1']);
+}));
