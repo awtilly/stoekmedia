@@ -312,6 +312,7 @@ function renderLobby(){
       <div style="margin-top:24px;border-top:1px solid var(--g200);padding-top:20px">
         <button class="btn btn-secondary" onclick="startLocal()">Play Offline Instead</button>
       </div>
+      ${legalLinksHTML()}
     </div>`;
   repositionInstallBanner();
 }
