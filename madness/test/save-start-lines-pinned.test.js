@@ -56,3 +56,23 @@ test('a refused save is forgotten before one that landed, wherever it is in the 
   save(app, 2014);
   assert.deepEqual(years(), [2002, 2003, 2004, 2005, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014], 'none refused left: the oldest goes');
 });
+
+test('a save just started is listed as not handed over, not confirmed and not held; only a save of scored finals alone counts as plain', () => {
+  const started = (change, byHand) => {
+    const app = offlineRoom();
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true, writable: true });
+    app.db = { collection: () => ({ doc: id => ({ id }) }), runTransaction: () => new Promise(() => {}) }; // never answers
+    run('_syncBase = _sharedJson(); _sharedAtSync = _syncBase; _syncedShared = JSON.parse(_syncBase); _bracketByHand = ' + (byHand ? 1 : 0) + ';');
+    run(change);
+    app._writeSharedState();
+    return JSON.parse(JSON.stringify(run('_inFlight')));
+  };
+  const setting = started('S.ub = !S.ub;').ub;
+  assert.deepEqual([setting.no, setting.sent, setting.held, setting.acked, setting.plain], [1, false, false, false, false]);
+  const firstGame = 'S.bracket.South[0] = S.teams.find(t => t.region === "South" && t.seed === 1).id;';
+  const final = started(firstGame).bracket;
+  assert.deepEqual([final.sent, final.held, final.acked, final.plain], [false, false, false, true]);
+  assert.equal(started(firstGame, true).bracket.plain, false, 'a winner set by hand is on its way');
+  assert.equal(started(firstGame + ' S.ub = !S.ub;').bracket.plain, false, 'a setting goes with it');
+  run('_inFlight = {}; _bracketByHand = 0;');
+});
