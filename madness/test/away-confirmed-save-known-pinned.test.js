@@ -87,3 +87,14 @@ test('a save confirmed after Home and back does not tell the new visit which pla
   assert.deepEqual(r.server().players.map(p => p.id).sort(), ['n1', 'p1'], 'the save still lands');
   assert.equal(vm.runInThisContext('_lastSnapshotPlayerIds'), null, 'known to the new visit only from a room update');
 }));
+
+test('a save confirmed after Home keeps the players that visit already knew, also one this save removed', withTimers(async () => {
+  const r = stampedRoom();
+  r.deliver(r.elsewhere(room => { room.players.push(N('p2')); }));
+  r.app.S.players = r.app.S.players.filter(p => p.id !== 'p2'); // p2 is removed here
+  r.app._debouncedFirestoreWrite();
+  await r.fire();
+  r.app.roomId = null;                                 // Home: no room on the screen, the visit number unchanged
+  await r.finish(0);
+  assert.deepEqual(vm.runInThisContext('_lastSnapshotPlayerIds').slice().sort(), ['p1', 'p2']);
+}));
