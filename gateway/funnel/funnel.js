@@ -9,16 +9,27 @@ var SEG={
   office:{label:"Office and commercial",prop:"Office",
     line:"If you manage a commercial building in St. Louis and you're still chasing your security company for reports, we want to walk your site with you and put the plan in writing.",
     head:"If you manage a commercial building in St. Louis, start here.",
+    sub:"Officers for office, industrial and multi-tenant buildings, and a report you can see every morning.",open:"You manage a commercial building. Here's how we'd run your posts.",ack:"You asked about security for your commercial building.",
     hook:"Still chasing your security company for reports?",g1:"Security for St. Louis Commercial Buildings",q:"commercial security guard company st louis",aud:"property and facility managers in St. Louis",sample:{sites:"2 buildings, lobby desk 7am to 7pm weekdays",pain:2}},
   industrial:{label:"Industrial and warehouse",prop:"Industrial or warehouse",
     line:"If you run a warehouse, plant or yard in St. Louis and your gatehouse depends on whoever shows up tonight, we want to walk your site with you and put the plan in writing.",
     head:"If you run a warehouse, plant or yard in St. Louis, start here.",
+    sub:"Gatehouse officers who check every vehicle and visitor in and out, and log every entry.",open:"You asked about your gate. Here's how we staff a gatehouse.",ack:"You asked about officers for your gate.",
     hook:"Running a gatehouse? Here's what a good one looks like.",g1:"Gatehouse and Armed Security, St. Louis",q:"warehouse security guards st louis",aud:"facility and operations managers in St. Louis",sample:{sites:"1 plant, gatehouse 24/7",pain:1}},
   health:{label:"Healthcare",prop:"Medical",
     line:"If you manage a medical facility in St. Louis and you're tired of meeting a new officer every few weeks, we want to walk your site with you and put the plan in writing.",
     head:"If you manage a medical facility in St. Louis, start here.",
-    hook:"Still meeting a new officer at your front desk every few weeks?",g1:"Security for St. Louis Medical Facilities",q:"medical facility security officers st louis",aud:"practice and facility managers in St. Louis",sample:{sites:"1 clinic, front desk 6am to 10pm",pain:0}}
+    sub:"The same officers at your front desk, so your staff and patients know them.",open:"You manage a medical facility. Here's how we'd run your front desk.",ack:"You asked about security for your medical facility.",
+    hook:"Still meeting a new officer at your front desk every few weeks?",g1:"Security for St. Louis Medical Facilities",q:"medical facility security officers st louis",aud:"practice and facility managers in St. Louis",sample:{sites:"1 clinic, front desk 6am to 10pm",pain:0}},
+  armed:{label:"Armed officers",prop:"",
+    line:"If your St. Louis property needs an armed officer at the door, we want to walk your site with you and put the plan in writing.",
+    head:"If your St. Louis property needs an armed officer, start here.",
+    sub:"Armed, uniformed, licensed officers for commercial sites, with a supervisor you can reach.",open:"You asked about armed officers. Here's how we staff an armed post.",ack:"You asked about armed officers.",
+    hook:"Need an armed officer on site? Here's how a professional armed post runs.",g1:"Armed Security Officers St. Louis",q:"armed security guard company st louis",aud:"property and facility managers in St. Louis",sample:{sites:"1 building, armed officer at the entrance 6pm to 6am",pain:3}}
 };
+/* The baton pass: every ad links to start/?s=<ad group>&c=<channel>. The page repeats the ad's promise in its headline,
+   the line under it and the video's opening line; the thank-you and the first text and email open on it too.
+   The same two values go to the lead form as ad_group and ad_channel, so the salesperson sees which ad the lead clicked. */
 var DEFAULT_HEAD="If you manage security for a St. Louis property, start here.";
 var PAINS=[
  {opt:"A different officer every few weeks",short:"a different officer every few weeks",reply:"You said a different officer every few weeks. That usually means nobody at the post knows your building or your people. With us, you meet the officer for your front desk before they start."},
@@ -60,10 +71,11 @@ var HOOKS=[
  {a:"Second opinion",t:"Already have a security company? Here's what a second opinion looks like.",s:"pm"},
  {a:"Brand",t:"St. Louis-built. Family-run. Always answering. Here's what that looks like on your site.",s:"pm"},
  {a:"Services",t:"Armed or unarmed, a gatehouse or a front desk: here's how we'd staff your site.",s:"industrial"},
+ {a:"Armed officers",t:"Need an armed officer on site? Here's how a professional armed post runs.",s:"armed"},
  {a:"Old way, disowned",t:"Buying security shouldn't start with a tour of everything that could go wrong.",s:"pm"},
  {a:"Buyer's voice",t:"Ever looked at your front-desk officer and thought, “I haven't met this one”?",s:"pm"}
 ];
-var TRIG={office:"If you just took over a building in St. Louis, we want to give you a second opinion on the security you inherited.",industrial:"If you're opening a new site in St. Louis, we want to walk it with you and staff the gate before day one.",health:"If your security contract is up for renewal, we want to give you a second opinion before you sign again.",pm:"If your security contract is up for renewal, we want to give you a second opinion before you sign again."};
+var TRIG={office:"If you just took over a building in St. Louis, we want to give you a second opinion on the security you inherited.",industrial:"If you're opening a new site in St. Louis, we want to walk it with you and staff the gate before day one.",health:"If your security contract is up for renewal, we want to give you a second opinion before you sign again.",pm:"If your security contract is up for renewal, we want to give you a second opinion before you sign again.",armed:"If your property's risk just changed, we want to walk it with you and tell you honestly whether it needs an armed officer."};
 if(page==="hub"){
   var cur=SEG[segKey]?segKey:"pm";
   var draw=function(){
@@ -87,6 +99,8 @@ if(page==="hub"){
 if(page==="start"){
   var s=SEG[segKey];
   $("headline").textContent=s?s.head:DEFAULT_HEAD;
+  if(s&&s.sub&&$("sub"))$("sub").textContent=s.sub+" "+$("sub").textContent;
+  if(s&&s.open){VIDEO=[s.open].concat(VIDEO);$("cap").textContent=s.open}
   var cap=$("cap"),play=$("play"),vt;
   play.addEventListener("click",function(){var i=0;play.hidden=true;cap.textContent="“"+VIDEO[0]+"”";clearInterval(vt);vt=setInterval(function(){i++;if(i>=VIDEO.length){clearInterval(vt);cap.textContent="Video 1 runs about two and a half minutes.";play.hidden=false;return}cap.textContent="“"+VIDEO[i]+"”"},3400)});
   var a=store("gw-answers")||{};if(a.sample)a={};if(s&&!a.prop)a.prop=s.prop;
@@ -132,7 +146,8 @@ if(page==="start"){
 if(page==="thanks"){
   var t=answers(),p=PAINS[t.pain]||PAINS[3];
   $("hello").textContent="Thanks, "+t.name+". We'll call you shortly.";
-  $("reply").textContent=p.reply+ASK;
+  var ts=SEG[segKey],tack=ts&&ts.ack?ts.ack+" ":"";
+  $("reply").textContent=tack+p.reply+ASK;
   var drawSlots=function(){var b=store("gw-booked"),box=$("slots");box.textContent="";slots().forEach(function(x){box.appendChild(el("button",{type:"button","class":"slot","aria-pressed":String(b===x),text:x,on:{click:function(){store("gw-booked",x);drawSlots()}}}))});
     $("slotlabel").textContent=b?"You're booked: "+b:"Or pick a time that suits you:";
     $("booked").hidden=!b;if(b)$("booked").textContent="Booked. We've sent a confirmation with a short video on how we work.";};
@@ -144,9 +159,10 @@ if(page==="thanks"){
 if(page==="messages"){
   var m=answers(),mp=PAINS[m.pain]||PAINS[3],b=store("gw-booked")||slots()[0];
   var L=function(t){return el("span",{"class":"lnk",text:t})};
+  var ms=SEG[segKey],mack=ms&&ms.ack?ms.ack+" ":"";
   var steps=[
-   {when:"Under a minute after the form",kind:"Text",body:[mp.reply+ASK+" ",L("Pick a time")]},
-   {when:"Same minute",kind:"Email",subj:"Your security setup, "+m.name,body:["Hi "+m.name+",\n\n"+mp.reply+"\n\nHere's a short video on how we work: ",L("Watch (2½ minutes)"),"\n\nIf it's easier than waiting for our call, ",L("pick a time here"),".\n\nGateway Security, St. Louis"]},
+   {when:"Under a minute after the form",kind:"Text",body:[mack+mp.reply+ASK+" ",L("Pick a time")]},
+   {when:"Same minute",kind:"Email",subj:"Your security setup, "+m.name,body:["Hi "+m.name+",\n\n"+mack+mp.reply+"\n\nHere's a short video on how we work: ",L("Watch (2½ minutes)"),"\n\nIf it's easier than waiting for our call, ",L("pick a time here"),".\n\nGateway Security, St. Louis"]},
    {when:"Within 5 minutes · if they miss our call",kind:"Voicemail",body:["Hi "+m.name+", it's (salesperson) with Gateway Security here in St. Louis. You sent us "+m.sites+" and said "+mp.short+" sounded most like yours. That's what we'd look at first on a walk. I'll try you again this afternoon, or call me at this number."]},
    {when:"Right after the missed call",kind:"Text",body:["Sorry we missed you, "+m.name+". No need to call back. ",L("Pick a time"),", or reply here with what works."]},
    {when:"When they book",kind:"Text",body:["You're set for "+b+". Before we talk, here's how Gateway works, in two and a half minutes: ",L("Watch the video"),"\n\nReply with your site count and we'll come ready."]},

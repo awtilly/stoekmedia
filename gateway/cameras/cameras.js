@@ -14,24 +14,37 @@ var SEG={
   site:{label:"Job sites",what:"Job site",
     line:"If your St. Louis job site sits empty every night and weekend, we'll have a camera unit watching it within "+CFG.setup+". No power or Wi-Fi needed.",
     head:"Your job site, watched every night. Live in "+CFG.setup+".",
+    open:"This is what watches your job site when the crew goes home.",
     hook:"Your job site sits empty from Christmas to New Year's. Who's watching it?",
     g1:"Job Site Camera Trailers St. Louis",q:"construction site security camera rental st louis",aud:"builders and contractors in St. Louis"},
   dealer:{label:"Car and equipment lots",what:"Car or equipment lot",
     line:"If you run a car or equipment lot in St. Louis, this unit watches every row after close, talks to anyone who shouldn't be there, and calls us.",
     head:"Your lot, watched after close. Live in "+CFG.setup+".",
+    open:"This is what watches your lot after you close.",
     hook:"Car dealers: someone's checking your door handles at 2 a.m.",
     g1:"Dealer Lot Security Cameras St. Louis",q:"car lot security camera st louis",aud:"dealership and yard managers in St. Louis"},
   lot:{label:"Parking lots and properties",what:"Parking lot or property",
     line:"If you manage a St. Louis property with one lot that's always the problem, a camera unit there costs a fraction of a night guard.",
-    head:"The lot that's always the problem, watched every night.",
+    head:"If you manage a parking lot in St. Louis: the whole lot, watched every night.",
+    sub:"A mobile AI camera unit that watches every row, with no wiring and no construction.",open:"This is what watches your whole parking lot at night.",
     hook:"Property managers: got one lot that's always the problem?",
     g1:"Parking Lot Camera Units St. Louis",q:"parking lot security camera trailer st louis",aud:"property managers in St. Louis"},
   event:{label:"Events",what:"Event",
     line:"Running an event in St. Louis? We'll put a camera unit at your gate and one in your parking, for the weekend or the season.",
-    head:"Cameras at your gate and in your parking, for the event.",
+    head:"Camera units for your St. Louis event: the grounds, the gate and the parking.",
+    sub:"Delivered, set up and picked up. Rent by the day, the week or the month.",open:"This is what watches your event, from the gate to the parking.",term:"By the day, week or month",
     hook:"Running an event in St. Louis this spring? Here's the parking lot plan.",
-    g1:"Event Security Camera Rental St. Louis",q:"event security camera rental st louis",aud:"event organizers in St. Louis"}
+    g1:"Event Security Camera Rental St. Louis",q:"event security camera rental st louis",aud:"event organizers in St. Louis"},
+  combo:{label:"Guards plus cameras",what:"Parking lot or property",
+    line:"For St. Louis property managers: officers on site and a mobile AI camera unit on watch, from one local company. One contact, one report, one bill.",
+    head:"Officers on site and a camera unit on watch, from one St. Louis company.",
+    sub:"Add a camera unit to any post. One contact, one report, one bill.",open:"This is the camera unit that works alongside your officers.",
+    hook:"Property managers: your officer can't be in the lot and the lobby at once.",
+    g1:"Guards and Camera Units St. Louis",q:"security guards and cameras st louis",aud:"property managers in St. Louis"}
 };
+/* The baton pass: every ad links to start/?s=<ad group>&c=<channel>. The page repeats the ad's promise in its headline,
+   the line under it and the video's opening line, and the first text names what they asked about.
+   When the lead form is connected, send the same two values as ad_group and ad_channel. */
 var DEFAULT_HEAD="A camera unit on your lot in "+CFG.setup+". No power. No Wi-Fi. No guard bill.";
 var WHATS=["Job site","Car or equipment lot","Parking lot or property","Event","Something else"];
 var WHEN=["This week","In the next month","For an event on a set date","Just pricing for now"];
@@ -49,7 +62,7 @@ var REPLY={
  "Event":"For events we put one unit at the gate and one in the parking, and pick both up after.",
  "Something else":"Tell us more on the call and we'll say straight away if a unit fits."
 };
-var VIDEO=["This is a "+CFG.brand+" camera unit. It needs no power and no Wi-Fi.","We set it up on your lot in "+CFG.setup+", and it watches all night, every night.","When someone walks onto your lot after hours, the lights flash and it talks to them.","We're a St. Louis guard company. When the camera sees something, we can send a person."];
+var VIDEO=["This is a "+CFG.brand+" mobile AI camera unit. It needs no power and no Wi-Fi.","We set it up on your lot in "+CFG.setup+", and it watches all night, every night.","When someone walks onto your lot after hours, the lights flash and it talks to them.","We're a St. Louis guard company. When the camera sees something, we can send a person."];
 
 var qs=new URLSearchParams(location.search);
 function bag(){try{var o=JSON.parse(window.name||"{}");return o&&o.gw?o:{gw:1}}catch(e){return{gw:1}}}
@@ -78,7 +91,8 @@ var HOOKS=[
  {a:"Why us",t:"We're a guard company. Here's why we started renting cameras.",s:"lot"},
  {a:"Old cameras",t:"Most cameras record the theft. This one tries to stop it.",s:"dealer"},
  {a:"Copper",t:"Copper doesn't walk off in daylight. Here's who's watching at night.",s:"site"},
- {a:"Insurance",t:"One stolen skid steer costs more than a year of this.",s:"site"}
+ {a:"Insurance",t:"One stolen skid steer costs more than a year of this.",s:"site"},
+ {a:"Guards plus cameras",t:"Property managers: your officer can't be in the lot and the lobby at once.",s:"combo"}
 ];
 if(page==="hub"){
   var cur=SEG[segKey]?segKey:"site";
@@ -102,6 +116,9 @@ if(page==="hub"){
 if(page==="start"){
   var s=SEG[segKey];
   $("headline").textContent=s?s.head:DEFAULT_HEAD;
+  if(s&&s.sub&&$("sub"))$("sub").insertBefore(document.createTextNode(s.sub+" "),$("sub").firstChild);
+  if(s&&s.term&&$("term"))$("term").textContent=s.term;
+  if(s&&s.open){VIDEO=[s.open].concat(VIDEO);$("cap").textContent=s.open}
   var cap=$("cap"),play=$("play"),vt;
   play.addEventListener("click",function(){var i=0;play.hidden=true;cap.textContent="“"+VIDEO[0]+"”";clearInterval(vt);vt=setInterval(function(){i++;if(i>=VIDEO.length){clearInterval(vt);cap.textContent="The camera video runs about 75 seconds.";play.hidden=false;return}cap.textContent="“"+VIDEO[i]+"”"},3400)});
   var a=store("gc-answers")||{};if(a.sample)a={};if(s&&!a.what)a.what=s.what;
