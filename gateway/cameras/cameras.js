@@ -145,7 +145,7 @@ if(page==="start"){
     f.addEventListener("submit",function(e){e.preventDefault();if(!cur.ok()){warn.textContent=cur.bad||"Answer this one to continue.";return}if(last){store("gc-answers",a);store("gc-booked",null);location.href="../thanks/"}else{step++;drawForm(true)}});
     box.appendChild(f);fit();if(focus){var first=f.querySelector("input");if(first&&first.type!=="radio")first.focus({preventScroll:true});$("book").scrollIntoView({block:"nearest"})}
   }
-  drawForm(false);
+  if($("form"))drawForm(false);
   $("open").addEventListener("click",function(e){e.preventDefault();clearInterval(vt);$("book").scrollIntoView({behavior:"smooth",block:"start"})});
 }
 

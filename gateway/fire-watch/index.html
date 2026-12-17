@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
 <title>Gateway Security · Fire watch in St. Louis</title>
-<link rel="stylesheet" href="../funnel/funnel.css?v=1217a">
-<link rel="stylesheet" href="../cameras/cameras.css?v=1217a">
+<link rel="stylesheet" href="../funnel/funnel.css?v=1217b">
+<link rel="stylesheet" href="../cameras/cameras.css?v=1217b">
 </head>
 <body data-page="fire">
 <header class="top"><a class="name" href="/gateway/fire-watch/">Gateway <b>Security</b></a><span class="tel">St. Louis · (314) 555-0100</span></header>
@@ -51,45 +51,22 @@
     </div>
     <div class="book card" id="book">
       <div class="bookhead"><b>Need a fire watch?</b><span>Five quick fields. We call you within 5 minutes.</span></div>
-      <form class="card" id="fw" novalidate>
-        <div class="q">
-          <label class="main" for="fw-name">First name</label><input id="fw-name" type="text" autocomplete="given-name">
-          <label class="main" for="fw-where">Building address</label><input id="fw-where" type="text" autocomplete="street-address">
-          <fieldset><legend>What's down?</legend>
-            <label class="opt"><input type="radio" name="down" value="Sprinkler system">Sprinkler system</label>
-            <label class="opt"><input type="radio" name="down" value="Fire alarm">Fire alarm</label>
-            <label class="opt"><input type="radio" name="down" value="Both">Both</label>
-            <label class="opt"><input type="radio" name="down" value="Hot work">Hot work on a job site</label>
-          </fieldset>
-          <fieldset><legend>When do you need someone?</legend>
-            <label class="opt"><input type="radio" name="when" value="Right now">Right now</label>
-            <label class="opt"><input type="radio" name="when" value="Later today">Later today</label>
-            <label class="opt"><input type="radio" name="when" value="A set date">A set date</label>
-          </fieldset>
-          <label class="main" for="fw-phone">Best phone number</label><input id="fw-phone" type="tel" autocomplete="tel">
-        </div>
-        <p class="consent">By sending this, you agree that Gateway Security may call and text you at this number about your request. Message and data rates may apply. Reply STOP to opt out.</p>
-        <p class="warn" id="fw-warn" role="status"></p>
-        <button class="btn gold block" type="submit">Call me now</button>
-      </form>
-      <div class="done" id="fw-done" hidden></div>
+      <iframe data-src="https://api.leadconnectorhq.com/widget/form/5g2SKwezfXtx9HKDThdC" style="width:100%;height:100%;min-height:760px;border:none;border-radius:3px" id="inline-5g2SKwezfXtx9HKDThdC" data-layout="{'id':'INLINE'}" data-trigger-type="alwaysShow" data-trigger-value="" data-activation-type="alwaysActivated" data-activation-value="" data-deactivation-type="neverDeactivate" data-deactivation-value="" data-form-name="Gateway fire watch request" data-height="760" data-layout-iframe-id="inline-5g2SKwezfXtx9HKDThdC" data-form-id="5g2SKwezfXtx9HKDThdC" title="Fire watch request"></iframe>
+      <script>
+      /* Tell the lead form which ad group and channel the visitor came from (hidden fields ad_group and ad_channel).
+         ad_group is always sent, and is worded to finish the sentence "You asked about ...". */
+      (function(){var f=document.getElementById("inline-5g2SKwezfXtx9HKDThdC"),q=new URLSearchParams(location.search),o=new URLSearchParams();
+        function kept(k){try{var r=sessionStorage.getItem(k);return r?JSON.parse(r):""}catch(e){return ""}}
+        var G={};
+        var s=q.get("s")||kept("gw-none")||"",c=q.get("c")||kept("gw-ch")||"";
+        o.set("ad_group",G[s]||"a fire watch");if(/^[a-z]{2,12}$/.test(c))o.set("ad_channel",c);
+        q.forEach(function(v,k){if(/^utm_[a-z]+$/.test(k))o.set(k,v)});
+        f.src=f.getAttribute("data-src")+"?"+o.toString()})();
+      </script>
+      <script src="https://link.msgsndr.com/js/form_embed.js"></script>
     </div>
   </div>
 </main>
-<footer><span>Preview of the Gateway Security fire watch page. The form is not connected yet: nothing you enter is sent or saved. Words in [brackets] wait on leadership.</span><span class="other">Other funnels: <a href="/gateway/funnel/">Guards</a> · <a href="/gateway/cameras/">Camera units</a></span></footer>
-<script>
-(function(){
-  var f=document.getElementById("fw");
-  f.addEventListener("change",function(e){if(e.target.type!=="radio")return;var all=f.querySelectorAll('input[name="'+e.target.name+'"]');for(var i=0;i<all.length;i++)all[i].parentNode.className="opt"+(all[i].checked?" sel":"")});
-  f.addEventListener("submit",function(e){e.preventDefault();
-    var v=function(id){return (document.getElementById(id).value||"").trim()},r=function(n){var x=f.querySelector('input[name="'+n+'"]:checked');return x?x.value:""};
-    var w=document.getElementById("fw-warn");
-    if(!v("fw-name")||!v("fw-where")||!r("down")||!r("when")){w.textContent="Fill in each field so we can send the right officer.";return}
-    if(v("fw-phone").replace(/\D/g,"").length<10){w.textContent="Add a 10-digit phone number so we can call you.";return}
-    f.hidden=true;var d=document.getElementById("fw-done");d.hidden=false;
-    d.textContent="Thanks, "+v("fw-name")+". We're calling you now about "+v("fw-where")+" ("+r("down").toLowerCase()+", "+r("when").toLowerCase()+"). If you miss us, call (314) 555-0100.";
-  });
-})();
-</script>
+<footer><span>Preview of the Gateway Security fire watch page. The form on this page is live: it sends your details to Gateway Security. Words in [brackets] wait on leadership.</span><span class="other">Other funnels: <a href="/gateway/funnel/">Guards</a> · <a href="/gateway/cameras/">Camera units</a></span></footer>
 </body>
 </html>
