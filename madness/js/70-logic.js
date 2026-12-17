@@ -36,6 +36,16 @@ function teamEditBlockedReason(){
 function teamInSlot(seed, region){
   return (S.teams || []).find(t => Number(t.seed) === Number(seed) && t.region === region) || null;
 }
+/* The draft's turns are counted when it starts: one per team loaded then. "Add Team" and the bulk list still take
+ * teams during a draft and after it, and said nothing: the draft then ends with as many teams left over as were
+ * added (the bracket shows them, they score for nobody). Returns the sentence to show after such an add, or ''. */
+function teamsBeyondDraftNote(){
+  const ds = S.ds;
+  if(!ds || !ds.started || !Array.isArray(ds.order)) return '';
+  const total = (S.teams || []).length, over = total - ds.order.length;
+  if(over <= 0) return '';
+  return 'This draft has ' + ds.order.length + ' picks for ' + total + ' teams now: ' + over + ' team' + (over === 1 ? '' : 's') + ' will be left undrafted. To draft them all, reset the draft.';
+}
 /* Team logos are the schools' marks, not ours to ship; the app renders none (seed badge + name instead).
  * Rooms imported before the NCAA.com switch still carry ESPN logo URLs in state; they are ignored. */
 function teamLogoHTML(t, size) { // eslint-disable-line no-unused-vars
