@@ -67,13 +67,15 @@ const N = id => ({ id, name: id, teamIds: [] });
 
 /* What a confirmed save leaves behind. A line-by-line check found two lines of it that no test looked at. */
 const run = code => vm.runInThisContext(code);
+/** A fresh room; the note about refused adds is kept from test to test in one file, so it is emptied here. */
+const room = () => { run('_refusedAdds = {};'); return stampedRoom(); };
 /** The screen's bracket with a winner in the first South game. */
 const withWinner = app => { const br = JSON.parse(JSON.stringify(app.S.bracket)); br.South[0] = 't1'; return br; };
 
 /* Saves refused in a row are counted, and after too many the phone stops retrying. A confirmed save starts the
  * count again at zero. */
 test('a confirmed save sets the count of refused saves back to zero', withTimers(async () => {
-  const r = stampedRoom();
+  const r = room();
   run('_writeRetries = 4;');                           // as after four refused saves in a row
   r.set('ub', false);
   await r.fire();
@@ -86,7 +88,7 @@ test('a confirmed save sets the count of refused saves back to zero', withTimers
  * bracket goes out as this screen has it). An OLDER save being confirmed says nothing about the tap: neither one
  * that carried no bracket at all, nor one that carried an earlier bracket change. */
 test('a hand tap on the bracket is still remembered when an older save without a bracket is confirmed', withTimers(async () => {
-  const r = stampedRoom();
+  const r = room();
   run('_bracketByHand = 0;');
   r.set('ub', false);
   await r.fire();                                      // save 1 is on its way
@@ -98,7 +100,7 @@ test('a hand tap on the bracket is still remembered when an older save without a
 }));
 
 test('a hand tap on the bracket is still remembered when an older save with a bracket change is confirmed', withTimers(async () => {
-  const r = stampedRoom();
+  const r = room();
   run('_bracketByHand = 0;');
   r.set('bracket', withWinner(r.app)); // not a hand tap (a final filled in by a score check)
   await r.fire();                                      // save 1 carries the bracket
@@ -111,7 +113,7 @@ test('a hand tap on the bracket is still remembered when an older save with a br
 }));
 
 test('the hand tap is forgotten once the save that carries it is confirmed', withTimers(async () => {
-  const r = stampedRoom();
+  const r = room();
   run('_bracketByHand = 0;');
   run('_bracketTappedByHand();');
   r.set('bracket', withWinner(r.app));
@@ -124,7 +126,7 @@ test('the hand tap is forgotten once the save that carries it is confirmed', wit
 /* A save that was refused leaves a note about the players it was adding (it may have landed after all). A later
  * save of this phone that lists them and is confirmed settles it: they are in the room for certain, the note goes. */
 test('a confirmed save that lists a player a refused save was adding forgets the refusal', withTimers(async () => {
-  const r = stampedRoom();
+  const r = room();
   r.app.S.players = r.app.S.players.concat([N('n1')]);
   r.app._debouncedFirestoreWrite();
   await r.fire();
@@ -144,7 +146,7 @@ test('a confirmed save that lists a player a refused save was adding forgets the
  * way is no longer "on its way"; it is noted as taken off here, so that the update that brings it does not put it
  * back on the screen. */
 test('an add still on the screen at its confirmation waits for its room update, counted from zero', withTimers(async () => {
-  const r = stampedRoom();
+  const r = room();
   r.app.S.players = r.app.S.players.concat([N('n1')]);
   r.app._debouncedFirestoreWrite();
   await r.fire();
@@ -155,7 +157,7 @@ test('an add still on the screen at its confirmation waits for its room update, 
 }));
 
 test('an add taken off this screen before its confirmation is noted as taken off here', withTimers(async () => {
-  const r = stampedRoom();
+  const r = room();
   r.app.S.players = r.app.S.players.concat([N('n1')]);
   r.app._debouncedFirestoreWrite();
   await r.fire();
@@ -167,4 +169,16 @@ test('an add taken off this screen before its confirmation is noted as taken off
   assert.equal(run('_rosterGone.n1'), 3);
   r.deliver(r.now());                                  // the room, with n1 in it
   assert.deepEqual(r.app.S.players.map(p => p.id), ['p1'], 'n1 does not come back onto this screen');
+}));
+
+/* The note is for a save that was refused: it may have landed all the same. A save the busy room never let through
+ * (every try lost the race) did not land, and leaves no note. */
+test('a save the busy room never let through leaves no refusal note', withTimers(async () => {
+  const r = room();
+  r.app.S.players = r.app.S.players.concat([N('n1')]);
+  r.app._debouncedFirestoreWrite();
+  await r.fire();
+  await r.refuse(0, 'aborted');
+  assert.deepEqual(run('_refusedAdds'), {});
+  assert.deepEqual(r.app.S.players.map(p => p.id), ['p1', 'n1'], 'the player stays on this screen');
 }));
