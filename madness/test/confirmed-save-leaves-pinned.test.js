@@ -120,3 +120,51 @@ test('the hand tap is forgotten once the save that carries it is confirmed', wit
   await r.finish(0);
   assert.equal(run('_bracketByHand'), 0);
 }));
+
+/* A save that was refused leaves a note about the players it was adding (it may have landed after all). A later
+ * save of this phone that lists them and is confirmed settles it: they are in the room for certain, the note goes. */
+test('a confirmed save that lists a player a refused save was adding forgets the refusal', withTimers(async () => {
+  const r = stampedRoom();
+  r.app.S.players = r.app.S.players.concat([N('n1')]);
+  r.app._debouncedFirestoreWrite();
+  await r.fire();
+  await r.refuse(0);
+  assert.deepEqual(run('_refusedAdds'), { n1: true });
+  assert.deepEqual(r.app.S.players.map(p => p.id), ['p1', 'n1'], 'still on this screen');
+  r.set('ub', false);
+  await r.fire();
+  assert.equal(r.txs.length, 2);
+  await r.finish(1);
+  assert.deepEqual(r.server().players.map(p => p.id), ['p1', 'n1']);
+  assert.deepEqual(run('_refusedAdds'), {});
+}));
+
+/* The adds a confirmed save carried. One still on this screen waits for the room update that shows it (counted
+ * from zero: three updates without a time stamp end the wait). One taken off this screen while the save was on its
+ * way is no longer "on its way"; it is noted as taken off here, so that the update that brings it does not put it
+ * back on the screen. */
+test('an add still on the screen at its confirmation waits for its room update, counted from zero', withTimers(async () => {
+  const r = stampedRoom();
+  r.app.S.players = r.app.S.players.concat([N('n1')]);
+  r.app._debouncedFirestoreWrite();
+  await r.fire();
+  await r.finish(0);
+  assert.equal(run('_rosterInFlight.n1'), run('_rosterAcked.n1.no'));
+  assert.equal(run('_rosterAcked.n1.bare'), 0);
+  assert.equal(run('"n1" in _rosterGone'), false);
+}));
+
+test('an add taken off this screen before its confirmation is noted as taken off here', withTimers(async () => {
+  const r = stampedRoom();
+  r.app.S.players = r.app.S.players.concat([N('n1')]);
+  r.app._debouncedFirestoreWrite();
+  await r.fire();
+  r.txs[0].go(); await r.flush();                      // the save has read the room and built what it writes (p1, n1)
+  r.app.S.players = r.app.S.players.filter(p => p.id !== 'n1');
+  await r.finish(0);
+  assert.equal(run('"n1" in _rosterInFlight'), false);
+  assert.equal(run('"n1" in _rosterAcked'), false);
+  assert.equal(run('_rosterGone.n1'), 3);
+  r.deliver(r.now());                                  // the room, with n1 in it
+  assert.deepEqual(r.app.S.players.map(p => p.id), ['p1'], 'n1 does not come back onto this screen');
+}));
