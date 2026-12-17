@@ -25,7 +25,12 @@ var SEG={
     line:"If your St. Louis property needs an armed officer at the door, we want to walk your site with you and put the plan in writing.",
     head:"If your St. Louis property needs an armed officer, start here.",
     sub:"Armed, uniformed, licensed officers for commercial sites, with a supervisor you can reach.",open:"You asked about armed officers. Here's how we staff an armed post.",ack:"You asked about armed officers.",
-    hook:"Need an armed officer on site? Here's how a professional armed post runs.",g1:"Armed Security Officers St. Louis",q:"armed security guard company st louis",aud:"property and facility managers in St. Louis",sample:{sites:"1 building, armed officer at the entrance 6pm to 6am",pain:3}}
+    hook:"Need an armed officer on site? Here's how a professional armed post runs.",g1:"Armed Security Officers St. Louis",q:"armed security guard company st louis",aud:"property and facility managers in St. Louis",sample:{sites:"1 building, armed officer at the entrance 6pm to 6am",pain:3}},
+  firewatch:{label:"Fire watch",prop:"",url:"../fire-watch/",
+    line:"Sprinkler or alarm system out of service? Your building may need a fire watch until it is fixed. Gateway officers walk the rounds and keep the written log.",
+    head:"Sprinkler or alarm down? Start your fire watch here.",
+    sub:"Licensed officers, day or night, who walk the rounds and keep the written log the fire marshal asks for.",open:"You asked about a fire watch. Here's how fast we can have an officer walking your building.",ack:"You asked about a fire watch.",
+    hook:"Sprinkler or alarm down? Here's what the fire marshal expects tonight.",g1:"Fire Watch Officers St. Louis",q:"fire watch services st louis",aud:"property and facility managers in St. Louis",sample:{sites:"1 building, sprinkler system down, starting tonight",pain:4}}
 };
 /* The baton pass: every ad links to start/?s=<ad group>&c=<channel>. The page repeats the ad's promise in its headline,
    the line under it and the video's opening line; the thank-you and the first text and email open on it too.
@@ -72,17 +77,18 @@ var HOOKS=[
  {a:"Brand",t:"St. Louis-built. Family-run. Always answering. Here's what that looks like on your site.",s:"pm"},
  {a:"Services",t:"Armed or unarmed, a gatehouse or a front desk: here's how we'd staff your site.",s:"industrial"},
  {a:"Armed officers",t:"Need an armed officer on site? Here's how a professional armed post runs.",s:"armed"},
+ {a:"Fire watch",t:"Sprinkler or alarm down? Here's what the fire marshal expects tonight.",s:"firewatch"},
  {a:"Old way, disowned",t:"Buying security shouldn't start with a tour of everything that could go wrong.",s:"pm"},
  {a:"Buyer's voice",t:"Ever looked at your front-desk officer and thought, “I haven't met this one”?",s:"pm"}
 ];
-var TRIG={office:"If you just took over a building in St. Louis, we want to give you a second opinion on the security you inherited.",industrial:"If you're opening a new site in St. Louis, we want to walk it with you and staff the gate before day one.",health:"If your security contract is up for renewal, we want to give you a second opinion before you sign again.",pm:"If your security contract is up for renewal, we want to give you a second opinion before you sign again.",armed:"If your property's risk just changed, we want to walk it with you and tell you honestly whether it needs an armed officer."};
+var TRIG={office:"If you just took over a building in St. Louis, we want to give you a second opinion on the security you inherited.",industrial:"If you're opening a new site in St. Louis, we want to walk it with you and staff the gate before day one.",health:"If your security contract is up for renewal, we want to give you a second opinion before you sign again.",pm:"If your security contract is up for renewal, we want to give you a second opinion before you sign again.",firewatch:"If your sprinkler or alarm system is down for repair, we can have a fire watch officer walking your building tonight.",armed:"If your property's risk just changed, we want to walk it with you and tell you honestly whether it needs an armed officer."};
 if(page==="hub"){
   var cur=SEG[segKey]?segKey:"pm";
   var draw=function(){
     var tabs=$("tabs");tabs.textContent="";
     Object.keys(SEG).forEach(function(k){tabs.appendChild(el("button",{type:"button","class":"tab","aria-pressed":String(k===cur),text:SEG[k].label,on:{click:function(){cur=k;draw()}}}))});
     var s=SEG[cur],ads=$("ads");ads.textContent="";
-    var href=function(c){return "start/?s="+cur+"&c="+c};
+    var href=function(c){return s.url?s.url+"?c="+c:"start/?s="+cur+"&c="+c};
     var who=function(sub){return el("div",{"class":"who"},[el("div",{"class":"logo",text:"G"}),el("div",null,[el("strong",{text:"Gateway Security"}),el("small",{text:sub})])])};
     var bar=function(cta){return el("div",{"class":"bar"},[el("span",{text:"Gateway Security · St. Louis"}),el("span",{"class":"go",text:cta||"Learn more"})])};
     ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"Facebook feed"}),el("a",{"class":"ad",href:href("meta")},[who("Sponsored"),el("div",{"class":"post",text:"Two and a half minutes on how we'd run your posts. No sales visit, no pressure."}),el("div",{"class":"blackcard",text:s.line}),bar("Learn more")])]));
@@ -92,7 +98,7 @@ if(page==="hub"){
     ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"LinkedIn · trigger event"}),el("a",{"class":"ad",href:href("linkedin")},[who("Promoted · job title: Property Manager, Facility Manager · St. Louis"),el("div",{"class":"blackcard",text:TRIG[cur]}),bar("Learn more")])]));
   };
   draw();
-  var hb=$("hooks");if(hb){HOOKS.forEach(function(h,i){hb.appendChild(el("a",{"class":"hook",href:"start/?s="+h.s+"&c=meta"},[el("span",{"class":"hn",text:"Ad "+(i+1)+" · "+h.a}),el("span",{"class":"ht",text:h.t})]))})}
+  var hb=$("hooks");if(hb){HOOKS.forEach(function(h,i){hb.appendChild(el("a",{"class":"hook",href:SEG[h.s].url?SEG[h.s].url+"?c=meta":"start/?s="+h.s+"&c=meta"},[el("span",{"class":"hn",text:"Ad "+(i+1)+" · "+h.a}),el("span",{"class":"ht",text:h.t})]))})}
 }
 
 /* ---------- landing page and form ---------- */
