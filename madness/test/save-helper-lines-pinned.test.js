@@ -166,3 +166,35 @@ test('a save of an earlier visit knows the players shown since only in the same 
   assert.deepEqual(since(null, ['a']), ['a'], 'Home: no room on the screen');
   vm.runInThisContext('_knownEver = [];');
 });
+
+/* A save the server sends back as "aborted" after the phone went Home is run again by the save itself. */
+test('a save sent back as "aborted" after Home is run once more, and not a third time once that run has landed', withTimers(async () => {
+  const r = stampedRoom();
+  r.set('ub', false);
+  await r.fire();                                      // the save is on its way
+  r.app.roomId = null;                                 // Home
+  await r.refuse(0, 'aborted');
+  assert.equal(r.txs.length, 2, 'run again');
+  await r.finish(1);
+  await r.flush(); await r.flush();
+  assert.equal(r.server().ub, false, 'the second run landed');
+  assert.equal(r.txs.length, 2, 'and the save is over');
+  assert.deepEqual(get('Object.keys(_savesRunning)'), []);
+}));
+
+/* "Show the room again once the running save is over" (owed by a given-up save of an earlier visit) is for the room
+ * that save belongs to, while it is on the screen. */
+test('a room owed a fresh showing is not drawn over the page when the phone is Home or in another pool by then', withTimers(async () => {
+  for (const now of [null, 'BBBB']) {
+    const r = stampedRoom();
+    r.set('ub', false);
+    await r.fire();                                    // a save of this room is running
+    r.app.roomId = now;                                // Home, or another pool
+    r.app.S.year = 1999;                               // what that page shows
+    vm.runInThisContext('_roomShowOwed = true;');
+    await r.finish(0);
+    await r.flush();
+    assert.equal(get('_roomShowOwed'), false, 'settled when the save is over');
+    assert.equal(r.app.S.year, 1999, 'the page now on the screen is left as it is');
+  }
+}));
