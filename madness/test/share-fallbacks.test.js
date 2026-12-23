@@ -86,3 +86,48 @@ test('Share: no share sheet: the clipboard; and when that refuses too, the text 
     assert.match(b.app.toasts[0], /Leaderboard\n/);
   } finally { b.done(); }
 });
+
+/* The invite link ("Invite Players") goes the same three ways; what is copied or shown is the link itself. */
+function inviteApp(nav, native) {
+  const t = shareApp(nav, native);
+  t.app.roomId = 'POOL';
+  t.app.S.joinKey = 'K7Q2';
+  return t;
+}
+
+test('Invite link: the share sheet gets the link, the room and the invite code; nothing is copied', async () => {
+  const t = inviteApp({ share: 'ok' });
+  try {
+    await t.app.shareRoomLink();
+    assert.equal(t.shared.length, 1);
+    assert.match(t.shared[0].url, /POOL/);
+    assert.match(t.shared[0].url, /K7Q2/);
+    assert.match(t.shared[0].text, /Room POOL, invite code K7Q2/);
+    assert.equal(t.copied.length, 0);
+    assert.deepEqual(t.app.toasts, []);
+  } finally { t.done(); }
+});
+
+test('Invite link: a closed share sheet copies nothing; a failed one copies the link', async () => {
+  const a = inviteApp({ share: 'AbortError' });
+  try {
+    await a.app.shareRoomLink();
+    assert.equal(a.copied.length, 0);
+    assert.deepEqual(a.app.toasts, []);
+  } finally { a.done(); }
+  const b = inviteApp({ share: 'NotAllowedError' });
+  try {
+    await b.app.shareRoomLink();
+    assert.deepEqual(b.copied, [b.shared[0].url], 'the link, not the message');
+    assert.deepEqual(b.app.toasts, ['Invite link copied!']);
+  } finally { b.done(); }
+});
+
+test('Invite link: no share sheet and a clipboard that refuses: the link is shown', async () => {
+  const t = inviteApp({ clipboard: 'refused' });
+  try {
+    await t.app.shareRoomLink();
+    assert.equal(t.app.toasts.length, 1);
+    assert.match(t.app.toasts[0], /^Link: \S*POOL\S*K7Q2/);
+  } finally { t.done(); }
+});
