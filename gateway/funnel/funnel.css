@@ -171,3 +171,4 @@ main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env
 .faq summary{cursor:pointer;font-weight:600}
 .faq p{margin-top:10px;color:#3c465a}
 @media (max-width:900px){.split .how{order:4}.split .faq{order:5}}
+footer .other{flex-basis:100%}
