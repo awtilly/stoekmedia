@@ -69,6 +69,13 @@ function setup(opts) {
 const winners = (app) => Object.values(app.S.bracket).reduce((n, a) => n + a.filter(Boolean).length, 0);
 
 /* readPastDay and keepPastDay, line by line (past-day-cache.test.js covers the walks that use them). */
+// Read before any test resets them: what the app itself starts with (each test file is its own process).
+const START_VALUES = (() => { createApp({ phase: 'live' }); return vm.runInThisContext('[_catchUpBusy, _feederWalkBusy, _openWalkBusy, _catchUpRelayAt]'); })();
+
+test('the three look-backs start out idle: none is marked as already running when the app loads', () => {
+  assert.deepEqual(START_VALUES, [false, false, false, 0]);
+});
+
 const confirmedOff = d => vm.runInThisContext('_emptyDaysConfirmed.has("' + d + '")');
 
 test('a past day the relay answers with NO games is remembered as an off day; one it answers with games is not', async () => {
