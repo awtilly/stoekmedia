@@ -232,10 +232,22 @@ function getRecentRooms(){
 function saveRecentRoom(code){
   try {
     let rooms = JSON.parse(localStorage.getItem('mm4_rooms') || '[]');
+    _newlyListedRoom = rooms.some(r => r && r.code === code) ? null : code;
     rooms = rooms.filter(r => r.code !== code);
     rooms.unshift({ code, ts: Date.now() });
     localStorage.setItem('mm4_rooms', JSON.stringify(rooms.slice(0, 10)));
   } catch(e){}
+}
+
+/* A code typed into "Join a Room" is listed the moment it is entered (connectToRoom), before anybody knows whether
+ * the room exists. "Room … not found" takes a mistyped one off again, but only once the server has answered: left
+ * before that (a weak signal, "Switch Tournament" on the loading screen) it stayed under "Your Tournaments" as a
+ * pool nobody has ever been in. A code that was not on the list before this visit and has not answered by the time
+ * the person goes home is taken off again. A pool that was already listed stays, answered or not. */
+let _newlyListedRoom = null;
+function forgetUnansweredRoom(){
+  if(roomId && _awaitingRoom && _newlyListedRoom === roomId) forgetRecentRoom(roomId);
+  _newlyListedRoom = null;
 }
 
 /* One-time migration from the single "mm4" key. Before per-room keys, "mm4" held the cached copy of
