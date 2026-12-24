@@ -25,7 +25,17 @@ const SEEDS = Array.from({length:16}, (_,i) => i+1);
 const R1_SEEDS = [[1,16],[8,9],[5,12],[4,13],[6,11],[3,14],[7,10],[2,15]];
 const FEEDERS = {8:[0,1], 9:[2,3], 10:[4,5], 11:[6,7], 12:[8,9], 13:[10,11], 14:[12,13]};
 
-const generateId = () => crypto.randomUUID();
+// crypto.randomUUID() only exists from Safari / WKWebView 15.4 and only on https; the iOS app installs from
+// iOS 15.0. Without it Join, Add player, Add team and the bracket import all stopped with a TypeError, so the
+// same kind of id (a version 4 UUID) is built from crypto.getRandomValues() there.
+const generateId = () => {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, x => (x < 16 ? '0' : '') + x.toString(16)).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+};
 
 // localStorage key for the cached copy of S. One key per room so entering room B never shows or
 // uploads room A's players and picks; "mm4" is kept for offline play (no room).
