@@ -115,3 +115,18 @@ test('the overnight catch-up reads the day before through the relay: a day with 
     assert.equal(confirmedOff(FRI), false, 'a game day: the walks must go on reading it');
   } finally { t.done(); }
 });
+
+test('the overnight catch-up never looks further back than six days, also when all six were off days', async () => {
+  const t = setup();
+  try {
+    delete t.docs[FRI]; delete t.docs[THU];   // no documents: every day before is asked of the relay, which has no games
+    t.relayAnswer = () => [];
+    for (const d of [THU, WED, '20270316', '20270315', '20270314']) vm.runInThisContext('_emptyDaysConfirmed.add("' + d + '")');
+    t.app.startLiveRefresh();                 // Saturday morning: the walk starts at Friday
+    await tick();
+    assert.equal(t.relay.includes(FRI), true, 'the day before is asked about');
+    assert.equal(t.relay.includes('20270314'), true, 'the sixth day back is still read, off day or not');
+    assert.equal(t.relay.includes('20270313'), false, 'the seventh is not');
+    assert.equal(t.count('20270313'), 0);
+  } finally { t.done(); }
+});
