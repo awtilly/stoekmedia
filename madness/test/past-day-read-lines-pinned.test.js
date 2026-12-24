@@ -103,3 +103,15 @@ test('a day is kept only when every tournament game on it is final AND marked co
     assert.equal(t.kept(), FRI, 'a game outside the tournament does not count');
   } finally { t.done(); }
 });
+
+test('the overnight catch-up reads the day before through the relay: a day with games is not remembered as an off day', async () => {
+  const t = setup();
+  try {
+    delete t.docs[FRI];                // no document for the day before
+    t.relayAnswer = d => (d === FRI ? t.fri : []);
+    await vm.runInThisContext('catchUpYesterdaysFinals()');
+    await tick();
+    assert.equal(t.relay.includes(FRI), true, 'the relay was asked for the day before');
+    assert.equal(confirmedOff(FRI), false, 'a game day: the walks must go on reading it');
+  } finally { t.done(); }
+});
