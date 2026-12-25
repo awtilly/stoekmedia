@@ -22,8 +22,6 @@ const EXPECTED = [
   ['20-live.js', '_liveScoresDay', null],
   ['20-live.js', 'wakeLock', null],
   ['20-live.js', '_liveHiddenAt', 0],
-  ['50-auth.js', 'adminUnlocked', false],
-  ['50-auth.js', '_pinFailCount', 0],
   ['50-auth.js', '_awaitingRoom', false],
   ['50-auth.js', '_joinScreenKey', null],
   ['60-rooms.js', '_isRemoteUpdate', false],
@@ -39,4 +37,13 @@ const START = EXPECTED.map(([, name]) => vm.runInThisContext('typeof ' + name + 
 
 test('the app\'s marks start out as written: nothing busy, nothing pending, no timers', () => {
   EXPECTED.forEach(([file, name, value], i) => assert.equal(START[i], value, file + ': ' + name));
+});
+
+// The test harness sets these two marks itself each time it loads the app (so that test files do not depend on each
+// other), which means reading them after loading shows the harness's value, not the app's. Their starting values
+// are read from the app's own text instead.
+test('the admin marks start out as written: locked, no wrong PIN counted', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', '50-auth.js'), 'utf8');
+  assert.deepEqual(src.match(/^let adminUnlocked = [^;]*;/mg), ['let adminUnlocked = false;']);
+  assert.deepEqual(src.match(/^let _pinFailCount = [^;]*;/mg), ['let _pinFailCount = 0;']);
 });
