@@ -22,8 +22,9 @@ const NAME = 'table.rosters td.who b';
 
 test('a long name in the Rosters table is capped and wraps inside its own box', () => {
   const d = decls(NAME);
-  // the cap grows with the screen; under it the name is as wide as its text
-  assert.match(d, /max-width:\s*45vw/);
+  // the cap is the screen less the room the dot, the "you" tag and a readable team list need (about 108px for the
+  // teams): a 24-letter name wraps at 320 wide and stays on one line, as before, from 375 on
+  assert.match(d, /max-width:\s*calc\(100vw - 180px\)/);
   assert.match(d, /white-space:\s*normal/);
   // a box of its own is what lets the name wrap while the cell around it does not
   assert.match(d, /display:\s*inline-block/);
