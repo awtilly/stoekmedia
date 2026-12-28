@@ -1913,6 +1913,9 @@ tr.out .wins { opacity: .6; }
 .byround .num.z { color: var(--g300); }
 /* long player names: wrap onto a second line instead of widening the table / the row */
 table.stand td.who, table.byround td:nth-child(2) { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
+/* Draft page, Rosters: an ordinary name stays on one line as before; a name wider than 45% of the screen wraps inside its own box
+   (letting the whole cell wrap would squeeze every name, the team list beside it takes all the room a table gives it) */
+table.rosters td.who b { display: inline-block; width: max-content; max-width: 45vw; white-space: normal; overflow-wrap: break-word; vertical-align: middle; }
 /* lobby row with the commissioner buttons: a word that fits today (up to 128px at 390) stays whole, a longer one breaks */
 .player-row > span:nth-child(2):not(:last-child) { max-width: max(128px, calc(100vw - 262px)); overflow-wrap: break-word; }
 .page-title > span:not(.date-nav), .page-title small { min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
