@@ -1,35 +1,85 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gateway Security Service — Redirecting…</title>
-  <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="refresh" content="0; url=https://gateway-security-services.web.app/">
-  <link rel="canonical" href="https://gateway-security-services.web.app/">
-  <script>
-    window.location.replace("https://gateway-security-services.web.app/" + (window.location.hash || ""));
-  </script>
-  <style>
-    html, body { margin: 0; padding: 0; height: 100%; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #0a1628;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 2rem;
-      box-sizing: border-box;
-    }
-    a { color: #c9a227; text-decoration: underline; }
-    p { max-width: 32rem; line-height: 1.5; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gateway Security Service · Security in St. Louis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Righteous&display=swap" rel="stylesheet">
+<style>
+/* Gateway's current website branding: black #161616, sage #ABB6A8, shield green #5D6A63, Righteous and Josefin Sans. */
+:root{--k:#161616;--sage:#ABB6A8;--green:#5D6A63;--deep:#46514B;--pale:#F7F7F7;--ink:#212121;--gray:#A4A4A4;--line:#DDE1DB}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;font:400 19px/1.55 'Josefin Sans',Arial,sans-serif;color:var(--ink);background:#fff}
+h1,h2,h3{font-family:Righteous,Arial,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4.4vw,46px)}h3{font-size:21px}
+p{margin:0}a{color:inherit}
+.w{max-width:1140px;margin:0 auto;padding:0 24px}
+section{padding:84px 0}
+.dark{background:var(--k);color:var(--gray)}.dark h1,.dark h2,.dark h3{color:var(--sage)}
+.pale{background:var(--pale)}
+.head{margin-bottom:38px;max-width:760px}.head p{margin-top:14px}
+.btn{display:inline-block;background:var(--sage);color:var(--k);text-decoration:none;font-weight:700;font-size:18px;line-height:1.2;padding:18px 26px 15px;border-radius:4px}
+.btn:hover{background:#fff}.pale .btn,.light .btn{background:var(--k);color:#fff}.pale .btn:hover{background:var(--deep)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+nav .w{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px;padding-bottom:18px}
+nav img{display:block;width:auto;height:84px}
+nav ul{display:flex;gap:28px;align-items:center;list-style:none;margin:0;padding:0;color:#fff}
+nav li a{text-decoration:none}nav li a:not(.btn):hover{color:var(--sage)}
+.hero{padding:70px 0 96px;text-align:center}
+.hero h1{font-size:clamp(40px,7.4vw,84px);color:#fff!important}
+.hero h1 span{color:var(--sage);display:block}
+.tag{font-family:Righteous,Arial,sans-serif;color:var(--sage);letter-spacing:.08em;font-size:17px;margin-bottom:20px}
+.hero p.sub{max-width:620px;margin:24px auto 34px;font-size:21px;color:#DCDCDC}
+.acts{display:flex;gap:26px;justify-content:center;align-items:center;flex-wrap:wrap}.acts .t{color:#fff;font-weight:600}
+.say{background:var(--sage);color:var(--k);padding:58px 0}.say p{font-size:clamp(22px,2.8vw,31px);line-height:1.4;max-width:980px}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0 20px;font-family:Righteous,Arial,sans-serif;text-transform:uppercase;font-size:clamp(20px,2.6vw,27px);line-height:1.2}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";color:var(--green);font-size:32px;line-height:1}details[open] summary::after{content:"–"}
+details p{padding:0 60px 28px 0;max-width:760px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:30px}.g4>div{border-top:4px solid var(--sage);padding-top:20px}.g4 p{margin-top:10px;font-size:18px}
+blockquote{margin:0;max-width:900px}blockquote p{font-size:clamp(22px,2.8vw,30px);line-height:1.4}
+blockquote footer{margin-top:20px;font-size:17px;color:#424845}blockquote b{color:var(--ink)}
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:54px;align-items:center}.two p{margin-top:18px}.two img{width:100%;height:auto;display:block;background:#fff;padding:28px;border:1px solid var(--line);border-radius:4px}
+.creds{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px}.creds li{border:1px solid var(--green);color:#fff;padding:12px 18px 9px;border-radius:4px;font-size:17px}
+.contact{display:grid;grid-template-columns:1.2fr 1fr;gap:54px;align-items:start}.contact .head{margin:0}.contact .btn{margin-top:28px}
+.reach{background:#fff;border:1px solid var(--line);border-radius:4px;padding:28px}.reach a{display:block;text-decoration:none;overflow-wrap:anywhere}.reach .p{font-family:Righteous,Arial,sans-serif;font-size:30px;margin-bottom:8px}.reach a:not(.p){font-size:clamp(16px,4.4vw,19px)}.reach address{font-style:normal;margin-top:12px}
+.foot{padding:46px 0;color:#DCDCDC;font-size:17px}.foot .w{display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap}.foot img{height:72px;width:auto;display:block}.foot div div{max-width:640px}
+@media (max-width:900px){.g4{grid-template-columns:1fr 1fr}.two,.contact{grid-template-columns:1fr;gap:34px}}
+@media (max-width:600px){section{padding:60px 0}.g4{grid-template-columns:1fr}nav li:not(:last-child){display:none}nav img{height:70px}nav .btn{font-size:16px;padding:14px 16px 11px}.hero{padding:44px 0 64px}details p{padding-right:0}}
+</style>
 </head>
 <body>
-  <p>Redirecting to the Gateway Security Service demo…<br>
-  If you are not redirected automatically,
-  <a href="https://gateway-security-services.web.app/">click here</a>.</p>
+<nav class="dark" aria-label="Main"><div class="w"><a href="/gateway/"><img src="/gateway/img/gateway-logo.png" alt="Gateway Security Service" width="72" height="84"></a><ul><li><a href="#services">Services</a></li><li><a href="#about">About</a></li><li><a class="btn" href="#contact">Free assessment</a></li></ul></div></nav>
+<main>
+<section class="dark hero"><div class="w"><div class="tag">TRUSTED. LOCAL. COMMITTED.</div><h1>Property doesn’t sleep. <span>Neither do we.</span></h1><p class="sub">Security officers, mobile patrol and 24/7 monitoring across the St. Louis metro, with real-time tracking on every shift.</p><div class="acts"><a class="btn" href="#contact">Request a site walk</a><a class="t" href="tel:+13143942879">Call (314) 394-2879</a></div></div></section>
+<div class="say"><div class="w"><p>Gateway Security Service protects properties across the St. Louis metro area. Locally owned, with 85+ years of combined experience. We don’t just show up. We prove we’re there.</p></div></div>
+<section id="services"><div class="w"><div class="head"><h2>Security solutions</h2></div>
+<details open><summary>Security guard services</summary><p>Trained, uniformed officers at your facility around the clock, background-checked and equipped with real-time reporting tools. We staff commercial buildings, healthcare facilities, government properties and private events.</p></details>
+<details><summary>Mobile patrol</summary><p>GPS-tracked vehicles running scheduled and randomized routes across your properties. Visible deterrence backed by documented patrol logs and real-time alerts.</p></details>
+<details><summary>Ingress and egress control</summary><p>Checkpoint security for facilities, construction sites and events. Credential checks, visitor management and a secure perimeter.</p></details>
+<details><summary>Performance monitoring</summary><p>Shift coverage, patrol completions and response times, all in real time. You see exactly what you’re paying for.</p></details>
+</div></section>
+<section class="dark"><div class="w"><div class="head"><h2>From first call to first shift</h2></div><div class="g4">
+<div><h3>Site walk</h3><p>An owner walks your facility within 48 hours. We document gaps, not just sell coverage.</p></div>
+<div><h3>Written proposal</h3><p>Staffing, post orders, response times and the numbers we’ll be measured against, in writing.</p></div>
+<div><h3>Officers on site</h3><p>Background-checked and trained on your post orders before they ever stand a shift.</p></div>
+<div><h3>Live reporting</h3><p>Shift coverage, patrol completions and incident logs, with a monthly review built on the data.</p></div>
+</div></div></section>
+<section class="pale"><div class="w"><blockquote><p>“We switched to Gateway after years of unreliable coverage from a national firm. The difference was immediate.”</p><footer><b>Sample testimonial, for layout only.</b> Facilities director, commercial property</footer></blockquote></div></section>
+<section><div class="w"><div class="head"><h2>Built for buyers who answer to someone</h2></div><div class="g4">
+<div><h3>Retail and mixed-use</h3><p>Shopping centers and busy properties. Visible deterrence without disrupting your customers.</p></div>
+<div><h3>Commercial real estate</h3><p>Class A office and multi-tenant properties. Front-desk posts and after-hours patrol.</p></div>
+<div><h3>Healthcare</h3><p>Hospital campuses and clinics. Officers trained on de-escalation and access control.</p></div>
+<div><h3>Government</h3><p>Federal, state and local facilities, as the prime contractor or as a subcontractor.</p></div>
+</div></div></section>
+<section class="pale" id="about"><div class="w two"><div><h2>St. Louis born. St. Louis proud.</h2><p>Gateway Security Service was founded right here in St. Louis by Christopher Smith and Terrence Stoehner, two industry veterans who believed security should be accountable, measurable and professional.</p><p>Named for the arch that defines our city’s skyline, Gateway is the portal between your property and true peace of mind.</p><p>When there’s an issue at 2 a.m., you get a response, not a voicemail tree.</p></div><img class="wide" src="/gateway/img/gateway-logo-wide.png" alt="Gateway Security Service" width="900" height="553" loading="lazy"></div></section>
+<section class="dark"><div class="w"><div class="head"><h2>Credentials</h2></div><ul class="creds"><li>Locally owned and operated</li><li>Background-checked officers</li><li>[Licensed: states to confirm]</li><li>[Insured and bonded]</li><li>[Drug-tested workforce]</li><li>[SAM.gov registered]</li></ul></div></section>
+<section class="pale" id="contact"><div class="w contact"><div class="head"><h2>Ready to upgrade your security?</h2><p>Tell us about your facility. We’ll respond within 24 hours with next steps and a no-obligation proposal.</p><a class="btn" href="/gateway/funnel/start/">Tell us about your site</a></div><div class="reach"><a class="p" href="tel:+13143942879">(314) 394-2879</a><a href="mailto:info@gatewaysecurityservice.com">info@gatewaysecurityservice.com</a><address>10097 Manchester Rd, Suite 202<br>St. Louis, MO 63122</address></div></div></section>
+</main>
+<footer class="dark foot"><div class="w"><img src="/gateway/img/gateway-logo.png" alt="Gateway Security Service" width="61" height="72"><div>Sample homepage for Gateway’s review. Words in [brackets] still need Gateway’s yes.</div></div></footer>
 </body>
 </html>
