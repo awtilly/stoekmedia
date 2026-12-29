@@ -43,7 +43,7 @@ var SEG={
 /* The baton pass: every ad links to start/?s=<ad group>&c=<channel>. The page repeats the ad's promise in its headline,
    the line under it and the video's opening line, and the first text names what they asked about.
    When the lead form is connected, send the same two values as ad_group and ad_channel. */
-var DEFAULT_HEAD="A camera unit on your lot in "+CFG.setup+". No power. No Wi-Fi. No guard bill.";
+var DEFAULT_HEAD="A camera unit on your lot in "+CFG.setup+". No power. No Wi-\u2060Fi. No guard bill.";
 var WHATS=["Job site","Car or equipment lot","Parking lot or property","Event","Something else"];
 var WHEN=["This week","In the next month","For an event on a set date","Just pricing for now"];
 var HOWLONG=["A weekend or one event","1 to 3 months","3 to 12 months","Ongoing"];
