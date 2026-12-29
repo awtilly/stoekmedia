@@ -326,7 +326,10 @@ Madness Draft is an independent app. It is not affiliated with or endorsed by an
 
 The "ON YOUR PHONE" block is only true for a build that passes the section 12 gate. If a build is ever submitted without
 #54 (push) or #58 (share sheet, haptics), delete the matching line rather than ship a claim the reviewer cannot find.
-The lead-change line relies on the "Leaderboard Shake-up!" push the function already sends.
+The lead-change line ("and when the lead changes hands", also in the Review Notes below) is NOT true yet: the
+"Leaderboard Shake-up!" push is in `functions/index.js` but never sends until section 6 of
+`docs/proposed-joe-only-changes.md` is applied and deployed (not done as of 2026-12-29). Until then cut those words
+from the description and the Review Notes, or deploy section 6 first.
 
 **Review Notes** (the text box under App Review Information; fill the placeholders from the section 8 room)
 
