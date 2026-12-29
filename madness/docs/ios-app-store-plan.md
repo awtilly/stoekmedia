@@ -333,7 +333,7 @@ Madness Draft is a bracket pool for friends. It moves no money: no entry fees, n
 There are no user accounts. To see a room with a finished draft and a partly played tournament:
 1. Open the app. Under "Join a Room" enter the room code <REVIEW27> and tap Join.
 2. The draft in this room is finished, so the screen says "This draft is finished". Under "Already in this pool?" tap <Reviewer> and enter the PIN <1234>. You are now that player. (No invite code is needed for a player who is already in the room.)
-3. The tabs: Draft (the completed snake draft), Bracket (results through the third round, each team labelled with its owner), Leaderboard (points by round), Live Scores (the day's college basketball games; outside the season this shows "No games found").
+3. The tabs at the bottom of the screen: My Teams (your drafted teams; this tab is called Draft until a draft is finished), Bracket (results through the third round, each team labelled with its owner), Standings (points by round), Scores (the day's college basketball games; outside the season this shows "No games found").
 4. Commissioner tools (change scoring, edit the bracket, re-import teams) are behind the admin PIN <5678>: tap the gear in the header (or Settings in the top tab row) and then any edit.
 
 Native features in this build:
