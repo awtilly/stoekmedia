@@ -558,7 +558,8 @@ function patchLiveGrid(grid, games, cardHtml){
   }
   grid.replaceChildren(...nodes);
   // A noted card may be the very one that changed its place (it is far away now): the list follows what most of
-  // the noted cards did, the first of them when they disagree.
+  // the noted cards did; when they disagree evenly (two columns side by side: half change row, half do not), the
+  // smaller move, which is none.
   const liveShifts = [];
   for(const k of liveKept){
     const el = nodes.find(n => n.dataset.gid === k.gid);
@@ -567,7 +568,7 @@ function patchLiveGrid(grid, games, cardHtml){
   let liveMoved = 0, liveMost = 0;
   for(const s of liveShifts){
     const n = liveShifts.filter(x => x === s).length;
-    if(n > liveMost){ liveMost = n; liveMoved = s; }
+    if(n > liveMost || (n === liveMost && Math.abs(s) < Math.abs(liveMoved))){ liveMost = n; liveMoved = s; }
   }
   if(liveMoved) liveScroller.scrollTop += liveMoved;
 }
