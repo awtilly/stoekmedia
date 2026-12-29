@@ -615,7 +615,7 @@ function renderDraft(c){
   <table class="list">${av.map(t => `<tr${canPick ? ` class="tap" onclick="confirmPick('${t.id}')"` : ''}><td class="sd">${escapeHtml(t.seed)}</td><td><div class="tn">${escapeHtml(teamDisplayName(t))}</div><div class="st">${escapeHtml(t.region)}${teamRecordDisplay(t) ? ' \u00b7 ' + escapeHtml(teamRecordDisplay(t)) : ''}</div></td><td class="num">${canPick ? '<span class="pick-link">Draft</span>' : ''}</td></tr>`).join('')}</table>
 
   ${log.length ? `<div class="kicker">Recent picks<span>Snake order</span></div>
-  <table class="list log">${log.slice(-6).reverse().map(({k, pl, t}, i) => `<tr class="${i === 0 ? 'new' : ''}"><td class="pk">${pickLabel(k)}</td><td><b>${escapeHtml(t.seed)} ${escapeHtml(teamDisplayName(t))}</b></td><td class="num who">${playerDot(pl.id)}${escapeHtml(pl.name)}</td></tr>`).join('')}</table>` : ''}
+  <table class="list log">${log.slice(-6).reverse().map(({k, pl, t}, i) => `<tr class="${i === 0 ? 'new' : ''}"><td class="pk">${pickLabel(k)}</td><td><b>${escapeHtml(t.seed)} ${escapeHtml(teamDisplayName(t))}</b></td><td class="num who">${playerDot(pl.id)}<span class="nm">${escapeHtml(pl.name)}</span></td></tr>`).join('')}</table>` : ''}
 
   <div class="kicker">Rosters<span>${per} players</span></div>
   <table class="list rosters">${S.players.map(p => { const pt = S.teams.filter(t => p.teamIds.includes(t.id)).sort((a,b) => a.seed - b.seed); return `<tr class="${p.id === cid ? 'onclock' : ''}"><td class="who">${playerDot(p.id)}<b>${escapeHtml(p.name)}</b>${p.id === myId ? ' <span class="you">you</span>' : ''}</td><td class="st">${pt.map(t => escapeHtml(t.seed + ' ' + teamDisplayName(t))).join(', ') || '\u2014'}</td></tr>`; }).join('')}</table>
