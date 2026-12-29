@@ -1939,6 +1939,9 @@ tr.out .wins { opacity: .6; }
 .score-team-row.loser .team-name, .score-team-row.loser .team-score { color: var(--g300); font-weight: 500; }
 .own { font-size: 12px; font-weight: 600; color: var(--g500); white-space: nowrap; }
 .own.me { color: var(--gold); font-weight: 800; }
+/* A long owner name beside a long team name on a small phone: the tag may get narrower than its text and wrap,
+   so the score stays on the card. A tag that fits is drawn as before, on one line. */
+.score-team-row .own { min-width: 0; white-space: normal; overflow-wrap: break-word; }
 
 /* bracket: printed lines */
 .bracket .round-header { text-align: left; text-transform: none; font-size: 11px; color: var(--g500); border-bottom: 0; letter-spacing: 0; }
