@@ -165,17 +165,17 @@ if(page==="messages"){
   var L=function(t){return el("span",{"class":"lnk",text:t})};
   var steps=[
    {when:"Under a minute after the form",kind:"Text",body:["Hi "+m.name+", Gateway Security here. You asked about a camera unit for the "+m.what.toLowerCase()+" at "+m.where+". We'll call in a few minutes with your price. Here's what the unit does at night (80 seconds): ",L("Watch")]},
-   {when:"Within 5 minutes",kind:"Call",body:["Colleen calls: what happened, where it goes, how long, "+mw.short+", and the price on the same call. No answer: a second call right away."]},
-   {when:"2 hours later, if we haven't talked",kind:"Email",subj:"Your camera unit price",body:["Hi "+m.name+",\n\nI can price your camera unit in about 10 minutes. I just need to know the site and what has been happening there. What time works for a quick call?\n\nColleen, Gateway Security"]},
-   {when:"The next 2 days, if we haven't talked",kind:"Call",body:["Colleen tries again, morning and late afternoon."]},
-   {when:"Day 5, if we haven't talked",kind:"Text",body:["Hi "+m.name+", Colleen at Gateway Security. Are you still dealing with the problem at your site? I can have a price to you on one short call."]},
-   {when:"Right after you say yes",kind:"Email",subj:"Your camera unit agreement",body:["Hi "+m.name+",\n\nHere are the agreement and first invoice for the "+m.what.toLowerCase()+" at "+m.where+". Once both are done, the unit is on your site in "+CFG.setup+".\n\n"+CFG.promise+"\n\nColleen, Gateway Security"]},
-   {when:"4 days after the price, if you're still deciding",kind:"Text",body:["Hi "+m.name+", Colleen at Gateway Security. Is it the price, the timing, or something else holding up the camera unit? One word is fine."]},
-   {when:"10 days after the price, if you're still deciding",kind:"Email",subj:"Should I close your camera quote?",body:["Hi "+m.name+",\n\nI will close your camera quote at the end of this week unless you would like to go ahead. If the timing changed, reply with a better month and I will call you then.\n\nColleen, Gateway Security"]},
-   {when:"The morning after the first night",kind:"Call",body:["Colleen calls: how was the first night, and does the unit cover the spot you care about most?"]},
-   {when:"One week in",kind:"Call",body:["Colleen sends a clip or a \"quiet week\" note, and asks what else on the site worries you."]},
+   {when:"Within 5 minutes",kind:"Call",body:["Sales calls: what happened, where it goes, how long, "+mw.short+", and the price on the same call. No answer: a second call right away."]},
+   {when:"2 hours later, if we haven't talked",kind:"Email",subj:"Your camera unit price",body:["Hi "+m.name+",\n\nI can price your camera unit in about 10 minutes. I just need to know the site and what has been happening there. What time works for a quick call?\n\nGateway Security sales"]},
+   {when:"The next 2 days, if we haven't talked",kind:"Call",body:["Sales tries again, morning and late afternoon."]},
+   {when:"Day 5, if we haven't talked",kind:"Text",body:["Hi "+m.name+", it's the sales team at Gateway Security. Are you still dealing with the problem at your site? I can have a price to you on one short call."]},
+   {when:"Right after you say yes",kind:"Email",subj:"Your camera unit agreement",body:["Hi "+m.name+",\n\nHere are the agreement and first invoice for the "+m.what.toLowerCase()+" at "+m.where+". Once both are done, the unit is on your site in "+CFG.setup+".\n\n"+CFG.promise+"\n\nGateway Security sales"]},
+   {when:"4 days after the price, if you're still deciding",kind:"Text",body:["Hi "+m.name+", it's the sales team at Gateway Security. Is it the price, the timing, or something else holding up the camera unit? One word is fine."]},
+   {when:"10 days after the price, if you're still deciding",kind:"Email",subj:"Should I close your camera quote?",body:["Hi "+m.name+",\n\nI will close your camera quote at the end of this week unless you would like to go ahead. If the timing changed, reply with a better month and I will call you then.\n\nGateway Security sales"]},
+   {when:"The morning after the first night",kind:"Call",body:["Sales calls: how was the first night, and does the unit cover the spot you care about most?"]},
+   {when:"One week in",kind:"Call",body:["Sales sends a clip or a \"quiet week\" note, and asks what else on the site worries you."]},
    {when:"Every month",kind:"Email",subj:"Your camera report",body:["One page: alerts seen, warnings given, visits made, and one clip."]},
-   {when:"3 weeks before the term ends",kind:"Call",body:["Keep it, move it to your next site, or have us pick it up? Colleen calls so it is never a surprise."]}
+   {when:"3 weeks before the term ends",kind:"Call",body:["Keep it, move it to your next site, or have us pick it up? Sales calls so it is never a surprise."]}
   ];
   var th=$("thread");
   steps.forEach(function(x){var cls=x.kind==="Email"?"kind email":x.kind==="Call"?"kind vm":"kind";var body=el("div",{"class":x.kind==="Email"?"mail":"bubble"},(x.subj?[el("b",{"class":"subj",text:x.subj})]:[]).concat(x.body));th.appendChild(el("div",{"class":"step"},[el("div",{"class":"when"},[el("span",{"class":cls,text:x.kind}),x.when]),body]))});
