@@ -119,6 +119,24 @@ test('on a wide screen the whole page scrolls: the page is moved, not the box', 
   assert.equal(m.box.scrollTop, 0);
 });
 
+test('two columns side by side: when half the cards on screen change row and half do not, the list is left alone', () => {
+  // The model for this one: two cards to a row, 100 px a row. A card taken out above moves every card one place back:
+  // the left card of a row goes up to the row before, the right card stays in its row.
+  const page = { scrollingElement: { scrollTop: 0 } };
+  const box = { scrollTop: 0, clientHeight: 400, get scrollHeight() { return 1000; }, getBoundingClientRect() { return { top: BOX_TOP }; } };
+  const grid = { children: [], replaceChildren(...nodes) { this.children = nodes; }, closest() { return box; } };
+  const m = { page, makeNode(html) { const n = { html, dataset: { gid: (/data-gid="([^"]*)"/.exec(html) || [])[1] } }; n.getBoundingClientRect = () => ({ top: BOX_TOP + Math.floor(grid.children.indexOf(n) / 2) * CARD - box.scrollTop }); return n; } };
+  const app = listApp(m);
+  const all = ['g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g12', 'g13', 'g14', 'g15'];
+  app.eval('patchLiveGrid')(grid, games(all), cardHtml);
+  box.scrollTop = 200; // rows 2, 3 and 4 are the first on screen: g4 .. g9 are noted
+  app.eval('patchLiveGrid')(grid, games(all.slice(1).concat(['g0'])), cardHtml); // g0 ended: it goes to the end
+  assert.equal(box.scrollTop, 200, 'three cards moved up a row, three stayed: no move');
+  box.scrollTop = 200;
+  app.eval('patchLiveGrid')(grid, games(all.slice(3).concat(['g0', 'g1', 'g2'])), cardHtml); // two more ended: every card moves up one row
+  assert.equal(box.scrollTop, 100, 'all of them moved up a row: the list follows');
+});
+
 test('a list drawn for the first time asks the page for no size and no place', () => {
   // render() empties the page and draws it again in one go. A size asked for in between makes the browser lay out
   // the empty page, and a wide screen (where the page itself scrolls) is back at the top for it.
