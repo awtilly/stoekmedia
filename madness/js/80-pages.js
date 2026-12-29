@@ -714,7 +714,40 @@ function patchLiveGrid(grid, games, cardHtml){
     _liveCardCache.set(game.id, html);
     return tpl.content.firstElementChild;
   });
+  // The list is sorted live games first, then the ones to come, then the finished ones: a game that tips off or
+  // ends changes its place, and every card between its old place and its new one moves by one card. For somebody
+  // reading further down, the card under their eyes jumped a card up or down at a 30 s refresh. The first cards on
+  // screen are noted with where they stand, and afterwards the list is moved so that the first of them still in
+  // it stands where it stood. Not at the very top of the list: there a game that goes live is meant to show.
+  // On a phone the content box scrolls; on a wide screen (laptop, iPad) the whole page does.
+  // Nothing is measured for a list drawn for the first time (render() has just emptied the page): asking the page
+  // for a size at that moment makes the browser lay out the empty page, and a wide screen loses its place for it.
+  const liveBox = grid.children.length && typeof grid.closest === 'function' ? grid.closest('.content-scroll') : null;
+  const liveScroller = !grid.children.length ? null : liveBox && liveBox.scrollHeight > liveBox.clientHeight ? liveBox : (typeof document !== 'undefined' && document.scrollingElement) || null;
+  const liveEdge = liveScroller && liveScroller === liveBox ? liveBox.getBoundingClientRect().top : 0;
+  const liveKept = [];
+  if(liveScroller && liveScroller.scrollTop > 0){
+    for(const el of grid.children){
+      const y = el.getBoundingClientRect().top - liveEdge;
+      if(y < 0) continue;
+      liveKept.push({ gid: el.dataset.gid, y });
+      if(liveKept.length >= 6) break;
+    }
+  }
   grid.replaceChildren(...nodes);
+  // A noted card may be the very one that changed its place (it is far away now): the list follows what most of
+  // the noted cards did, the first of them when they disagree.
+  const liveShifts = [];
+  for(const k of liveKept){
+    const el = nodes.find(n => n.dataset.gid === k.gid);
+    if(el) liveShifts.push(Math.round(el.getBoundingClientRect().top - liveEdge - k.y));
+  }
+  let liveMoved = 0, liveMost = 0;
+  for(const s of liveShifts){
+    const n = liveShifts.filter(x => x === s).length;
+    if(n > liveMost){ liveMost = n; liveMoved = s; }
+  }
+  if(liveMoved) liveScroller.scrollTop += liveMoved;
 }
 
 /* "LIVE" in the header, on every tab. It was read from the score list as last fetched, and scores are only fetched
