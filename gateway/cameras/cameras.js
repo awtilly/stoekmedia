@@ -5,10 +5,8 @@
 var CFG={
   brand:"[Brand]",            /* the camera maker's name, if the dealer agreement allows it in ads */
   setup:"[48 hours]",          /* how fast a unit is live on site */
-  price:"[$X]",                /* starting monthly price */
-  guard:"[about $8,500]",      /* a night guard for the same lot, per month, for comparison */
-  quote:"[the same day]",      /* how fast a written price goes out */
-  promise:"If it isn't right for your site in the first 30 days, we pick it up and you don't pay for that month."
+  guard:"[about $12,000]",     /* one guard, 12 hours every night, per month: 12 x 30 x $34 planning rate */
+  promise:"[If the unit is ever down more than 24 hours, you don't pay for those days.] If your job moves, we move the unit. When you're done, we pick it up."
 };
 var SEG={
   site:{label:"Job sites",what:"Job site",
@@ -24,7 +22,7 @@ var SEG={
     hook:"Car dealers: someone's checking your door handles at 2 a.m.",
     g1:"Dealer Lot Security Cameras St. Louis",q:"car lot security camera st louis",aud:"dealership and yard managers in St. Louis"},
   lot:{label:"Parking lots and properties",what:"Parking lot or property",
-    line:"If you manage a St. Louis property with one lot that's always the problem, a camera unit there costs a fraction of a night guard.",
+    line:"If you manage a St. Louis property with one lot that's always the problem, a camera unit there costs less than a third of a guard every night.",
     head:"If you manage a parking lot in St. Louis: the whole lot, watched every night.",
     sub:"A mobile AI camera unit that watches every row, with no wiring and no construction.",open:"This is what watches your whole parking lot at night.",
     hook:"Property managers: got one lot that's always the problem?",
@@ -32,7 +30,7 @@ var SEG={
   event:{label:"Events",what:"Event",
     line:"Running an event in St. Louis? We'll put a camera unit at your gate and one in your parking, for the weekend or the season.",
     head:"Camera units for your St. Louis event: the grounds, the gate and the parking.",
-    sub:"Delivered, set up and picked up. Rent by the day, the week or the month.",open:"This is what watches your event, from the gate to the parking.",term:"By the day, week or month",
+    sub:"Delivered, set up and picked up. One price covers up to a month.",open:"This is what watches your event, from the gate to the parking.",term:"One-month minimum",
     hook:"Running an event in St. Louis this spring? Here's the parking lot plan.",
     g1:"Event Security Camera Rental St. Louis",q:"event security camera rental st louis",aud:"event organizers in St. Louis"},
   combo:{label:"Guards plus cameras",what:"Parking lot or property",
@@ -62,7 +60,7 @@ var REPLY={
  "Event":"For events we put one unit at the gate and one in the parking, and pick both up after.",
  "Something else":"Tell us more on the call and we'll say straight away if a unit fits."
 };
-var VIDEO=["This is a "+CFG.brand+" mobile AI camera unit. It needs no power and no Wi-Fi.","We set it up on your lot in "+CFG.setup+", and it watches all night, every night.","When someone walks onto your lot after hours, the lights flash and it talks to them.","We're a St. Louis guard company. When the camera sees something, we can send a person."];
+var VIDEO=["No power. No Wi-Fi. We bring it, set it up and watch it for you.","Someone walks on at 2 a.m. The lights flash. A voice says: you're on camera, leave now.","Our team gets the alert, and you get the clip.","We're a St. Louis guard company. When it needs a person, we can send one.","Tell us where it would go. You'll have a price on one short call."];
 
 var qs=new URLSearchParams(location.search);
 function bag(){try{var o=JSON.parse(window.name||"{}");return o&&o.gw?o:{gw:1}}catch(e){return{gw:1}}}
@@ -81,7 +79,7 @@ var page=document.body.getAttribute("data-page");
 /* ---------- hub: the ads ---------- */
 var HOOKS=[
  {a:"Holiday",t:"Your job site sits empty from Christmas to New Year's. Who's watching it?",s:"site"},
- {a:"Price",t:"A guard every night costs "+CFG.guard+" a month. This costs "+CFG.price+".",s:"lot"},
+ {a:"Price",t:"A guard every night costs "+CFG.guard+" a month. This covers the same hours for less than a third of that.",s:"lot"},
  {a:"Speed",t:"No power. No Wi-Fi. Live on your lot in "+CFG.setup+".",s:"site"},
  {a:"Timing",t:"If you find out about theft in the morning, you found out too late.",s:"dealer"},
  {a:"Pattern break",t:"This camera talks back.",s:"lot"},
@@ -103,10 +101,10 @@ if(page==="hub"){
     var href=function(c){return "start/?s="+cur+"&c="+c};
     var who=function(sub){return el("div",{"class":"who"},[el("div",{"class":"logo",text:"G"}),el("div",null,[el("strong",{text:"Gateway Security"}),el("small",{text:sub})])])};
     var bar=function(cta){return el("div",{"class":"bar"},[el("span",{text:"Gateway Security · St. Louis"}),el("span",{"class":"go",text:cta||"Learn more"})])};
-    ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"Facebook feed"}),el("a",{"class":"ad",href:href("meta")},[who("Sponsored"),el("div",{"class":"post",text:"75 seconds on what the unit does at 2 a.m. Month to month. Live in "+CFG.setup+"."}),el("div",{"class":"blackcard",text:s.line}),bar("Get quote")])]));
-    ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"Instagram Reels"}),el("a",{"class":"ad reel",href:href("meta")},[el("div",{"class":"reelcard"},[el("div",{"class":"reeltop"},[el("span",{"class":"logo sm",text:"G"}),el("b",{text:"Gateway Security"}),el("small",{text:"Sponsored"})]),el("div",{"class":"reelhook",text:s.hook}),el("div",{"class":"reelcap",text:"Unit on camera at dusk · 1:15 · captions on"}),el("div",{"class":"reelcta",text:"Get quote  ›"})])])]));
-    ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"Google Search"}),el("a",{"class":"ad search",href:href("google")},[el("div",{"class":"query",text:s.q}),el("div",{"class":"sm",text:"Sponsored · Gateway Security"}),el("div",{"class":"t",text:s.g1+" | Live in "+CFG.setup.replace(/[\[\]]/g,"")+" | Month to Month"}),el("div",{"class":"d",text:"Solar camera units with lights, speaker and AI alerts. A St. Louis guard company, so an officer can respond. Price "+CFG.quote.replace(/[\[\]]/g,"")+"."}),el("div",{"class":"sitelinks"},[el("span",{text:"What it does at night"}),el("span",{text:"Price vs a night guard"}),el("span",{text:"Events"}),el("span",{text:"Get a quote"})])])]));
-    ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"Facebook · retargeting"}),el("a",{"class":"ad",href:href("meta")},[who("Sponsored · people who watched half the video"),el("div",{"class":"post",text:"Still thinking about it? Three questions and you'll have a price "+CFG.quote.replace(/[\[\]]/g,"")+". "+CFG.promise}),bar("Get quote")])]));
+    ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"Facebook feed"}),el("a",{"class":"ad",href:href("meta")},[who("Sponsored"),el("div",{"class":"post",text:"80 seconds on what the unit does at 2 a.m. No setup fee on a 3-month agreement. Live in "+CFG.setup+"."}),el("div",{"class":"blackcard",text:s.line}),bar("Get quote")])]));
+    ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"Instagram Reels"}),el("a",{"class":"ad reel",href:href("meta")},[el("div",{"class":"reelcard"},[el("div",{"class":"reeltop"},[el("span",{"class":"logo sm",text:"G"}),el("b",{text:"Gateway Security"}),el("small",{text:"Sponsored"})]),el("div",{"class":"reelhook",text:s.hook}),el("div",{"class":"reelcap",text:"Unit on camera at dusk · 1:20 · captions on"}),el("div",{"class":"reelcta",text:"Get quote  ›"})])])]));
+    ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"Google Search"}),el("a",{"class":"ad search",href:href("google")},[el("div",{"class":"query",text:s.q}),el("div",{"class":"sm",text:"Sponsored · Gateway Security"}),el("div",{"class":"t",text:s.g1+" | Live in "+CFG.setup.replace(/[\[\]]/g,"")+" | No Setup Fee"}),el("div",{"class":"d",text:"Solar camera units with lights, speaker and AI alerts. A St. Louis guard company, so an officer can respond. Get a price on one short call."}),el("div",{"class":"sitelinks"},[el("span",{text:"What it does at night"}),el("span",{text:"Price vs a night guard"}),el("span",{text:"Events"}),el("span",{text:"Get a quote"})])])]));
+    ads.appendChild(el("div",{"class":"adwrap fade"},[el("h2",{text:"Facebook · retargeting"}),el("a",{"class":"ad",href:href("meta")},[who("Sponsored · people who watched half the video"),el("div",{"class":"post",text:"Still thinking about it? Tell us where it would go, and you'll have a price on one short call. "+CFG.promise}),bar("Get quote")])]));
   };
   draw();
   var hb=$("hooks");if(hb){HOOKS.forEach(function(h,i){hb.appendChild(el("a",{"class":"hook",href:"start/?s="+h.s+"&c=meta"},[el("span",{"class":"hn",text:"Ad "+(i+1)+" · "+h.a}),el("span",{"class":"ht",text:h.t})]))})}
@@ -120,7 +118,7 @@ if(page==="start"){
   if(s&&s.term&&$("term"))$("term").textContent=s.term;
   if(s&&s.open){VIDEO=[s.open].concat(VIDEO);$("cap").textContent=s.open}
   var cap=$("cap"),play=$("play"),vt;
-  play.addEventListener("click",function(){var i=0;play.hidden=true;cap.textContent="“"+VIDEO[0]+"”";clearInterval(vt);vt=setInterval(function(){i++;if(i>=VIDEO.length){clearInterval(vt);cap.textContent="The camera video runs about 75 seconds.";play.hidden=false;return}cap.textContent="“"+VIDEO[i]+"”"},3400)});
+  play.addEventListener("click",function(){var i=0;play.hidden=true;cap.textContent="“"+VIDEO[0]+"”";clearInterval(vt);vt=setInterval(function(){i++;if(i>=VIDEO.length){clearInterval(vt);cap.textContent="The camera video runs about 80 seconds.";play.hidden=false;return}cap.textContent="“"+VIDEO[i]+"”"},3400)});
   var a=store("gc-answers")||{};if(a.sample)a={};if(s&&!a.what)a.what=s.what;
   var step=0;
   function radios(name,legend,list,get,set){var fs=el("fieldset",null,[el("legend",{text:legend})]);list.forEach(function(o,n){var r=el("input",{type:"radio",name:name,id:name+n});r.checked=get()===(typeof o==="string"?o:n);var lab=el("label",{"class":"opt"+(r.checked?" sel":""),"for":name+n},[r,typeof o==="string"?o:o.opt]);r.addEventListener("change",function(){set(typeof o==="string"?o:n);var all=fs.querySelectorAll(".opt");for(var q=0;q<all.length;q++)all[q].className="opt";lab.className="opt sel"});fs.appendChild(lab)});return fs}
@@ -152,8 +150,8 @@ if(page==="start"){
 /* ---------- thank-you ---------- */
 if(page==="thanks"){
   var t=answers(),w=WATCH[t.watch]||WATCH[3];
-  $("hello").textContent="Thanks, "+t.name+". Your price is on its way.";
-  $("reply").textContent=(REPLY[t.what]||REPLY["Something else"])+" "+w.reply+" We'll call in the next few minutes to check the spot, and the price follows by email "+CFG.quote.replace(/[\[\]]/g,"")+".";
+  $("hello").textContent="Thanks, "+t.name+". We're calling you with your price.";
+  $("reply").textContent=(REPLY[t.what]||REPLY["Something else"])+" "+w.reply+" We'll call in the next few minutes to check the spot, and you'll have your price on that call.";
   var drawSlots=function(){var b=store("gc-booked"),box=$("slots");box.textContent="";slots().forEach(function(x){box.appendChild(el("button",{type:"button","class":"slot","aria-pressed":String(b===x),text:x,on:{click:function(){store("gc-booked",x);drawSlots()}}}))});
     $("slotlabel").textContent=b?"You're booked: "+b:"Rather we call at a set time? Pick one:";
     $("booked").hidden=!b;if(b)$("booked").textContent="Booked. 10 minutes, and we'll have your spot on the map.";};
@@ -166,16 +164,18 @@ if(page==="messages"){
   var m=answers(),mw=WATCH[m.watch]||WATCH[3];
   var L=function(t){return el("span",{"class":"lnk",text:t})};
   var steps=[
-   {when:"Under a minute after the form",kind:"Text",body:["Hi "+m.name+", Gateway Security here. Got your request for the "+m.what.toLowerCase()+" at "+m.where+". We'll call in a few minutes to check the spot. Here's what the unit does at night (75 seconds): ",L("Watch")]},
-   {when:"Within 5 minutes",kind:"Call",body:["The salesperson calls: confirms the spot, power and Wi-Fi don't matter, start date, how long, and "+mw.short+". If no answer, a voicemail and a text: \"Sorry we missed you. Your price is coming by email either way.\""]},
-   {when:CFG.quote.replace(/[\[\]]/g,"").replace(/^the /,"The ")+" · the price",kind:"Email",subj:"Your camera unit price, "+m.name,body:["Hi "+m.name+",\n\nHere's the price for the "+m.what.toLowerCase()+" at "+m.where+": [monthly price], set up in "+CFG.setup.replace(/[\[\]]/g,"")+", month to month.\n\n"+mw.reply+"\n\n"+CFG.promise+"\n\n",L("Reply YES to book the setup"),"\n\nGateway Security, St. Louis"]},
-   {when:"Next day, if no reply",kind:"Text",body:["Hi "+m.name+", did the price come through? If it helps, we can have the unit up by "+(m.when==="This week"?"this weekend":"your start date")+". Reply YES and we'll book it."]},
-   {when:"Day 4, if no reply",kind:"Text",body:["Quick one, "+m.name+": is it the price, the timing, or something else? Reply with one word and we'll sort it."]},
-   {when:"Day 10, if no reply",kind:"Email",subj:"Close this out?",body:["Hi "+m.name+",\n\nWe'll stop nudging. If something happens on the lot later, reply to this email and we can have a unit there in "+CFG.setup.replace(/[\[\]]/g,"")+".\n\nGateway Security"]},
-   {when:"Setup day",kind:"Text",body:["The unit is live, "+m.name+". Here's the link to watch it from your phone: ",L("Live view"),"\nYour Gateway contact is (salesperson), any time."]},
-   {when:"7 days after setup",kind:"Text",body:["One week in. Here's what the unit saw and did this week: ",L("Week 1 summary"),"\nAnything you want it to watch differently?"]},
-   {when:"14 days before the term ends",kind:"Text",body:["Your unit's term ends on [date]. Keep it month to month, move it to another site, or have us pick it up? Reply KEEP, MOVE or PICK UP."]},
-   {when:"At pick-up",kind:"Text",body:["Thanks for having us, "+m.name+". If the unit did its job, a Google review helps a small St. Louis company more than anything: ",L("Leave a review"),"\nAnd if you ever need an officer on site, we do that too."]}
+   {when:"Under a minute after the form",kind:"Text",body:["Hi "+m.name+", Gateway Security here. You asked about a camera unit for the "+m.what.toLowerCase()+" at "+m.where+". We'll call in a few minutes with your price. Here's what the unit does at night (80 seconds): ",L("Watch")]},
+   {when:"Within 5 minutes",kind:"Call",body:["Colleen calls: what happened, where it goes, how long, "+mw.short+", and the price on the same call. No answer: a second call right away."]},
+   {when:"2 hours later, if we haven't talked",kind:"Email",subj:"Your camera unit price",body:["Hi "+m.name+",\n\nI can price your camera unit in about 10 minutes. I just need to know the site and what has been happening there. What time works for a quick call?\n\nColleen, Gateway Security"]},
+   {when:"The next 2 days, if we haven't talked",kind:"Call",body:["Colleen tries again, morning and late afternoon."]},
+   {when:"Day 5, if we haven't talked",kind:"Text",body:["Hi "+m.name+", Colleen at Gateway Security. Are you still dealing with the problem at your site? I can have a price to you on one short call."]},
+   {when:"Right after you say yes",kind:"Email",subj:"Your camera unit agreement",body:["Hi "+m.name+",\n\nHere are the agreement and first invoice for the "+m.what.toLowerCase()+" at "+m.where+". Once both are done, the unit is on your site in "+CFG.setup+".\n\n"+CFG.promise+"\n\nColleen, Gateway Security"]},
+   {when:"4 days after the price, if you're still deciding",kind:"Text",body:["Hi "+m.name+", Colleen at Gateway Security. Is it the price, the timing, or something else holding up the camera unit? One word is fine."]},
+   {when:"10 days after the price, if you're still deciding",kind:"Email",subj:"Should I close your camera quote?",body:["Hi "+m.name+",\n\nI will close your camera quote at the end of this week unless you would like to go ahead. If the timing changed, reply with a better month and I will call you then.\n\nColleen, Gateway Security"]},
+   {when:"The morning after the first night",kind:"Call",body:["Colleen calls: how was the first night, and does the unit cover the spot you care about most?"]},
+   {when:"One week in",kind:"Call",body:["Colleen sends a clip or a \"quiet week\" note, and asks what else on the site worries you."]},
+   {when:"Every month",kind:"Email",subj:"Your camera report",body:["One page: alerts seen, warnings given, visits made, and one clip."]},
+   {when:"3 weeks before the term ends",kind:"Call",body:["Keep it, move it to your next site, or have us pick it up? Colleen calls so it is never a surprise."]}
   ];
   var th=$("thread");
   steps.forEach(function(x){var cls=x.kind==="Email"?"kind email":x.kind==="Call"?"kind vm":"kind";var body=el("div",{"class":x.kind==="Email"?"mail":"bubble"},(x.subj?[el("b",{"class":"subj",text:x.subj})]:[]).concat(x.body));th.appendChild(el("div",{"class":"step"},[el("div",{"class":"when"},[el("span",{"class":cls,text:x.kind}),x.when]),body]))});
