@@ -190,3 +190,7 @@ h2,.eyebrow{font-weight:700}
 .logo.sm{font-size:0}
 @media (max-width:520px){.top .name img{height:58px}.top .tel{font-size:14.5px}}
 @media (max-width:380px){h1{font-size:26px}}
+
+/* Lead form: the form host's script hides the frame until every last file inside it has loaded (5 to 10 seconds).
+   Keep it visible, with light field outlines underneath until the questions paint. */
+iframe[data-form-id]{visibility:visible!important;opacity:1!important;position:static!important;left:auto!important;pointer-events:auto!important;background:repeating-linear-gradient(#fff 0 44px,#EEF0ED 44px 92px,#fff 92px 116px)}
