@@ -428,7 +428,7 @@ function renderJoinScreen(){
         <div style="display:flex;flex-direction:column;gap:10px">
           <input id="join-name" type="text" placeholder="Your name" maxlength="24" style="width:100%" autocomplete="off">
           <input id="join-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4-digit PIN" style="width:100%" autocomplete="off">
-          ${needKey ? `<input id="join-key" type="text" placeholder="Invite code" maxlength="12" style="width:100%;text-transform:uppercase" autocomplete="off" autocapitalize="characters">` : ''}
+          ${needKey ? `<input id="join-key" type="text" placeholder="Invite code" maxlength="12" style="width:100%;text-transform:uppercase" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">` : ''}
           <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="selfRegister()">Join</button>
         </div>
       </div>`}
