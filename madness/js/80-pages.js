@@ -1502,8 +1502,13 @@ function noteServerTime(doc){
   _serverLastUpdatedAt = at;
   if(_serverReadingLate){ _serverReadingLate = false; return; }
   const offset = at - Date.now();
-  if(Math.abs(offset) > SERVER_OFFSET_MAX_MS) return;
-  if(_serverOffsetKnown && offset < _serverOffsetMs - SERVER_OFFSET_JITTER_MS){
+  /* A difference of more than five minutes used to be thrown away, always (it was the only guard against a late
+     update). A phone whose clock really is that far off then counted the pick clock against its own time: set
+     ahead, it made the automatic pick the moment a turn began; set back, every deadline it saved had already
+     passed on everybody else's phone. Such a reading is now treated like a suddenly low one: believed when the
+     next one agrees with it, and from then on readings close to it are taken as they come. */
+  const near = _serverOffsetKnown && Math.abs(offset - _serverOffsetMs) <= SERVER_OFFSET_JITTER_MS;
+  if(!near && (Math.abs(offset) > SERVER_OFFSET_MAX_MS || (_serverOffsetKnown && offset < _serverOffsetMs))){
     const again = _serverOffsetLow !== null && Math.abs(offset - _serverOffsetLow) <= SERVER_OFFSET_JITTER_MS;
     _serverOffsetLow = offset;
     if(!again) return;
