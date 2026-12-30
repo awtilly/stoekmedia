@@ -7,53 +7,53 @@
 <title>Gateway Security Service · Security in St. Louis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Righteous&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* Gateway's current website branding: black #161616, sage #ABB6A8, shield green #5D6A63, Righteous and Josefin Sans. */
+/* White page, Gateway's logo greens (#ABB6A8, #5D6A63), Archivo to match the GATEWAY lettering in the logo. */
 :root{--k:#161616;--sage:#ABB6A8;--green:#5D6A63;--deep:#46514B;--pale:#F7F7F7;--ink:#212121;--gray:#A4A4A4;--line:#DDE1DB}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:20px}
-body{margin:0;font:400 19px/1.55 'Josefin Sans',Arial,sans-serif;color:var(--ink);background:#fff}
-h1,h2,h3{font-family:Righteous,Arial,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.12;margin:0;text-wrap:balance}
+body{margin:0;font:400 18px/1.55 Archivo,Arial,sans-serif;color:var(--ink);background:#fff}
+h1,h2,h3{font-family:Archivo,Arial,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
 h2{font-size:clamp(30px,4.4vw,46px)}h3{font-size:21px}
 p{margin:0}a{color:inherit}
 .w{max-width:1140px;margin:0 auto;padding:0 24px}
 section{padding:84px 0}
-.dark{background:var(--k);color:var(--gray)}.dark h1,.dark h2,.dark h3{color:var(--sage)}
-.pale{background:var(--pale)}
+.dark{background:#fff;color:var(--ink)}
+.pale{background:#EEF1EC}
 .head{margin-bottom:38px;max-width:760px}.head p{margin-top:14px}
-.btn{display:inline-block;background:var(--sage);color:var(--k);text-decoration:none;font-weight:700;font-size:18px;line-height:1.2;padding:18px 26px 15px;border-radius:4px}
-.btn:hover{background:#fff}.pale .btn,.light .btn{background:var(--k);color:#fff}.pale .btn:hover{background:var(--deep)}
+.btn{display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:700;font-size:18px;line-height:1.2;padding:17px 26px;border-radius:10px}
+.btn:hover{background:var(--deep)}
 a:focus-visible,summary:focus-visible{outline:3px solid var(--green);outline-offset:3px}
-nav .w{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px;padding-bottom:18px}
+nav{border-bottom:1px solid var(--line)}nav .w{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:10px;padding-bottom:10px}
 nav img{display:block;width:auto;height:84px}
-nav ul{display:flex;gap:28px;align-items:center;list-style:none;margin:0;padding:0;color:#fff}
-nav li a{text-decoration:none}nav li a:not(.btn):hover{color:var(--sage)}
+nav ul{display:flex;gap:28px;align-items:center;list-style:none;margin:0;padding:0;font-weight:600}
+nav li a{text-decoration:none}nav li a:not(.btn):hover{color:var(--green)}
 .hero{padding:70px 0 96px;text-align:center}
-.hero h1{font-size:clamp(40px,7.4vw,84px);color:#fff!important}
-.hero h1 span{color:var(--sage);display:block}
-.tag{font-family:Righteous,Arial,sans-serif;color:var(--sage);letter-spacing:.08em;font-size:17px;margin-bottom:20px}
-.hero p.sub{max-width:620px;margin:24px auto 34px;font-size:21px;color:#DCDCDC}
-.acts{display:flex;gap:26px;justify-content:center;align-items:center;flex-wrap:wrap}.acts .t{color:#fff;font-weight:600}
-.say{background:var(--sage);color:var(--k);padding:58px 0}.say p{font-size:clamp(22px,2.8vw,31px);line-height:1.4;max-width:980px}
+.hero h1{font-size:clamp(40px,7.4vw,84px);color:var(--k)}
+.hero h1 span{color:var(--green);display:block}
+.tag{font-family:Archivo,Arial,sans-serif;color:var(--deep);border:1px solid var(--sage);border-radius:99px;display:inline-block;padding:8px 18px;font-weight:700;letter-spacing:.08em;font-size:13px;margin-bottom:20px}
+.hero p.sub{max-width:620px;margin:24px auto 34px;font-size:20px}
+.acts{display:flex;gap:26px;justify-content:center;align-items:center;flex-wrap:wrap}.acts .t{font-weight:600}
+.say{background:#EEF1EC;color:var(--k);padding:58px 0}.say p{font-size:clamp(22px,2.8vw,31px);line-height:1.4;max-width:980px}
 details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
-summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0 20px;font-family:Righteous,Arial,sans-serif;text-transform:uppercase;font-size:clamp(20px,2.6vw,27px);line-height:1.2}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0 20px;font-family:Archivo,Arial,sans-serif;font-weight:700;font-size:clamp(20px,2.6vw,27px);line-height:1.2}
 summary::-webkit-details-marker{display:none}summary::after{content:"+";color:var(--green);font-size:32px;line-height:1}details[open] summary::after{content:"–"}
 details p{padding:0 60px 28px 0;max-width:760px}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:30px}.g4>div{border-top:4px solid var(--sage);padding-top:20px}.g4 p{margin-top:10px;font-size:18px}
 blockquote{margin:0;max-width:900px}blockquote p{font-size:clamp(22px,2.8vw,30px);line-height:1.4}
 blockquote footer{margin-top:20px;font-size:17px;color:#424845}blockquote b{color:var(--ink)}
 .two{display:grid;grid-template-columns:1.1fr 1fr;gap:54px;align-items:center}.two p{margin-top:18px}.two img{width:100%;height:auto;display:block;background:#fff;padding:28px;border:1px solid var(--line);border-radius:4px}
-.creds{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px}.creds li{border:1px solid var(--green);color:#fff;padding:12px 18px 9px;border-radius:4px;font-size:17px}
+.creds{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px}.creds li{border:1px solid var(--sage);padding:11px 18px;border-radius:4px;font-size:17px}
 .contact{display:grid;grid-template-columns:1.2fr 1fr;gap:54px;align-items:start}.contact .head{margin:0}.contact .btn{margin-top:28px}
-.reach{background:#fff;border:1px solid var(--line);border-radius:4px;padding:28px}.reach a{display:block;text-decoration:none;overflow-wrap:anywhere}.reach .p{font-family:Righteous,Arial,sans-serif;font-size:30px;margin-bottom:8px}.reach a:not(.p){font-size:clamp(16px,4.4vw,19px)}.reach address{font-style:normal;margin-top:12px}
-.foot{padding:46px 0;color:#DCDCDC;font-size:17px}.foot .w{display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap}.foot img{height:72px;width:auto;display:block}.foot div div{max-width:640px}
+.reach{background:#fff;border:1px solid var(--line);border-radius:4px;padding:28px}.reach a{display:block;text-decoration:none;overflow-wrap:anywhere}.reach .p{font-weight:800;font-size:30px;margin-bottom:8px}.reach a:not(.p){font-size:clamp(16px,4.4vw,19px)}.reach address{font-style:normal;margin-top:12px}
+.foot{padding:40px 0;border-top:1px solid var(--line);color:#59605c;font-size:17px}.foot .w{display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap}.foot img{height:72px;width:auto;display:block}.foot div div{max-width:640px}
 @media (max-width:900px){.g4{grid-template-columns:1fr 1fr}.two,.contact{grid-template-columns:1fr;gap:34px}}
 @media (max-width:600px){section{padding:60px 0}.g4{grid-template-columns:1fr}nav li:not(:last-child){display:none}nav img{height:70px}nav .btn{font-size:16px;padding:14px 16px 11px}.hero{padding:44px 0 64px}details p{padding-right:0}}
 </style>
 </head>
 <body>
-<nav class="dark" aria-label="Main"><div class="w"><a href="/gateway/"><img src="/gateway/img/gateway-logo.png" alt="Gateway Security Service" width="72" height="84"></a><ul><li><a href="#services">Services</a></li><li><a href="#about">About</a></li><li><a class="btn" href="#contact">Free assessment</a></li></ul></div></nav>
+<nav aria-label="Main"><div class="w"><a href="/gateway/"><img src="/gateway/img/gateway-logo-wide.png" alt="Gateway Security Service" width="137" height="84"></a><ul><li><a href="#services">Services</a></li><li><a href="#about">About</a></li><li><a class="btn" href="#contact">Free assessment</a></li></ul></div></nav>
 <main>
 <section class="dark hero"><div class="w"><div class="tag">TRUSTED. LOCAL. COMMITTED.</div><h1>Property doesn’t sleep. <span>Neither do we.</span></h1><p class="sub">Security officers, mobile patrol and 24/7 monitoring across the St. Louis metro, with real-time tracking on every shift.</p><div class="acts"><a class="btn" href="#contact">Request a site walk</a><a class="t" href="tel:+13143942879">Call (314) 394-2879</a></div></div></section>
 <div class="say"><div class="w"><p>Gateway Security Service protects properties across the St. Louis metro area. Locally owned, with 85+ years of combined experience. We don’t just show up. We prove we’re there.</p></div></div>
