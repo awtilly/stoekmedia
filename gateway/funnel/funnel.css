@@ -1,8 +1,8 @@
-/* Gateway Security · customer funnel preview. Tokens follow Gateway's current website: black, white, sage, shield green, Righteous and Josefin Sans. */
+/* Gateway Security · customer funnel preview. White page, Gateway's logo greens, Archivo. */
 :root{
-  --navy:#161616; --navy-2:#2c2f2d; --gold:#ABB6A8; --gold-light:#c3ccc0; --shield:#5D6A63; --shield-dark:#4a554f;
-  --paper:#F7F7F7; --card:#fff; --line:#d8dcd6; --muted:#59605c; --ok:#3f5a4c; --ok-bg:#e6ece6;
-  --sans:'Josefin Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; --head:'Righteous','Josefin Sans',-apple-system,'Segoe UI',sans-serif; --serif:var(--sans);
+  --navy:#1d211f; --navy-2:#2c2f2d; --gold:#ABB6A8; --gold-light:#c3ccc0; --shield:#5D6A63; --shield-dark:#4a554f;
+  --paper:#fff; --card:#fff; --line:#d8dcd6; --muted:#59605c; --ok:#3f5a4c; --ok-bg:#e6ece6;
+  --sans:'Archivo',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; --head:var(--sans); --serif:var(--sans);
   color-scheme:light;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -173,23 +173,42 @@ main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env
 @media (max-width:900px){.split .how{order:4}.split .faq{order:5}}
 footer .other{flex-basis:100%}
 
-/* ---- Gateway's current branding: black bar with the real logo, Righteous capitals, shield green buttons ---- */
-body{font-size:18px}
-.top{max-width:none;background:#161616;color:#fff;padding-top:12px;padding-bottom:12px;padding-left:max(24px,calc((100vw - 1140px)/2));padding-right:max(24px,calc((100vw - 1140px)/2))}
+/* ---- Dec 30 look: white page laid out like a Hormozi opt-in page (logo bar, pill, big two-tone headline, video, one button),
+   Gateway's own logo and greens, Archivo (closest free match to the GATEWAY lettering in the logo) ---- */
+body{font-size:17px;line-height:1.55}
+.top{max-width:none;background:#fff;border-bottom:1px solid var(--line);padding-top:10px;padding-bottom:10px;padding-left:max(24px,calc((100vw - 1140px)/2));padding-right:max(24px,calc((100vw - 1140px)/2))}
 .top .name{display:block;line-height:0}
-.top .name img{height:76px;width:auto;display:block}
-.top .tel{color:#DCDCDC;font-size:16px}
-h1{font-family:var(--head);font-weight:400;text-transform:uppercase;letter-spacing:0;font-size:clamp(28px,5vw,44px);line-height:1.14}
-h2,.eyebrow{font-weight:700}
-.btn{background:var(--shield)}
+.top .name img{height:84px;width:auto;display:block}
+.top .tel{color:var(--navy);font-size:16px;font-weight:600}
+main{padding-top:40px}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;margin-bottom:22px}
+.hero h1{max-width:21ch}
+.hero .subhead{max-width:58ch}
+.hero .marks{justify-content:center}
+.hero .callnow{width:min(100%,460px)}
+.eyebrow{border:1px solid var(--gold);background:#fff;border-radius:999px;padding:8px 18px;font-size:12.5px;letter-spacing:.08em;color:var(--shield-dark);font-weight:700;width:fit-content;max-width:100%;text-wrap:balance}
+h1{font-weight:800;letter-spacing:-.025em;line-height:1.04;font-size:clamp(34px,6vw,64px);color:var(--navy)}
+h1 em{font-style:normal;color:var(--shield)}
+h2{font-size:24px;letter-spacing:-.015em;text-transform:none;color:var(--navy);font-weight:800;line-height:1.2;text-wrap:balance}
+.btn{background:var(--shield);font-size:19px;padding:18px 24px;line-height:1.2}
 .btn:hover{background:var(--shield-dark)}
-.btn.dark{background:var(--navy)}.btn.line{background:#fff}
-.btn,.slot,.tab,.opt,.kind,.go{line-height:1.2}
-.btn{padding-top:18px;padding-bottom:14px}
-.logo{background:#161616 url(../img/gateway-logo.png) center/62% no-repeat;color:transparent;font-size:0}
+.btn.gold,.btn.dark{background:var(--shield);color:#fff}.btn.gold:hover,.btn.dark:hover{background:var(--shield-dark)}
+.btn.line{background:#fff;color:var(--shield-dark);border-color:var(--shield)}
+.video{background:#E6EAE3;color:var(--navy);border:1px solid var(--line);box-shadow:none}
+.video .play{border:0;background:var(--shield);color:#fff;padding-left:6px}
+.video .cap{font-weight:700}.video small{color:var(--muted);opacity:1}
+.card,.review{box-shadow:0 6px 24px rgba(22,22,22,.06)}
+.bookhead{box-shadow:none;margin:0;padding:0 2px}
+.bookhead b{font-size:24px}
+.faq summary i{font-style:normal}
+.compare thead th{background:var(--shield)}
+.tab[aria-pressed=true]{background:var(--shield);border-color:var(--shield)}
+.blackcard,.hook,.ad.reel,.reelcard{background:#E6EAE3;color:var(--navy);border-color:var(--line)}
+.hook .hn{color:var(--shield-dark)}.reelcta,.ad .go,.kind{background:var(--shield);color:#fff}.kind.email{background:#fff;color:var(--shield-dark);border-color:var(--shield)}.kind.vm{background:var(--gold);color:var(--navy)}
+.logo{background:#fff url(../img/gateway-logo.png) center/78% no-repeat;border:1px solid var(--line);color:transparent;font-size:0}
 .logo.sm{font-size:0}
-@media (max-width:520px){.top .name img{height:58px}.top .tel{font-size:14.5px}}
-@media (max-width:380px){h1{font-size:26px}}
+@media (max-width:900px){.hero{align-items:center}.split .video{order:-2}}
+@media (max-width:520px){main{padding-top:26px}.top .name img{height:64px}.top .tel{font-size:14px}.eyebrow{font-size:11px;letter-spacing:.05em;padding:7px 14px}.hero{gap:14px}}
 
 /* Lead form: the form host's script hides the frame until every last file inside it has loaded (5 to 10 seconds).
    Keep it visible, with light field outlines underneath until the questions paint. */
