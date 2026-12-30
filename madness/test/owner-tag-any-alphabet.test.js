@@ -40,6 +40,8 @@ test('owner tag: other alphabets get a tag', () => {
   assert.equal(app.ownerCode('Дима'), 'ДИМ');
   assert.equal(app.ownerCode('Νίκος'), 'ΝΊΚ');
   assert.equal(app.ownerCode('דני'), 'דני');
+  // a vowel sign belongs to its letter: three signs here are five code points, and none is dropped
+  assert.equal(app.ownerCode('राजेश'), 'राजेश');
   for (const name of ['Дима', 'Νίκος', 'דני', 'علي', 'राज', '李雷', 'たろう', '민준']) {
     assert.ok(app.ownerCode(name).length > 0, name + ' has a tag');
   }
