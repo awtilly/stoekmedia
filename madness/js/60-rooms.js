@@ -296,7 +296,7 @@ function renderLobby(){
         <h3>Create a Room</h3>
         <p>Choose a name for your room and share it with friends.</p>
         <div class="row" style="gap:8px">
-          <input id="room-name" placeholder="Room name..." style="flex:1;text-transform:uppercase" onkeydown="if(event.key==='Enter')createRoom()">
+          <input id="room-name" placeholder="Room name..." style="flex:1;text-transform:uppercase" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key==='Enter')createRoom()">
           <button class="btn btn-primary" onclick="createRoom()">Create</button>
         </div>
       </div>
@@ -305,7 +305,7 @@ function renderLobby(){
         <h3>Join a Room</h3>
         <p>Enter a room code to join an existing tournament.</p>
         <div class="row" style="gap:8px">
-          <input id="room-code" placeholder="Room code..." style="flex:1;text-transform:uppercase" onkeydown="if(event.key==='Enter')joinRoom()">
+          <input id="room-code" placeholder="Room code..." style="flex:1;text-transform:uppercase" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key==='Enter')joinRoom()">
           <button class="btn btn-primary" onclick="joinRoom()">Join</button>
         </div>
       </div>
