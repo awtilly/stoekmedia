@@ -28,7 +28,9 @@ test('tags apart: the first to join keeps the tag, the later ones take a later l
 
 test('tags apart: a later letter already in use is passed over', () => {
   const app = createApp();
-  // Jose: its last letter gives JOE (taken by Joe), so the letter before it is tried: JOS
+  // Joeye: its last letter gives JOE again (Joe's), so the letter before it is tried: JOY
+  assert.deepEqual(tags(app, ['Joe', 'Joeye']), ['JOE', 'JOY']);
+  // Jose never shared a tag: its plain tag is JOS
   assert.deepEqual(tags(app, ['Joe', 'Jose']), ['JOE', 'JOS']);
   // Joen: JON is Jon's plain tag, and no other letter is left: the shared tag stays
   assert.deepEqual(tags(app, ['Joe', 'Jon', 'Joen']), ['JOE', 'JON', 'JOE']);
