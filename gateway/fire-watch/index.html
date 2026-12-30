@@ -5,16 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.leadconnectorhq.com">
+<link rel="preconnect" href="https://stcdn.leadconnectorhq.com" crossorigin>
+<link rel="preconnect" href="https://link.msgsndr.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Gateway Security · Fire watch in St. Louis</title>
-<link rel="stylesheet" href="../funnel/funnel.css?v=1217c">
-<link rel="stylesheet" href="../cameras/cameras.css?v=1217c">
+<link rel="stylesheet" href="../funnel/funnel.css?v=1230a">
+<link rel="stylesheet" href="../cameras/cameras.css?v=1230a">
 </head>
 <body data-page="fire">
-<header class="top"><a class="name" href="/gateway/fire-watch/">Gateway <b>Security</b></a><span class="tel">St. Louis · (314) 555-0100</span></header>
+<header class="top"><a class="name" href="/gateway/fire-watch/"><img src="/gateway/img/gateway-logo-wide.png" alt="Gateway Security Service" width="137" height="84"></a><span class="tel">St. Louis · (314) 555-0100</span></header>
 <main class="wide">
-  <div class="split">
-    <div class="copy">
+  <div class="hero">
       <div class="eyebrow">Fire watch · St. Louis and the metro</div>
       <h1>Sprinkler or alarm down? A fire watch officer on site in [X hours].</h1>
       <p class="subhead">Licensed officers, day or night, with the written log the fire marshal asks for. Call now, or leave your details and we'll call you within 5 minutes.</p>
@@ -23,6 +26,9 @@
         <small>Answered around the clock by a person in St. Louis.</small>
       </div>
       <div class="marks"><span>On site in [X hours]</span><span>24/7</span><span>Fire marshal log included</span></div>
+  </div>
+  <div class="split">
+    <div class="copy">
       <div class="video">
         <div class="cap">“Your sprinkler or fire alarm system is down, and the fire marshal says you need a fire watch. Here's what to do.”</div>
         <small>Fire watch clip F1 (30 seconds) goes here.</small>
@@ -63,10 +69,14 @@
         q.forEach(function(v,k){if(/^utm_[a-z]+$/.test(k))o.set(k,v)});
         f.src=f.getAttribute("data-src")+"?"+o.toString()})();
       </script>
-      <script src="https://link.msgsndr.com/js/form_embed.js"></script>
+      <script defer src="https://link.msgsndr.com/js/form_embed.js"></script>
     </div>
   </div>
 </main>
 <footer><span>Preview of the Gateway Security fire watch page. The form on this page is live: it sends your details to Gateway Security. Words in [brackets] wait on leadership.</span><span class="other">Other funnels: <a href="/gateway/funnel/">Guards</a> · <a href="/gateway/cameras/">Camera units</a></span></footer>
+<script>
+/* Second half of the headline in Gateway green. */
+(function(){var h=document.querySelector("h1"),t=h.textContent,m=t.match(/^(.+?(?<!\bSt)[.?!])\s+(.+)$/)||t.match(/^(.+,)\s+(.+)$/);if(!m)return;var e=document.createElement("em");e.textContent=m[2];h.textContent=m[1]+" ";h.appendChild(e)})();
+</script>
 </body>
 </html>
