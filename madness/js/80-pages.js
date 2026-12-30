@@ -1502,7 +1502,9 @@ function stopDraftClock(){
   if(_draftClockInterval){ clearInterval(_draftClockInterval); _draftClockInterval = null; }
 }
 
-window.addEventListener('beforeunload', stopDraftClock);
+// No stop when the page is about to be left: a page that is really closed loses its timers anyway, and a page the
+// browser keeps and shows again (Back after a link, a navigation that is called off) must find its clock running.
+// A 'beforeunload' stop left the clock standing at the second the page was left, with no automatic pick.
 
 function updateDraftClock(){
   const ds = S.ds;
