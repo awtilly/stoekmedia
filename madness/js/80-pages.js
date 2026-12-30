@@ -553,6 +553,14 @@ async function checkPlayIns(){
 }
 
 /* ── Live Scores Page ── */
+/* The words after "LIVE" on a score card, from the feed's period and clock ("2nd 02:38", "HALFTIME 0:00"). */
+function liveStatusText(detail) {
+  const s = String(detail == null ? '' : detail).trim();
+  const zero = /^(.*\S)\s+0{1,2}:00$/.exec(s);
+  if (zero) return /^half/i.test(zero[1]) ? 'Halftime' : zero[1];
+  return s.replace(/(^|\s)0(\d:\d\d)$/, '$1$2');
+}
+
 function renderLive(c){
   const currentDate = S.liveScoresDate || scoreboardDay();
   // The list on hand was filled from another day (back on today after a look at an earlier day, or the scoreboard
@@ -652,6 +660,9 @@ function renderLive(c){
         // finished game. Only the digits and "OT" are taken from the feed's text.
         const overtimeMark = isFinal ? ((/\((\d*OT)\)/i.exec(game.shortDetail || '') || [])[1] || '').toUpperCase() : '';
         const isPre = game.state === 'pre';
+        // The feed sends a clock with every live game, also when it stands at zero ("HALFTIME 0:00", "2nd 00:00")
+        // and with a leading zero ("2nd 02:38"). A clock at zero is left out, the leading zero dropped.
+        const liveText = isLive ? liveStatusText(game.shortDetail) : '';
 
         const awayWon = isFinal && game.away.winner;
         const homeWon = isFinal && game.home.winner;
@@ -675,7 +686,7 @@ function renderLive(c){
             </div>
           </div>
           <div class="score-meta">
-            <div class="score-status">${isLive ? 'LIVE \u00b7 ' + escapeHtml(game.shortDetail) : isFinal ? 'Final' + (overtimeMark ? ' (' + overtimeMark + ')' : '') : escapeHtml(timeStr)}</div>
+            <div class="score-status">${isLive ? 'LIVE \u00b7 ' + escapeHtml(liveText) : isFinal ? 'Final' + (overtimeMark ? ' (' + overtimeMark + ')' : '') : escapeHtml(timeStr)}</div>
             ${game.note ? `<div class="score-note">${escapeHtml(game.note)}</div>` : ''}
             ${game.broadcast ? `<div class="score-broadcast">${escapeHtml(game.broadcast)}</div>` : ''}
             ${game.venue ? `<div class="score-broadcast">${escapeHtml(game.venue)}</div>` : ''}
