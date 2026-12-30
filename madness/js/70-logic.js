@@ -11,8 +11,24 @@ function owner(tid){ const pl = S.players.find(p => p.teamIds.includes(tid)); re
 const PLAYER_COLORS = ['#1F5FAD','#7A4EAB','#2E8B57','#D1495B','#E07B24','#1B9AAA','#6B7A8F','#8C6D46'];
 function playerColor(pid){ const i = S.players.findIndex(p => p.id === pid); return PLAYER_COLORS[Math.max(i, 0) % PLAYER_COLORS.length]; }
 function playerDot(pid){ return `<span class="pdot" style="background:${playerColor(pid)}"></span>`; }
-// Three-letter owner tag for bracket slots, where a full name does not fit.
-function ownerCode(name){ return String(name || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(); }
+// Three-letter owner tag for bracket slots, where a full name does not fit. Letters and digits of ANY alphabet
+// count: the A-to-Z rule made "Éric" RIC and "Åsa" SA, and gave a Cyrillic, Greek, Chinese or emoji name no tag
+// at all, so that player's teams looked undrafted in the bracket. Wide signs (Chinese, Japanese, Korean) and a
+// name with no letter or digit in it (emoji) get two signs: three of those take the room of the team name.
+let _ownerTagStrip = null, _ownerTagSigns = null;
+try { _ownerTagStrip = new RegExp('[^\\p{L}\\p{N}\\p{M}]', 'gu'); } catch(e){ /* an old engine: the A-to-Z rule below */ }
+try { _ownerTagSigns = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch(e){ /* code points below */ }
+function ownerCode(name){
+  const raw = String(name || '');
+  if(!_ownerTagStrip) return raw.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase();
+  const s = raw.normalize ? raw.normalize('NFC') : raw;
+  const kept = s.replace(_ownerTagStrip, '');
+  const text = kept || s.replace(/\s+/g, '');
+  const signs = _ownerTagSigns ? Array.from(_ownerTagSigns.segment(text), x => x.segment) : Array.from(text);
+  const wide = signs.slice(0, 3).some(g => g.codePointAt(0) >= 0x2E80);
+  // "ß" has no capital of its own length (it would become SS and push the third letter out): kept as typed.
+  return signs.slice(0, kept && !wide ? 3 : 2).map(g => { const u = g.toUpperCase(); return u.length === g.length ? u : g; }).join('');
+}
 function ownerOf(tid){ return S.players.find(p => (p.teamIds || []).includes(tid)) || null; }
 
 function teamDisplayName(t) {
