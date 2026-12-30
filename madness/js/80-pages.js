@@ -1470,6 +1470,17 @@ let _serverOffsetMs = 0;
 let _serverOffsetRoom = null;
 let _serverLastUpdatedAt = null;
 const SERVER_OFFSET_MAX_MS = 5 * 60 * 1000;
+/* A reading is only as good as its delivery. An update that reaches this phone late (it was locked, or had no
+   signal, when the update was saved) reads low by as long as it was late, and the pick clock then showed that much
+   time too much: a full clock to a player who opened the phone some way into their own turn. So the first update
+   after the page was hidden or the connection dropped only moves the starting point, and a reading much lower than
+   the last one is believed only when the next one agrees with it (a phone whose clock really was set forward).
+   A late delivery can never read high, so a higher reading is taken at once. */
+const SERVER_OFFSET_JITTER_MS = 2000;
+let _serverReadingLate = false;
+let _serverOffsetKnown = false;
+let _serverOffsetLow = null;
+function serverReadingMayBeLate(){ _serverReadingLate = true; }
 
 // Deadlines are written with serverNow() too, so a picker whose own clock is off does not lengthen or shorten their pick.
 function serverNow(){ return Date.now() + _serverOffsetMs; }
@@ -1482,14 +1493,27 @@ function noteServerTime(doc){
   if(_serverOffsetRoom !== roomId || _serverLastUpdatedAt === null){
     _serverOffsetRoom = roomId;
     _serverLastUpdatedAt = at;
+    _serverReadingLate = false;
+    _serverOffsetKnown = false;
+    _serverOffsetLow = null;
     return;
   }
   if(at <= _serverLastUpdatedAt) return;
   _serverLastUpdatedAt = at;
+  if(_serverReadingLate){ _serverReadingLate = false; return; }
   const offset = at - Date.now();
   if(Math.abs(offset) > SERVER_OFFSET_MAX_MS) return;
+  if(_serverOffsetKnown && offset < _serverOffsetMs - SERVER_OFFSET_JITTER_MS){
+    const again = _serverOffsetLow !== null && Math.abs(offset - _serverOffsetLow) <= SERVER_OFFSET_JITTER_MS;
+    _serverOffsetLow = offset;
+    if(!again) return;
+  }
+  _serverOffsetLow = null;
+  _serverOffsetKnown = true;
   _serverOffsetMs = offset;
 }
+if(typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') serverReadingMayBeLate(); });
+window.addEventListener('offline', serverReadingMayBeLate);
 
 let _draftClockInterval = null;
 
