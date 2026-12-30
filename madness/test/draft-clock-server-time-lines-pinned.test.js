@@ -61,17 +61,21 @@ test('after changing rooms the first update of the new room only sets a starting
   assert.equal(offsetMs(), 3000, 'the next update of room B is measured');
 }));
 
-test('an offset of exactly five minutes is believed, anything more is not', () => withClock(setNow => {
+test('an offset of exactly five minutes is believed at once, a single reading far beyond it is not', () => withClock(setNow => {
   const app = clockApp();
   setRoom('ROOMA');
   app.noteServerTime(snap(T0 - 60000));
+  // (single readings: with madness/pick-clock-far-off-phone a reading over the limit is believed once a second
+  // one agrees with it, or when it is close to the difference already believed)
   setNow(T0);
-  app.noteServerTime(snap(T0 + 5 * 60 * 1000));
-  assert.equal(offsetMs(), 5 * 60 * 1000);
   app.noteServerTime(snap(T0 + 5 * 60 * 1000 + 1));
-  assert.equal(offsetMs(), 5 * 60 * 1000, 'one millisecond over: kept as it was');
-  app.noteServerTime(snap(T0 + 5 * 60 * 1000 + 2000));
-  assert.equal(offsetMs(), 5 * 60 * 1000);
+  assert.equal(offsetMs(), 0, 'one millisecond over, seen once: not believed');
+  setNow(T0 + 10);
+  app.noteServerTime(snap(T0 + 10 + 5 * 60 * 1000));
+  assert.equal(offsetMs(), 5 * 60 * 1000, 'exactly five minutes: believed at once');
+  setNow(T0 + 20);
+  app.noteServerTime(snap(T0 + 20 + 15 * 60 * 1000));
+  assert.equal(offsetMs(), 5 * 60 * 1000, 'fifteen minutes, seen once: kept as it was');
 }));
 
 test('no document, or a document without its delivery details, is ignored without an error', () => withClock(() => {
