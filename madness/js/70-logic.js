@@ -18,17 +18,42 @@ function playerDot(pid){ return `<span class="pdot" style="background:${playerCo
 let _ownerTagStrip = null, _ownerTagSigns = null;
 try { _ownerTagStrip = new RegExp('[^\\p{L}\\p{N}\\p{M}]', 'gu'); } catch(e){ /* an old engine: the A-to-Z rule below */ }
 try { _ownerTagSigns = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch(e){ /* code points below */ }
-function ownerCode(name){
+function ownerTagParts(name){
   const raw = String(name || '');
-  if(!_ownerTagStrip) return raw.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase();
+  if(!_ownerTagStrip) return { signs: Array.from(raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase()), n: 3 };
   const s = raw.normalize ? raw.normalize('NFC') : raw;
   const kept = s.replace(_ownerTagStrip, '');
   const text = kept || s.replace(/\s+/g, '');
   const signs = _ownerTagSigns ? Array.from(_ownerTagSigns.segment(text), x => x.segment) : Array.from(text);
   const wide = signs.slice(0, 3).some(g => g.codePointAt(0) >= 0x2E80);
   // "ß" has no capital of its own length (it would become SS and push the third letter out): kept as typed.
-  return signs.slice(0, kept && !wide ? 3 : 2).map(g => { const u = g.toUpperCase(); return u.length === g.length ? u : g; }).join('');
+  return { signs: signs.map(g => { const u = g.toUpperCase(); return u.length === g.length ? u : g; }), n: kept && !wide ? 3 : 2 };
 }
+function ownerCode(name){ const p = ownerTagParts(name); return p.signs.slice(0, p.n).join(''); }
+// Players whose names begin alike ("Joe" / "Joey" / "Joel", "Mike S" / "Mike T") had the SAME tag and differed only
+// by colour. The one who joined first keeps the tag; each later one swaps its last sign for a later sign of their
+// own name, taken from the end backwards, until no other player has that tag (JOE / JOY / JOL, MIK / MIT). A name
+// with no sign left to offer keeps the shared tag. The players' order is the pool's, so every phone agrees.
+let _ownerTagsKey = null, _ownerTagsMap = null;
+function ownerTags(players){
+  const list = (players || []).filter(p => p && p.id);
+  const key = list.map(p => p.id + '\u0000' + p.name).join('\u0001');
+  if(key === _ownerTagsKey && _ownerTagsMap) return _ownerTagsMap;
+  const map = {}, first = {}, taken = new Set();
+  for(const p of list){ const b = ownerCode(p.name); map[p.id] = b; taken.add(b); if(!(b in first)) first[b] = p.id; }
+  for(const p of list){
+    const b = map[p.id];
+    if(!b || first[b] === p.id) continue;
+    const parts = ownerTagParts(p.name), head = parts.signs.slice(0, parts.n - 1).join('');
+    for(let k = parts.signs.length - 1; k >= parts.n; k--){
+      const c = head + parts.signs[k];
+      if(!taken.has(c)){ map[p.id] = c; taken.add(c); break; }
+    }
+  }
+  _ownerTagsKey = key; _ownerTagsMap = map;
+  return map;
+}
+function ownerTag(player){ return (player && ownerTags(S.players)[player.id]) || ownerCode(player && player.name); }
 function ownerOf(tid){ return S.players.find(p => (p.teamIds || []).includes(tid)) || null; }
 
 function teamDisplayName(t) {
