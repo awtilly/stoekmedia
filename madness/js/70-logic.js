@@ -5,6 +5,10 @@ function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt
 // Room codes are Firestore doc ids rendered into HTML and URLs: letters/digits only, 2-20 chars.
 // Returns '' for anything that does not qualify. Same rule createRoom() has always enforced.
 function sanitizeRoomCode(raw){ const c = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20); return c.length >= 2 ? c : ''; }
+// A typed player name: spaces at the ends go, and a run of spaces, tabs or line breaks inside becomes ONE space. The
+// page draws any run as one space, so "Joe  Stone" passed the name-taken check beside "Joe Stone" and the pool had
+// two players nobody could tell apart.
+function tidyName(raw){ return String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim(); }
 function owner(tid){ const pl = S.players.find(p => p.teamIds.includes(tid)); return pl ? pl.name : ""; }
 // One color per player (by join order) for the dots and owner codes on every screen. Gold is left out:
 // it marks "you". Rooms with more than eight players reuse colors.

@@ -221,7 +221,7 @@ async function selfRegister(){
   if(roomId && _awaitingRoom){ showToast('Still loading the room. Check your connection and try again in a moment.'); return; }
   // ds.order was fixed when the draft started; a player added now has no turn and no teams (removePlayer has the same guard).
   if(S.ds && S.ds.started){ showToast('The draft has started. Ask the commissioner to reset it before new players join.'); return; }
-  const name = document.getElementById('join-name').value.trim();
+  const name = tidyName(document.getElementById('join-name').value);
   const pin = document.getElementById('join-pin').value.trim();
   if(!name){ showToast('Enter your name'); return; }
   if(!/^\d{4}$/.test(pin)){ showToast('PIN must be 4 digits'); return; }
@@ -247,7 +247,7 @@ async function adminJoinAsPlayer(){
   if(!adminUnlocked) return;
   const name = await appPrompt('Enter your player name:', { title: 'Join as Player' });
   if(!name || !name.trim()) return;
-  const n = name.trim();
+  const n = tidyName(name);
   if(S.players.some(p => p.name.toLowerCase() === n.toLowerCase())){
     showToast('That name is already taken');
     return;

@@ -253,7 +253,7 @@ async function resetAll(){
 async function addPlayer(){
   if(!await requireAdmin()) return;
   const el = document.getElementById("pn");
-  const n = el.value.trim();
+  const n = tidyName(el.value);
   if(!n) return;
   if(S.players.some(p => p.name.toLowerCase() === n.toLowerCase())){
     showToast('That name is already taken');
