@@ -105,6 +105,15 @@ let _nativePushRegistered = false;
 let _nativePushListening = false;
 let _nativePushPending = null;
 let _nativeToken = null;
+/* iOS saying "allowed" and register() being called is not yet a phone that can be reached: the address arrives a
+ * moment later with the plugin's 'registration' event, and when the phone could not fetch one (no connection just
+ * then) nothing arrives at all. "Enable" waits here for the address, a refusal, or the end of the wait. */
+let _nativeTokenWaiters = [];
+function nativeTokenSettled(ok){ const w = _nativeTokenWaiters; _nativeTokenWaiters = []; w.forEach(r => r(ok)); }
+function nativeTokenArrives(){
+  if (_nativeToken) return Promise.resolve(true);
+  return new Promise(r => { _nativeTokenWaiters.push(r); if (typeof setTimeout === 'function') setTimeout(r, FCM_SIGNUP_WAIT_MS, false); });
+}
 
 function nativePushPlugin(){
   const C = typeof window !== 'undefined' && window.Capacitor;
@@ -117,8 +126,9 @@ function attachNativePushListeners(push){
   push.addListener('registration', t => {
     _nativeToken = (t && t.value) || null;
     writeFcmToken(_nativeToken);
+    nativeTokenSettled(!!_nativeToken);
   });
-  push.addListener('registrationError', e => console.warn('Native push registration failed:', (e && e.error) || e));
+  push.addListener('registrationError', e => { console.warn('Native push registration failed:', (e && e.error) || e); nativeTokenSettled(false); });
   // App in the foreground: iOS shows nothing itself, so surface it the way the web onMessage handler does.
   push.addListener('pushNotificationReceived', n => {
     const d = (n && n.data) || {};
@@ -250,11 +260,14 @@ function showNativePushPrompt(){
  * a private window, no service worker) or never answer. The banner said "Notifications enabled!" all the same, and
  * the player waited for a "your turn" alert that could not come. Now it says so only when the sign-up worked. */
 const FCM_SIGNUP_WAIT_MS = 20000;
+const NATIVE_NOT_SIGNED_UP_TEXT = 'Allowed, but this iPhone could not sign up for notifications yet. Keep the app open to see your turn.';
 const NOTIF_NOT_SIGNED_UP_TEXT = 'Allowed, but this browser could not sign up for notifications. Keep the app open to see your turn.';
 async function requestNotificationPermission(){
   if (typeof isNativeShell !== 'undefined' && isNativeShell) {
     const ok = await initNativePush({ prompt: true }).catch(() => false);
-    showToast(ok ? 'Notifications enabled!' : 'Notifications blocked. You can enable them in Settings.');
+    if (!ok) { showToast('Notifications blocked. You can enable them in Settings.'); return; }
+    const reachable = await nativeTokenArrives();
+    showToast(reachable ? 'Notifications enabled!' : NATIVE_NOT_SIGNED_UP_TEXT, reachable ? undefined : 6000);
     return;
   }
   const result = await Notification.requestPermission();

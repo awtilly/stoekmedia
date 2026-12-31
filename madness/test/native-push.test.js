@@ -108,7 +108,11 @@ test('prompt not yet answered: the banner appears after the permission check and
 
 test('Enable: requestNotificationPermission asks iOS, registers and confirms with a toast', async () => {
   const { run, plugin, toasts } = sandbox({ receive: 'prompt' });
-  await run('requestNotificationPermission()');
+  const asked = run('requestNotificationPermission()');
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(toasts, [], 'not before the phone has its address');
+  plugin.fire('registration', { value: 'fcm-native-1' });
+  await asked;
   assert.deepEqual(plugin.calls, ['check', 'request', 'register', 'clear']);
   assert.deepEqual(toasts, ['Notifications enabled!']);
 });

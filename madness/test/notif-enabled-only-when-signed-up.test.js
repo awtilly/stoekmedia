@@ -42,6 +42,7 @@ function sandbox({ permission = 'granted', token = 'tok-1', getToken, messaging,
     VAPID_KEY: 'k',
     isNativeShell: native,
     initNativePush: async () => nativeOk,
+    nativeTokenArrives: async () => true, // (the app's own wait for the phone's address: app-enabled-only-with-address.test.js)
     showToast: (text, ms) => { t.toasts.push(text); t.toastMs = ms; },
     updateAppBadge: () => { t.badge++; },
     // The wait for a sign-up that never answers: held here, and run only when a test says so.
