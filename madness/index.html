@@ -1606,9 +1606,18 @@ button, a, .preset-btn, .round-tab, .live-filter-btn, .icon-btn {
     min-height: 100%;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+  }
+
+  /* Centred while it fits. Not "justify-content: center": a lobby taller than the screen (saved pools, a small
+     phone, a phone held sideways) then overflows above the top as well, and that part cannot be scrolled to. */
+  .lobby > :first-child {
+    margin-top: auto;
+  }
+
+  .lobby > :last-child {
+    margin-bottom: auto;
   }
 }
 
