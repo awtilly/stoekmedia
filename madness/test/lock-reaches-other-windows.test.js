@@ -81,3 +81,12 @@ test('the page listens for stored-value changes with this function', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', '50-auth.js'), 'utf8');
   assert.match(src, /window\.addEventListener\('storage', adminSessionChangedElsewhere\)/);
 });
+
+test('unlocked for this page only (the browser refused to store the session): an unrelated stored value does not lock it', () => {
+  const app = unlockedApp('ROOM1');
+  localStorage.removeItem('mm4_admin_ROOM1'); // nothing was stored; the unlocked mark lives in this page
+  app.adminSessionChangedElsewhere({ key: 'mm4_rooms', newValue: '[]' });
+  app.adminSessionChangedElsewhere({ key: 'mm4_admin_ROOM2', newValue: null });
+  assert.equal(unlocked(), true);
+  assert.equal(app.__calls.render, 0);
+});
