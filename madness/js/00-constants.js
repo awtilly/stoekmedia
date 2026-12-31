@@ -27,6 +27,12 @@ const FEEDERS = {8:[0,1], 9:[2,3], 10:[4,5], 11:[6,7], 12:[8,9], 13:[10,11], 14:
 
 const generateId = () => crypto.randomUUID();
 
+/* The round line under a score card. NCAA.com writes a mark into a round title as a code ("First Four&#174;",
+ * from 2027 "Opening Round&#8482;"), and the line is drawn escaped, so a code left in would be shown letter for
+ * letter. The app's own score reader takes the marks off; scores read from the server's document carry whatever
+ * the server's copy of the reader left in. */
+function plainRoundNote(note){ return String(note == null ? '' : note).replace(/&#174;|&reg;|\u00ae|&#8482;|&trade;|\u2122/g, '').trim(); }
+
 // localStorage key for the cached copy of S. One key per room so entering room B never shows or
 // uploads room A's players and picks; "mm4" is kept for offline play (no room).
 const stateKey = () => roomId ? 'mm4_state_' + roomId : 'mm4';

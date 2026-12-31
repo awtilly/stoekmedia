@@ -526,7 +526,7 @@ function renderLive(c){
           </div>
           <div class="score-meta">
             <div class="score-status">${isLive ? 'LIVE \u00b7 ' + escapeHtml(liveText) : isFinal ? 'Final' + (overtimeMark ? ' (' + overtimeMark + ')' : '') : escapeHtml(timeStr)}</div>
-            ${game.note ? `<div class="score-note">${escapeHtml(game.note)}</div>` : ''}
+            ${game.note ? `<div class="score-note">${escapeHtml(plainRoundNote(game.note))}</div>` : ''}
             ${game.broadcast ? `<div class="score-broadcast">${escapeHtml(game.broadcast)}</div>` : ''}
             ${game.venue ? `<div class="score-broadcast">${escapeHtml(game.venue)}</div>` : ''}
           </div>
