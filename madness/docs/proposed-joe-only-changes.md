@@ -396,8 +396,8 @@ The server copy needs the identical two lines. In `functions/ncaa-parse.js`:
 -    const tournament = !!(g.bracketId || g.bracketRound || g.championshipId);
 -    const roundTitle = g.championshipGame && g.championshipGame.round && g.championshipGame.round.title || '';
 +    const tournament = parseInt(g.bracketId, 10) > 0;
-+    // ncaa.com writes "First Four&#174;"; the Live tab escapes the note, so strip the entity rather than print it.
-+    const roundTitle = String(g.championshipGame && g.championshipGame.round && g.championshipGame.round.title || '').replace(/&#174;|&reg;|®/g, '').trim();
++    // ncaa.com writes "First Four&#174;" and, from 2027, "Opening Round&#8482;"; the Live tab escapes the note, so strip the mark rather than print it.
++    const roundTitle = String(g.championshipGame && g.championshipGame.round && g.championshipGame.round.title || '').replace(/&#174;|&reg;|\u00ae|&#8482;|&trade;|\u2122/g, '').trim();
 ```
 
 and in the header comment replace "Only NCAA tournament games carry bracketId/championshipId" with the wording now in
