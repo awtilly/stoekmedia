@@ -265,8 +265,17 @@ let _roomGeneration = 0;
 let unsubRoom = null;
 let isOnline = navigator.onLine;
 
-window.addEventListener('online', () => { isOnline = true; render(); showToast('Back online'); });
-window.addEventListener('offline', () => { isOnline = false; render(); showToast('You are offline'); });
+/* render() draws the pages of a pool, and with no room open that pool is the offline one. The lobby is not one of
+ * those pages (it shows nothing about the connection either), so a connection change while the lobby was on screen
+ * replaced it with the offline pool's pages and emptied a half-typed room name. The lobby is left as it is. */
+function lobbyOnScreen(){ return !roomId && !!document.getElementById('room-name'); }
+function connectionChanged(online){
+  isOnline = online;
+  if(!lobbyOnScreen()) render();
+  showToast(online ? 'Back online' : 'You are offline');
+}
+window.addEventListener('online', () => connectionChanged(true));
+window.addEventListener('offline', () => connectionChanged(false));
 
 // Warm up AudioContext on first user interaction (required for autoplay policy)
 document.addEventListener('click', function _warmup(){
