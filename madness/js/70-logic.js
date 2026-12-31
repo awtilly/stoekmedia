@@ -213,7 +213,7 @@ async function clearBracketGame(region, gameIdx, event){
 async function clearFFGame(ffIdx, event){
   if(event) event.preventDefault();
   if(!await requireAdmin()) return;
-  if(S.bracket.ff[ffIdx] == null && (ffIdx >= 2 || S.bracket.ff[2] == null)) return;
+  if(S.bracket.ff[ffIdx] == null) return; // nothing to clear in this game (a hold on an undecided semifinal used to take the champion off)
   S.bracket.ff[ffIdx] = null;
   if(ffIdx < 2){ S.bracket.ff[2] = null; }
   syncGames();
