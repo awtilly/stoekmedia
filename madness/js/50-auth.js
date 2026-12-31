@@ -37,6 +37,21 @@ let adminUnlocked = false;
 const ADMIN_SESSION_HOURS = 4;
 function adminSessionKey(){ return roomId ? 'mm4_admin_' + roomId : null; }
 
+/* Another window of this browser changed the stored admin session of the pool on screen ("Lock" there, the PIN
+ * entered there, or the site's stored data cleared). Each window keeps its own unlocked mark, so until now a
+ * second window stayed unlocked after "Lock" until it was reloaded. The stored session is read again, as a
+ * reload would. With no pool open there is nothing to do: the offline pool has no PIN. */
+function adminSessionChangedElsewhere(e){
+  if(!roomId || !e) return;
+  if(e.key !== null && e.key !== adminSessionKey()) return;
+  const was = adminUnlocked;
+  checkAdminSession();
+  if(adminUnlocked !== was) render();
+}
+if(typeof window !== 'undefined' && window && typeof window.addEventListener === 'function'){
+  window.addEventListener('storage', adminSessionChangedElsewhere);
+}
+
 function checkAdminSession(){
   if(!roomId){ adminUnlocked = false; return; }
   const k = adminSessionKey();
