@@ -194,7 +194,8 @@ function clearDeliveredNotifications(){
  * things stand (checkPermissions only: this never shows the iOS question). */
 function recheckNativePushOnReturn(){
   if (_nativePushPerm !== 'denied') return false;
-  initNativePush({ prompt: false }).then(ok => { if (ok) showToast('Notifications enabled!'); }).catch(() => {});
+  // (as "Enable": said once the phone's address is here, see nativeTokenArrives)
+  initNativePush({ prompt: false }).then(ok => ok && nativeTokenArrives().then(got => showToast(got ? 'Notifications enabled!' : NATIVE_NOT_SIGNED_UP_TEXT, got ? undefined : 6000))).catch(() => {});
   return true;
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { clearDeliveredNotifications(); recheckNativePushOnReturn(); } });

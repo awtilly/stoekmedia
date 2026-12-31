@@ -76,9 +76,10 @@ test('blocked, then switched on in Settings: back in the app the phone is regist
   plugin.perm = 'granted'; // the person followed the toast
   await toFront();
   assert.deepEqual(plugin.calls, ['check', 'register', 'clear']); // iOS is not asked to show its question again
-  assert.equal(toasts[1], 'Notifications enabled!');
+  assert.equal(toasts.length, 1, 'not before the phone has its address');
   plugin.fire('registration', { value: 'fcm-native-9' });
   await settle();
+  assert.equal(toasts[1], 'Notifications enabled!');
   assert.equal(writes.length, 1);
   assert.equal(writes[0].id, 'p1');
   await toFront(); // and the next return is quiet
@@ -131,4 +132,17 @@ test('going to the background does nothing', async () => {
   await toFront('hidden');
   assert.deepEqual(plugin.calls, []);
   assert.equal(toasts.length, 1);
+});
+
+test('switched on in Settings, but the phone gets no address: it is told so, not "enabled"', async () => {
+  const { run, plugin, toasts, writes, toFront, settle } = sandbox('denied');
+  await run('requestNotificationPermission()');
+  plugin.perm = 'granted';
+  await toFront();
+  assert.equal(toasts.length, 1, 'nothing yet');
+  plugin.fire('registrationError', { error: 'no connection' });
+  await settle();
+  assert.equal(toasts.length, 2);
+  assert.match(toasts[1], /could not sign up/);
+  assert.equal(writes.length, 0);
 });
