@@ -213,3 +213,8 @@ h2{font-size:24px;letter-spacing:-.015em;text-transform:none;color:var(--navy);f
 /* Lead form: the form host's script hides the frame until every last file inside it has loaded (5 to 10 seconds).
    Keep it visible, with light field outlines underneath until the questions paint. */
 iframe[data-form-id]{visibility:visible!important;opacity:1!important;position:static!important;left:auto!important;pointer-events:auto!important;background:repeating-linear-gradient(#fff 0 44px,#EEF0ED 44px 92px,#fff 92px 116px)}
+
+/* The whole top bar opens Gateway's main website (the phone number stays separate) */
+.top{position:relative}
+.top .name::after{content:"";position:absolute;inset:0}
+.top .tel{position:relative;z-index:1}
