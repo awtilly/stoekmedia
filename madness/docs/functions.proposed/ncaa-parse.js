@@ -65,8 +65,8 @@ function parseScoreboard(data) {
     if (!completed) { away.winner = undefined; home.winner = undefined; }
 
     const tournament = parseInt(g.bracketId, 10) > 0;
-    // ncaa.com writes "First Four&#174;"; the Live tab escapes the note, so strip the entity rather than print it.
-    const roundTitle = String(g.championshipGame && g.championshipGame.round && g.championshipGame.round.title || '').replace(/&#174;|&reg;|\u00ae/g, '').trim();
+    // ncaa.com writes "First Four&#174;" and, from 2027, "Opening Round&#8482;"; the Live tab escapes the note, so strip the mark rather than print it.
+    const roundTitle = String(g.championshipGame && g.championshipGame.round && g.championshipGame.round.title || '').replace(/&#174;|&reg;|\u00ae|&#8482;|&trade;|\u2122/g, '').trim();
     const periodNum = parseInt(String(g.currentPeriod || ''), 10);
     const epoch = parseInt(g.startTimeEpoch, 10);
     const liveDetail = [g.currentPeriod, g.contestClock].filter(Boolean).join(' ').trim();
