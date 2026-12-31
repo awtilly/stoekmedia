@@ -146,3 +146,14 @@ test('switched on in Settings, but the phone gets no address: it is told so, not
   assert.match(toasts[1], /could not sign up/);
   assert.equal(writes.length, 0);
 });
+
+test('still blocked, back in the app: nothing is said, also when an address event turns up', async () => {
+  const { run, plugin, toasts, toFront, settle } = sandbox('denied');
+  await run('requestNotificationPermission()');
+  await toFront();
+  plugin.fire('registration', { value: 'fcm-native-stray' });
+  plugin.fire('registrationError', { error: 'x' });
+  await settle();
+  assert.deepEqual(toasts, ['Notifications blocked. You can enable them in Settings.']);
+  assert.ok(!plugin.calls.includes('register'));
+});
