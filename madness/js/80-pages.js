@@ -492,8 +492,8 @@ function renderLive(c){
         const awayWon = isFinal && game.away.winner;
         const homeWon = isFinal && game.home.winner;
 
-        const gameTime = game.date ? new Date(game.date) : null;
-        const timeStr = gameTime && !isNaN(gameTime) ? gameTime.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : (game.startTime || 'TBD');
+        const gameTime = isPre && game.date ? new Date(game.date) : null; // only a game that has not started shows its time
+        const timeStr = gameTime && !isNaN(gameTime) ? liveTimeText(gameTime) : (game.startTime || 'TBD');
 
         return `<div class="score-card ${isLive?'live':''} ${isFinal?'final':''}" data-gid="${escapeHtml(game.id)}">
           <div class="score-teams">
@@ -519,6 +519,20 @@ function renderLive(c){
         </div>`;
   };
   patchLiveGrid(c.querySelector('#live-grid'), filtered, cardHtml);
+}
+
+/* The tip-off time on the card of a game that has not started. toLocaleTimeString with options builds a new
+ * formatter on every call, and it was called for every card on every repaint, live and finished games included,
+ * which show no time: on a regular-season Saturday (100 games) that was nine tenths of the repaint's work, every
+ * 30 s and on every tap on a filter. One formatter is kept; it is built again when the phone's clock offset
+ * changes (travel), so the text stays what toLocaleTimeString gave. */
+let _liveTimeFmt = null, _liveTimeFmtOffset = null;
+function liveTimeText(d){
+  try {
+    const off = new Date().getTimezoneOffset();
+    if(!_liveTimeFmt || _liveTimeFmtOffset !== off){ _liveTimeFmt = new Intl.DateTimeFormat([], {hour:'numeric', minute:'2-digit'}); _liveTimeFmtOffset = off; }
+    return _liveTimeFmt.format(d);
+  } catch(e){ return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
 }
 
 let _liveCardCache = new Map(); // game.id -> card HTML as last painted
