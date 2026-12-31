@@ -75,6 +75,7 @@ async function initFCM(){
     const swReg = await navigator.serviceWorker.ready;
     const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: swReg });
     writeFcmToken(token);
+    return !!token; // true = this browser is signed up for push (requestNotificationPermission says so only then)
   } catch(err) {
     console.warn('FCM init failed:', err);
   }
@@ -244,6 +245,12 @@ function showNativePushPrompt(){
   appendNotificationBanner();
 }
 
+/* "Allow" in the browser's question is only the permission. The browser must then sign up with its push service and
+ * hand back an address for this phone, and that step can fail for good (a browser with push messaging switched off,
+ * a private window, no service worker) or never answer. The banner said "Notifications enabled!" all the same, and
+ * the player waited for a "your turn" alert that could not come. Now it says so only when the sign-up worked. */
+const FCM_SIGNUP_WAIT_MS = 20000;
+const NOTIF_NOT_SIGNED_UP_TEXT = 'Allowed, but this browser could not sign up for notifications. Keep the app open to see your turn.';
 async function requestNotificationPermission(){
   if (typeof isNativeShell !== 'undefined' && isNativeShell) {
     const ok = await initNativePush({ prompt: true }).catch(() => false);
@@ -252,8 +259,8 @@ async function requestNotificationPermission(){
   }
   const result = await Notification.requestPermission();
   if (result === 'granted'){
-    await initFCM();
-    showToast('Notifications enabled!');
+    const ok = await Promise.race([initFCM(), new Promise(r => { if (typeof setTimeout === 'function') setTimeout(r, FCM_SIGNUP_WAIT_MS, false); })]); // (a test double without timers: no wait)
+    showToast(ok ? 'Notifications enabled!' : NOTIF_NOT_SIGNED_UP_TEXT, ok ? undefined : 6000);
     updateAppBadge();
   } else if (result === 'denied'){
     showToast('Notifications blocked. You can enable them in browser settings.');
