@@ -13,6 +13,14 @@ const isNativeShell = !!(typeof window !== 'undefined' && window.Capacitor && ty
 // (universal links, /.well-known/apple-app-site-association at the site root).
 const SITE_URL = 'https://stoekmedia.com/madness/';
 const APP_STORE_URL = 'https://apps.apple.com/app/id6829126016';
+/* The privacy policy and the help page, reachable from inside the app (the App Store asks for the privacy link in
+ * the app itself, not only in the listing). Always the public pages, in a new tab: inside the iOS shell a relative
+ * link would replace the app with a page that has no way back, an outside https link opens in Safari.
+ * Here, next to SITE_URL: the join screen's check page loads this file and 50-auth.js without 60-rooms.js. */
+function legalLinksHTML(){
+  const a = (file, text) => `<a href="${SITE_URL}${file}" target="_blank" rel="noopener" style="color:inherit;display:inline-block;padding:12px 10px">${text}</a>`;
+  return `<p class="legal-links" style="margin-top:6px;font-size:12px;color:var(--g400);text-align:center">${a('privacy.html', 'Privacy')} \u00b7 ${a('support.html', 'Help')}</p>`;
+}
 // The tournament a room plays for. The title game is in early April, so from May on a new room is
 // for next March's bracket, not the one that just finished (and would import with every result known).
 function tournamentYear(now = new Date()){ return now.getMonth() >= 4 ? now.getFullYear() + 1 : now.getFullYear(); }
