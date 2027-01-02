@@ -35,7 +35,7 @@ const options = (html, id) => {
   return [...m[1].matchAll(/<option value="([^"]*)">([^<]*)<\/option>/g)].map(x => [x[1], x[2]]);
 };
 function pairing(html) {
-  const m = html.match(/<select style="width:190px" onchange="setFinalFourPairing\(this\.value\)">(.*?)<\/select>/);
+  const m = html.match(/<select style="[^"]*" onchange="setFinalFourPairing\(this\.value\)">(.*?)<\/select>/);
   if (!m) return null;
   const o = [...m[1].matchAll(/<option value="(\d)" (selected)?>([^<]*)<\/option>/g)];
   assert.equal(o.map(x => x[0]).join(''), m[1], 'nothing in the list but its choices');
