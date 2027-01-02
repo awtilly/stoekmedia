@@ -744,7 +744,7 @@ function renderDraft(c){
     ${S.players.length >= 2 ? `<p style="color:var(--g400);font-size:12px;margin-top:10px">Snake: ${S.players.map(p => escapeHtml(p.name)).join(' \u2192 ')} \u2192 ${[...S.players].reverse().map(p => escapeHtml(p.name)).join(' \u2192 ')} \u2192 ...</p>` : ''}
     ${adminNotPlayer ? `<div style="border-top:1px solid var(--g200);margin-top:14px;padding-top:14px"><button class="btn btn-secondary" onclick="adminJoinAsPlayer()" style="width:100%;justify-content:center">Join as Player (Commissioner)</button></div>` : ''}
     ${adminIsPlayer ? `<p style="color:var(--g400);font-size:12px;margin-top:10px;text-align:center">You're registered as a player in this draft.</p>` : ''}
-    ${adminUnlocked ? `<div style="margin-top:14px"><button class="btn btn-primary" onclick="startDraft()" ${canD ? '' : 'disabled'} style="width:100%;justify-content:center">Start Draft${!canD ? ' (need 2+ players & teams)' : ''}</button></div>` : ''}
+    ${adminUnlocked ? `<div style="margin-top:14px"><button class="btn btn-primary" onclick="startDraftAsked()" ${canD ? '' : 'disabled'} style="width:100%;justify-content:center">Start Draft${!canD ? ' (need 2+ players & teams)' : ''}</button></div>` : ''}
     </div>`;
     return;
   }
@@ -920,6 +920,20 @@ async function undoFinishedDraft(){
   if(!await appConfirm('The draft is finished. ' + what + ' The draft opens again until that pick is made again.', { title: 'Undo Last Pick', danger: true, confirmLabel: 'Undo pick' })) return;
   if(roomId !== room || !S.ds || !S.ds.complete || S.ds.cp !== cp){ showToast('The draft just changed. Check the last pick, then tap Undo again.'); return; }
   return undoDraft();
+}
+
+/* "Start Draft" in the lobby is offered as soon as there is one team per player. A draft has one pick per team
+ * loaded when it starts, so a draft started with 60 of the 64 teams (an import that skipped lines, a list still
+ * being typed) has 60 picks: teams added later are left over unless the draft is reset (and the NCAA.com import is
+ * refused once it has started). With fewer than 64 teams the button asks first; a small pool on purpose is one more
+ * tap. startDraft() does the rest and is not changed. */
+async function startDraftAsked(){
+  const n = (S.teams || []).length;
+  if(n >= 64 || (S.ds && S.ds.started)) return startDraft();
+  const room = roomId;
+  if(!await appConfirm('Only ' + n + ' of 64 teams are loaded. The draft will have one pick per team loaded now: a team added later is left undrafted unless you reset the draft. Start with ' + n + ' teams?', { title: 'Start Draft', confirmLabel: 'Start anyway' })) return;
+  if(roomId !== room){ showToast('The draft was not started: you left that pool.'); return; }
+  return startDraft();
 }
 
 function _freshDraftState(players, teams, duration){
