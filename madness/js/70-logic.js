@@ -39,6 +39,15 @@ function teamDisplayName(t) {
   if (t.playIn && !t.playInResolved) return t.playInTeams.map(pt => pt.name).join(' / ');
   return t.name;
 }
+/* A bracket slot is one line high and about 100 px wide on a phone: "Northern Iowa / Cal Baptist" lost its second
+ * name there (cut after the first). A slot that still waits for its opening game gets the two names one under the
+ * other; every other slot is the one name element it always was. */
+function bracketSlotNameHTML(t){
+  const pair = t.playIn && !t.playInResolved && Array.isArray(t.playInTeams) ? t.playInTeams.filter(pt => pt && pt.name) : [];
+  if (pair.length !== 2 || t.playInTeams.length !== 2) return `<span class="tn">${escapeHtml(teamDisplayName(t))}</span>`;
+  const line = 'display:block;overflow:hidden;text-overflow:ellipsis';
+  return `<span class="tn" style="font-size:.85em;line-height:1.15"><span style="${line}">${escapeHtml(pair[0].name)}</span><span style="${line}">/ ${escapeHtml(pair[1].name)}</span></span>`;
+}
 /* Picks and bracket winners store team ids, so replacing or clearing the team list while any exist
  * leaves every one of them dangling (blank draft rows, bracket slots that never resolve). Returns the
  * reason to show the admin, or '' when the team list may be edited freely. */
