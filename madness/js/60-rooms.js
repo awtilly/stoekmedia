@@ -627,6 +627,7 @@ function _writeSharedState(){
     }
     for(const id of Object.keys(_rosterInFlight)){ if(_rosterInFlight[id] === writeNo && !(_rosterAcked[id] && _rosterAcked[id].no === writeNo)){ delete _rosterInFlight[id]; if(here() && !(S.players || []).some(p => p && p.id === id)) _rosterGone[id] = 3; } } // confirmed: its echo brings these players, and a snapshot after it may already have them removed again
     _writeRetries = 0;
+    if(here() && _lastSyncedState === preState) _lastSyncedState = null; // the room this save was built on is no longer "already shown"
     // The server has the save. A key of it that a snapshot was held back for: if that snapshot is not the state
     // the transaction read (so it may already be newer than this save, with another phone's change on top), show
     // what it said after all. Otherwise the echo is still to come; from here on any snapshot is taken at its word.
