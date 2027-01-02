@@ -648,6 +648,9 @@ function renderLive(c){
         const ownerTag = pl => pl ? `<span class="own${pl.id === myId ? ' me' : ''}">${playerDot(pl.id)}${escapeHtml(pl.name)}</span>` : '';
         const isLive = game.state === 'in';
         const isFinal = game.state === 'post';
+        // The feed marks a game that went to overtime ("FINAL (OT)", "FINAL (2OT)"); the card said "Final" for every
+        // finished game. Only the digits and "OT" are taken from the feed's text.
+        const overtimeMark = isFinal ? ((/\((\d*OT)\)/i.exec(game.shortDetail || '') || [])[1] || '').toUpperCase() : '';
         const isPre = game.state === 'pre';
 
         const awayWon = isFinal && game.away.winner;
@@ -672,7 +675,7 @@ function renderLive(c){
             </div>
           </div>
           <div class="score-meta">
-            <div class="score-status">${isLive ? 'LIVE \u00b7 ' + escapeHtml(game.shortDetail) : isFinal ? 'Final' : escapeHtml(timeStr)}</div>
+            <div class="score-status">${isLive ? 'LIVE \u00b7 ' + escapeHtml(game.shortDetail) : isFinal ? 'Final' + (overtimeMark ? ' (' + overtimeMark + ')' : '') : escapeHtml(timeStr)}</div>
             ${game.note ? `<div class="score-note">${escapeHtml(game.note)}</div>` : ''}
             ${game.broadcast ? `<div class="score-broadcast">${escapeHtml(game.broadcast)}</div>` : ''}
             ${game.venue ? `<div class="score-broadcast">${escapeHtml(game.venue)}</div>` : ''}
