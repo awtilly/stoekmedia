@@ -1,0 +1,95 @@
+<!doctype html>
+<!--
+  Browser check: a redraw keeps the sideways position of a region's bracket (js/80-pages.js render,
+  bracketScrollKeep / bracketScrollRestore). The bracket is wider than a phone, so the Sweet 16 and the regional
+  final are reached by scrolling; every redraw used to put it back at the first round. Run (from repo root):
+    python -m http.server 8787 --bind 127.0.0.1
+    chrome --headless=new --dump-dom --virtual-time-budget=5000 http://127.0.0.1:8787/madness/test/browser/bracket-scroll-stays.html | grep -A20 'id="out"'
+  (or `node madness/scripts/browser-check.js bracket-scroll` where that runner exists). Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<div style="width:390px"><div id="app"></div></div>
+<pre id="out"></pre>
+<script>
+  const fakeFirestore = () => ({ enablePersistence: () => Promise.resolve(), collection: () => ({ doc: () => ({}) }) });
+  fakeFirestore.FieldValue = { serverTimestamp: () => 0 };
+  window.firebase = { initializeApp() {}, firestore: fakeFirestore, messaging: () => ({}) };
+</script>
+<script src="../../js/00-constants.js"></script>
+<script src="../../js/10-ncaa.js"></script>
+<script src="../../js/20-live.js"></script>
+<script src="../../js/30-state.js"></script>
+<script src="../../js/40-ui.js"></script>
+<script src="../../js/50-auth.js"></script>
+<script src="../../js/60-rooms.js"></script>
+<script src="../../js/70-logic.js"></script>
+<script src="../../js/80-pages.js"></script>
+<script>
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const finish = () => { document.getElementById('out').textContent = out.join('\n'); };
+
+  (async () => {
+    try {
+      // The app's own styles (they live in index.html): the widths under test come from them.
+      const html = await (await fetch('../../index.html')).text();
+      for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) { const s = document.createElement('style'); s.textContent = m[1]; document.head.appendChild(s); }
+
+      requireAdmin = async () => true;
+      saveState = () => {};
+      window.repositionInstallBanner = () => {};   // lives in js/90-boot.js, which also starts the app: not loaded here
+
+      const teams = [];
+      for (const region of REGIONS) for (let seed = 1; seed <= 16; seed++)
+        teams.push({ id: region + '-' + seed, name: region + ' ' + seed, seed, region, espnId: '', abbr: 'X', logo: '', record: '' });
+      S.teams = teams; S.players = []; S.games = []; S.phase = 'bracket'; S.bracketRegion = 'South';
+      // the better seed wins every South game up to the regional final, which is still open
+      for (let gi = 0; gi < 14; gi++) { const a = getTeamForSlot('South', gi, 0), b = getTeamForSlot('South', gi, 1); S.bracket.South[gi] = (a.seed < b.seed ? a : b).id; }
+
+      const wrap = () => document.querySelector('.bracket-wrap');
+      render();
+      const max = wrap().scrollWidth - wrap().clientWidth;
+      check(max > 100, 'on a phone-wide page the region bracket is wider than its box (' + max + ' px to scroll)');
+      check(wrap().scrollLeft === 0, 'a bracket drawn for the first time starts at the first round');
+
+      // 1. A redraw (a score check, a change from another phone) leaves the bracket where it was scrolled to.
+      wrap().scrollLeft = max;
+      const first = wrap();
+      render();
+      check(wrap() !== first, 'the redraw built a new bracket');
+      check(wrap().scrollLeft === max, 'after a redraw the bracket is still at the regional final (scrollLeft ' + wrap().scrollLeft + ' of ' + max + ')');
+
+      // 2. So does setting a winner in the regional final.
+      await advanceTeam('South', 14, 'South-1');
+      check(S.bracket.South[14] === 'South-1', 'the regional final has its winner');
+      check(wrap().scrollLeft === max, 'after the tap the bracket is still at the regional final');
+
+      // 3. A position in the middle is kept as it is.
+      wrap().scrollLeft = 120;
+      render();
+      check(wrap().scrollLeft === 120, 'a position part of the way across is kept');
+
+      // 4. Another region starts at its first round; so does South when it is opened again.
+      S.bracketRegion = 'East'; render();
+      check(wrap().scrollLeft === 0, 'another region starts at its first round');
+      wrap().scrollLeft = max;
+      S.bracketRegion = 'South'; render();
+      check(wrap().scrollLeft === 0, 'going back to the first region starts at its first round too');
+
+      // 5. The Final Four view and the other tabs have no region bracket: nothing to keep, nothing breaks.
+      wrap().scrollLeft = max;
+      S.bracketRegion = 'ff'; render();
+      check(!wrap() && !!document.querySelector('.ff-bracket'), 'the Final Four view draws');
+      S.bracketRegion = 'South'; render();
+      check(wrap().scrollLeft === 0, 'back from the Final Four view the region starts at its first round');
+      wrap().scrollLeft = max;
+      S.phase = 'leaderboard'; render();
+      S.phase = 'bracket'; render();
+      check(wrap().scrollLeft === 0, 'back from another tab the region starts at its first round');
+      check(!document.getElementById('app').textContent.includes('Something went wrong'), 'no render error on the way');
+    } catch (e) {
+      out.push('FAIL exception: ' + (e && e.stack || e));
+    }
+    finish();
+  })();
+</script>
