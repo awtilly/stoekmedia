@@ -291,11 +291,16 @@ async function _checkGameFinalsNow(games, quiet) {
   const roomNcaaIds = new Set(S.teams.map(t => t.ncaaId).filter(Boolean));
   let advanced = false;
   let shouldSync = false;
+  // The room has not loaded yet (just entered, or Home and back): the screen is this phone's cached copy. Finals filled
+  // and saved from it emptied what other phones had saved meanwhile. The next poll runs on the loaded room.
+  // (_awaitingRoom: 50-auth.js, set by connectToRoom until the visit's first update.)
+  if (roomId && typeof _awaitingRoom !== 'undefined' && _awaitingRoom) return;
   const room = roomId || '';
+  const visit = _roomGeneration; // Home and back into the same room is another visit: see the check after the report
   _finalsForRoom(room);
 
   if (retryPendingAdvances()) { advanced = true; shouldSync = true; }
-  { const r = await retryUnsyncedAdvances(true); if (r) advanced = true; if (r === 2) shouldSync = true; }
+  { const r = await retryUnsyncedAdvances(true); if (visit !== _roomGeneration) return; if (r) advanced = true; if (r === 2) shouldSync = true; }
 
   for (const game of (games || liveScores)) {
     if (game.state !== 'post' || !game.completed) continue;
@@ -361,7 +366,10 @@ async function _checkGameFinalsNow(games, quiet) {
         console.warn('Failed to report game final:', game.id, err);
       }
     }
-    if ((roomId || '') !== room) return; // the room was left while the report was out: nothing here is about the room on screen
+    // The room was left while the report was out: nothing here is about the room on screen. That includes Home and
+    // straight back into the same room: the screen is then the new visit's, perhaps before the room has loaded, and a
+    // save from here sent that unloaded copy and emptied finals other phones had saved. The new visit runs its own check.
+    if ((roomId || '') !== room || visit !== _roomGeneration) return;
     if (reported) _reportedFinals.add(game.id);
     if (didAdvance) {
       _advancedFinals.add(game.id);
