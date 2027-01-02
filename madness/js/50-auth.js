@@ -105,6 +105,7 @@ async function requireAdmin(){
   const data = doc.exists ? doc.data() : null;
   if(!data || !data.adminPin){
     const pin = await appPrompt("This room has no admin PIN yet.\nSet a 4-digit PIN to protect editing:", { title: 'Set Admin PIN', placeholder: '4-digit PIN' });
+    if(pin == null) return false; // Cancel (or a tap outside the box) is not a wrong PIN: no alert
     if(!pin || !/^\d{4}$/.test(pin.trim())){ await appAlert("PIN must be exactly 4 digits."); return false; }
     const hashed = await hashPin(pin.trim());
     // Two devices can both see "no PIN yet". The first PIN written wins; the other device is told and asked for it,
