@@ -7,7 +7,7 @@ const { createApp, finalGame } = require('./_harness');
  * The overnight catch-up ends at the last day with tournament games. When that day and the one before it were both
  * game days and nobody had the earlier one open (Thursday's finals unwatched, no Live tab on Friday morning), the
  * earlier day was never read: its slots stayed empty and every later final for them waited for good. While a final
- * waits on an empty feeder, the Live tab's tick now reads the days before (ten at most, once per session and waiting
+ * waits on an empty feeder, the Live tab's tick now reads the days before (three weeks at most, once per session and waiting
  * set) and checks only the finals won by a team of a waiting game.
  */
 const ts = (ms) => ({ toMillis: () => ms });
@@ -156,10 +156,10 @@ test('a feeder the commissioner decided the other way stays as it is, and the wa
     assert.equal(t.app.S.bracket.South[8], null);
     assert.deepEqual(t.resultReads, [], 'the decided game is not even checked');
     assert.equal(t.app.__calls.saveState, 0);
-    assert.equal(feederReads(t).length, 10, 'one walk');
+    assert.equal(feederReads(t).length, 20, 'one walk');
     await t.app.catchUpWaitingFeeders();
     await tick(30);
-    assert.equal(feederReads(t).length, 10, 'and not again this session');
+    assert.equal(feederReads(t).length, 20, 'and not again this session');
   } finally { t.done(); }
 });
 
@@ -191,7 +191,7 @@ test('the list of today has other finals only, or the earlier game already place
   } finally { delete globalThis.__today; t.done(); }
 });
 
-test('the feeder is nowhere in the ten days before: ten reads, then done for the session', async () => {
+test('the feeder is nowhere in the days before: every March day is read once, then done for the session', async () => {
   const t = setup();
   try {
     delete t.docs[THU];
@@ -199,13 +199,13 @@ test('the feeder is nowhere in the ten days before: ten reads, then done for the
     t.app.startLiveRefresh();
     await t.app.catchUpWaitingFeeders();
     await tick(30);
-    assert.equal(feederReads(t).length, 10);
-    assert.equal(feederReads(t)[9], '20270311');
+    assert.equal(feederReads(t).length, 20);
+    assert.equal(feederReads(t)[19], '20270301', 'back to the first of March, not into February');
     assert.equal(t.app.S.bracket.South[8], null);
     await t.app.catchUpWaitingFeeders();
     t.intervals[0]();
     await tick(30);
-    assert.equal(feederReads(t).length, 10, 'the same waiting final does not start a second walk');
+    assert.equal(feederReads(t).length, 20, 'the same waiting final does not start a second walk');
   } finally { t.done(); }
 });
 
