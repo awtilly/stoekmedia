@@ -477,7 +477,10 @@ function renderLive(c){
     upcoming: liveScores.filter(g=>g.state==='pre').length,
     final: liveScores.filter(g=>g.state==='post').length
   };
-  const updatedStr = liveLastRefresh ? 'Updated ' + new Date(liveLastRefresh).toLocaleTimeString() : '';
+  // No answer yet for the day on screen (a day arrow was just tapped, or the tab was just opened): the list is
+  // empty because it is still on its way, which is not "No games found".
+  const loading = liveScores.length === 0 && !liveLastError && _liveScoresDay !== currentDate;
+  const updatedStr = loading ? 'Loading\u2026' : liveLastRefresh ? 'Updated ' + new Date(liveLastRefresh).toLocaleTimeString() : '';
 
   // Shell is painted once per visit; later refreshes patch the dynamic bits in place
   // so the 30 s poll does not rebuild every card (and reload every logo).
@@ -487,7 +490,7 @@ function renderLive(c){
     <div class="page-title">Scores<span class="date-nav"><button onclick="changeLiveDate(-1)" title="Previous day">\u2039</button><span id="live-date"></span><button onclick="changeLiveDate(1)" title="Next day">\u203a</button></span></div>
     <p class="live-meta">
       <span id="live-pulse" class="live-pulse" style="display:none"><span class="dot"></span>LIVE</span>
-      <button class="text-btn" onclick="S.liveScoresDate='';startLiveRefresh()">Today</button>
+      <button class="text-btn" onclick="liveGoToday()">Today</button>
       <span id="live-updated"></span>
       <span id="live-error" class="live-error" style="display:none">Scores unavailable, retrying</span>
     </p>
@@ -512,7 +515,7 @@ function renderLive(c){
   c.querySelector('#live-error').style.display = liveLastError ? '' : 'none';
   const outage = filtered.length === 0 && liveLastError && liveScores.length === 0;
   c.querySelector('#live-outage').style.display = outage ? '' : 'none';
-  c.querySelector('#live-empty').style.display = filtered.length === 0 && !outage ? '' : 'none';
+  c.querySelector('#live-empty').style.display = filtered.length === 0 && !outage && !loading ? '' : 'none';
 
   const cardHtml = game => {
         const awayOur = findOurTeam(game.away);
@@ -586,11 +589,26 @@ function changeLiveDate(delta){
   const m = parseInt(current.slice(4,6)) - 1;
   const d = parseInt(current.slice(6,8));
   const dt = new Date(Date.UTC(y, m, d + delta));
-  S.liveScoresDate = dt.getUTCFullYear() +
+  _liveShowDay(dt.getUTCFullYear() +
     String(dt.getUTCMonth() + 1).padStart(2,'0') +
-    String(dt.getUTCDate()).padStart(2,'0');
+    String(dt.getUTCDate()).padStart(2,'0'));
+}
+
+/* The picked day is drawn at once: its date over an empty list marked "Loading…". Before, the old day's date and
+ * cards stayed until the new day's scores arrived (up to a couple of seconds), so the arrow got a second tap and
+ * the tab jumped two days. '' = today. */
+function _liveShowDay(day){
+  S.liveScoresDate = day;
   liveScores = [];
+  _liveScoresDay = null;
+  liveLastError = false;
+  renderLiveInPlace();
   startLiveRefresh();
+}
+
+function liveGoToday(){
+  if(S.liveScoresDate && S.liveScoresDate !== scoreboardDay()) _liveShowDay('');
+  else { S.liveScoresDate = ''; startLiveRefresh(); }
 }
 
 /* ── Draft Page ── */
