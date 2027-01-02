@@ -427,6 +427,12 @@ function _onlyBracketFills(base, shared, mine){
 function _scoredFinalsOnly(base, shared, mine, writeNo){
   return !(_bracketByHand && _bracketByHand <= writeNo) && _onlyBracketFills(base, shared, mine);
 }
+// The room's draft state is behind this one: an older draft number, or the same number at an earlier pick.
+function _roomDraftBehind(room, mine){
+  if(!room || !mine) return false;
+  const re = room.epoch || 0, me = mine.epoch || 0;
+  return re < me || (re === me && (room.cp || 0) < (mine.cp || 0));
+}
 /* Write the shared (non-view) part of S to the current room's document now. */
 function _writeSharedState(){
   const localJson = _sharedJson();
@@ -560,6 +566,12 @@ function _writeSharedState(){
       // are not its to change, and this screen can hold older ones (a Reset Draft tapped here that lost to a pick,
       // then a pause tapped on the draft that came back, wrote the reset's empty rosters into the running draft).
       if((!mine.includes('ds') || (shared.ds && shared.ds.started)) && Array.isArray(ours.players)){
+        // The room's draft is BEHIND the one this save holds (an older draft number, or the same one at an earlier
+        // pick): a whole older copy of the room was written over it since (a phone that saved with no connection,
+        // an app build from before these fixes). The draft only moves by its own transactions, never by this save,
+        // so the position on this screen is no longer the room's: it goes out as the room holds it, together with
+        // the room's rosters. (Sent ahead of them, the draft stood one turn past a team that nobody held.)
+        if(_roomDraftBehind(remote.ds, ours.ds)) ours = Object.assign({}, ours, { ds: remote.ds });
         const picks = {};
         for(const p of (remote.players || [])){ if(p && p.id) picks[p.id] = p.teamIds || []; }
         ours.players = ours.players.map(p => (p && picks[p.id]) ? Object.assign({}, p, { teamIds: picks[p.id] }) : p);
