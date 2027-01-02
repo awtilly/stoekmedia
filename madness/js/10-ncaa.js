@@ -153,6 +153,23 @@ const ncaa = {
         result.push(entry);
       }
     }
+    // A first-round game may not list the slot that waits for an opening game until that game is played (the 2027
+    // frame, 76 teams and twelve opening games, lists no team it does not know yet). Such a slot is taken from the
+    // opening game itself: its two teams, their shared seed, the region of the first-round game it feeds.
+    for (const ff of firstFour) {
+      const target = champ.games.find(g => Math.floor(g.bracketId / 100) === 2 && g.bracketPositionId === ff.victorBracketPositionId);
+      const region = target ? regionOf[target.sectionId] : null;
+      const named = (ff.teams || []).filter(x => x && (x.nameShort || x.nameFull));
+      const seed = named.length ? parseInt(named[0].seed, 10) : NaN;
+      if (!region || named.length !== 2 || !(seed >= 1 && seed <= 16) || parseInt(named[1].seed, 10) !== seed) continue;
+      if (seen.has(seed + '_' + region)) continue;
+      const winner = this.isFinal(ff) ? named.find(x => x.isWinner) : null;
+      const pair = named.map(x => this.teamEntry(x));
+      result.push(winner ? Object.assign({ seed, region }, this.teamEntry(winner))
+        : { name: pair.map(p => p.name).join(' / '), seed, region, logo: '', abbr: '', ncaaId: '', color: '', record: '',
+          playIn: true, playInResolved: false, playInTeams: pair });
+      seen.add(seed + '_' + region);
+    }
     return result.sort((a, b) => {
       const ri = REGIONS.indexOf(a.region) - REGIONS.indexOf(b.region);
       return ri !== 0 ? ri : a.seed - b.seed;
