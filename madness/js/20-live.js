@@ -57,7 +57,7 @@ function scoreboardIsFresh(data, now) {
  * by the server. A server-delivered doc is current by definition; a replayed one is judged by fetchedAt. */
 function applyCachedScoreboard(data, fromCache) {
   const usable = fromCache ? scoreboardIsFresh(data) : scoreboardDocValid(data);
-  if (!usable) { _scoreboardFresh = false; return false; }
+  if (!usable) { _scoreboardFresh = false; _quietGames = null; return false; }
   // A day's games do not all vanish. An empty doc for the day already on screen is the function having been told
   // "nothing" by a failing upstream (ncaa-api answers 404 when its own fetch fails, and the function writes that
   // as an empty day): keep the scores we have and say so. The function is alive (this document just arrived) and
@@ -168,6 +168,22 @@ function unsubscribeScoreboard() {
   if (_scoreboardUnsub) { _scoreboardUnsub(); _scoreboardUnsub = null; }
   _scoreboardDate = null;
   _scoreboardFresh = false;
+  _quietGames = null;
+}
+
+/* With no scoreboard document to listen to (the function is off, or the day is outside its window) each phone asks
+ * the relay itself, every 30 s, for as long as the Live tab is open. A day with no game being played and none about
+ * to start (the evening after the last final, a past or a later day, a day without games, the hours before the first
+ * tip-off) cannot change that fast: the relay's last answer is kept for five minutes. Only while that answer is
+ * still what is on screen (_quietGames), never after a failed check, never for a game without a start time; opening
+ * the tab, "Today", coming back to the app and a change of day ask at once (unsubscribeScoreboard drops the mark). */
+const QUIET_DAY_POLL_MS = 5 * 60 * 1000;
+const QUIET_DAY_TIPOFF_MS = 10 * 60 * 1000;
+let _quietGames = null; // the games of the relay's last good answer (null = ask)
+function liveDayIsQuiet(dateStr, now) {
+  if (!_quietGames || liveScores !== _quietGames || liveLastError || _liveScoresDay !== dateStr) return false;
+  if (now < liveLastRefresh || now - liveLastRefresh >= QUIET_DAY_POLL_MS) return false;
+  return liveScores.every(g => g.state === 'post' || (g.state === 'pre' && Date.parse(g.date || '') - now > QUIET_DAY_TIPOFF_MS));
 }
 
 async function refreshLiveScores() {
@@ -183,6 +199,9 @@ async function refreshLiveScores() {
   // game): polling the relay every 30 s for the rest of the day would find nothing new. The listener stays on
   // the doc, so a correction or a late-added game still arrives.
   if (_scoreboardFresh && liveScores.length > 0 && liveScores.every(g => g.state === 'post')) return;
+  // Nothing being played and nothing about to start: keep the last answer (see liveDayIsQuiet). The finals on
+  // screen are still looked at, as after every answer: a winner that waits for the pool's update is not held up.
+  if (liveDayIsQuiet(S.liveScoresDate || scoreboardDay(), Date.now())) { checkGameFinals(); return; }
   _scoreboardFresh = false;
   const data = await ncaa.fetchScoreboard(dateStr);
   // The day on screen changed while the request was out (the day arrows tapped again, or the scoreboard day
@@ -192,6 +211,7 @@ async function refreshLiveScores() {
   liveLastError = !data; // fetchScoreboard returns null on any failure
   if (data) {
     liveScores = ncaa.parseScoreboard(data);
+    _quietGames = liveScores;
     _liveScoresDay = dateStr;
     liveLastRefresh = Date.now();
     checkGameFinals();
