@@ -196,7 +196,16 @@ function clearDeliveredNotifications(){
   const push = nativePushPlugin();
   if (push && _nativePushRegistered && push.removeAllDeliveredNotifications) push.removeAllDeliveredNotifications().catch(() => {});
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clearDeliveredNotifications(); });
+/* "Notifications blocked. You can enable them in Settings." was a dead end: iOS was asked once where permission
+ * stood and a "denied" was kept until the app was closed and started again, so a person who switched notifications
+ * on in Settings and came straight back had nothing registered. Back in front after a "denied", ask again where
+ * things stand (checkPermissions only: this never shows the iOS question). */
+function recheckNativePushOnReturn(){
+  if (_nativePushPerm !== 'denied') return false;
+  initNativePush({ prompt: false }).then(ok => { if (ok) showToast('Notifications enabled!'); }).catch(() => {});
+  return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { clearDeliveredNotifications(); recheckNativePushOnReturn(); } });
 
 /* ── Badge API ── */
 function updateAppBadge(){
