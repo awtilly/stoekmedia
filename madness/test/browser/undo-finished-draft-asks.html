@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+  Browser check: on the My Teams page (the draft is complete) "Undo last pick" asks first and names the pick; Cancel
+  leaves the finished draft alone, "Undo pick" takes exactly that pick back (js/80-pages.js undoFinishedDraft).
+  Run (from repo root):
+    python -m http.server 8787 --bind 127.0.0.1
+    chrome --headless=new --dump-dom --virtual-time-budget=5000 http://127.0.0.1:8787/madness/test/browser/undo-finished-draft-asks.html | grep -A20 'id="out"'
+  (or `node madness/scripts/browser-check.js undo-finished-draft` where that runner exists). Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<div id="app" class="container"></div>
+<pre id="out"></pre>
+<script>
+  const fakeFirestore = () => ({ enablePersistence: () => Promise.resolve(), collection: () => ({ doc: () => ({}) }) });
+  fakeFirestore.FieldValue = { serverTimestamp: () => 0 };
+  window.firebase = { initializeApp() {}, firestore: fakeFirestore, messaging: () => ({}) };
+</script>
+<script src="../../js/00-constants.js"></script>
+<script src="../../js/10-ncaa.js"></script>
+<script src="../../js/20-live.js"></script>
+<script src="../../js/30-state.js"></script>
+<script src="../../js/40-ui.js"></script>
+<script src="../../js/50-auth.js"></script>
+<script src="../../js/60-rooms.js"></script>
+<script src="../../js/70-logic.js"></script>
+<script src="../../js/80-pages.js"></script>
+<script>
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const finish = () => { document.getElementById('out').textContent = out.join('\n'); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  (async () => {
+    try {
+      requireAdmin = async () => true;
+      saveState = () => {};
+      adminUnlocked = true;
+      getMyPlayerId = () => 'p1';
+      window.repositionInstallBanner = () => {};   // lives in js/90-boot.js, which also starts the app: not loaded here
+
+      // The offline pool, two players, four teams, the draft complete; the last pick was Ann's "West 4".
+      S.teams = REGIONS.map((region, i) => ({ id: 't' + (i + 1), name: region + ' ' + (i + 1), seed: i + 1, region }));
+      S.players = [{ id: 'p1', name: 'Ann', teamIds: ['t1', 't4'] }, { id: 'p2', name: 'Bo', teamIds: ['t2', 't3'] }];
+      S.ds = { order: ['p1', 'p2', 'p2', 'p1'], cp: 4, started: true, complete: true, timerDuration: 0, pickDeadline: null, timerPaused: false, pausedRemaining: null };
+      S.games = []; S.phase = 'draft';
+      const lastTeam = S.teams[3].name;
+      const undoButton = () => [...document.querySelectorAll('#app .admin-row button')].find(b => b.innerText.trim() === 'Undo last pick');
+      const modal = () => document.querySelector('.modal-overlay');
+      const rosters = () => JSON.stringify(S.players.map(p => p.teamIds));
+
+      render();
+      check(document.querySelector('#app .page-title').innerText.includes('My Teams') && !!undoButton(), 'the finished draft shows My Teams with "Undo last pick"');
+
+      // 1. One tap: a question, nothing taken back yet.
+      undoButton().click();
+      await wait(450); // the dialog drops taps in its first 350 ms (where the double-tap guard is merged)
+      check(!!modal(), 'one tap opens a question');
+      const msg = modal() ? modal().querySelector('.modal-msg').innerText.replace(/\s+/g, ' ').trim() : '';
+      check(msg === 'The draft is finished. Take ' + lastTeam + ' back from Ann? The draft opens again until that pick is made again.', 'that names the pick (' + msg + ')');
+      check(S.ds.cp === 4 && S.ds.complete && rosters() === '[["t1","t4"],["t2","t3"]]', 'and nothing is taken back while it is open');
+
+      // 2. Cancel.
+      modal().querySelector('.btn-secondary').click();
+      await wait(300); // the dialog answers 200 ms after the tap
+      check(!modal() && S.ds.cp === 4 && S.ds.complete && rosters() === '[["t1","t4"],["t2","t3"]]', 'Cancel: the draft stays finished, both rosters whole');
+      check(document.querySelector('#app .page-title').innerText.includes('My Teams'), 'and the page is still My Teams');
+
+      // 3. Again, and "Undo pick".
+      undoButton().click();
+      await wait(450); // the dialog drops taps in its first 350 ms (where the double-tap guard is merged)
+      const yes = modal() ? modal().querySelector('.btn-danger') : null;
+      check(!!yes && yes.innerText.trim() === 'Undo pick', 'the confirming button says "Undo pick"');
+      if (yes) yes.click();
+      await wait(300); // the dialog answers 200 ms after the tap
+      check(S.ds.cp === 3 && !S.ds.complete && rosters() === '[["t1"],["t2","t3"]]', 'confirmed: exactly that pick is taken back (' + rosters() + ')');
+      check(!modal() && !document.querySelector('#app .page-title').innerText.includes('My Teams'), 'and the Draft page is back, the draft open');
+      check(!document.getElementById('app').innerText.includes('Something went wrong'), 'no render error on the way');
+    } catch (e) {
+      out.push('FAIL exception: ' + (e && e.stack || e));
+    }
+    finish();
+  })();
+</script>
