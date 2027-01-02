@@ -1,0 +1,72 @@
+<!doctype html>
+<!--
+  Browser check: the Draft Clock card in Settings says that a draft in progress keeps the clock it started with,
+  in the card and after a tap on one of its buttons (js/80-pages.js draftClockNote, setDraftClock). Run (from repo root):
+    python -m http.server 8787 --bind 127.0.0.1
+    chrome --headless=new --dump-dom --virtual-time-budget=5000 http://127.0.0.1:8787/madness/test/browser/draft-clock-setting-next-draft.html | grep -A20 'id="out"'
+  (or `node madness/scripts/browser-check.js draft-clock-setting` where that runner exists). Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<div id="app" class="container"></div>
+<pre id="out"></pre>
+<script>
+  const fakeFirestore = () => ({ enablePersistence: () => Promise.resolve(), collection: () => ({ doc: () => ({}) }) });
+  fakeFirestore.FieldValue = { serverTimestamp: () => 0 };
+  window.firebase = { initializeApp() {}, firestore: fakeFirestore, messaging: () => ({}) };
+</script>
+<script src="../../js/00-constants.js"></script>
+<script src="../../js/10-ncaa.js"></script>
+<script src="../../js/20-live.js"></script>
+<script src="../../js/30-state.js"></script>
+<script src="../../js/40-ui.js"></script>
+<script src="../../js/50-auth.js"></script>
+<script src="../../js/60-rooms.js"></script>
+<script src="../../js/70-logic.js"></script>
+<script src="../../js/80-pages.js"></script>
+<script>
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const finish = () => { document.getElementById('out').textContent = out.join('\n'); };
+
+  (async () => {
+    try {
+      requireAdmin = async () => true;
+      saveState = () => {};
+      adminUnlocked = true;
+      window.repositionInstallBanner = () => {};   // lives in js/90-boot.js, which also starts the app: not loaded here
+      S.teams = [{ id: 't0', name: 'Auburn', seed: 1, region: 'South' }, { id: 't1', name: 'Duke', seed: 1, region: 'East' }];
+      S.players = [{ id: 'p1', name: 'Ann', teamIds: [] }, { id: 'p2', name: 'Bo', teamIds: [] }];
+      S.games = []; S.phase = 'settings';
+      const app = () => document.getElementById('app').innerText;
+      const active = () => [...document.querySelectorAll('.preset-btn.active')].map(b => b.textContent).filter(t => /^(No Limit|\d+s)$/.test(t)).join(',');
+      const sentence = 'The draft in progress keeps the clock it started with';
+
+      // 1. No draft yet: the card is as it was.
+      S.ds = { started: false }; S.draftClockDuration = 60;
+      render();
+      check(active() === '60s', 'before the draft the chosen clock is lit (' + active() + ')');
+      check(!app().includes(sentence), 'and the card says nothing about a draft in progress');
+
+      // 2. A draft with a 60 s clock is in progress.
+      S.ds = { started: true, complete: false, order: ['p1', 'p2'], cp: 0, timerDuration: 60, pickDeadline: null, timerPaused: false, pausedRemaining: null };
+      render();
+      check(app().includes(sentence + ' (60 seconds per pick). This setting is for the next draft.'), 'during the draft the card says the draft keeps its 60 seconds');
+      [...document.querySelectorAll('.preset-btn')].find(b => b.textContent === 'No Limit').click();
+      await new Promise(r => setTimeout(r, 30));
+      check(S.draftClockDuration === 0 && S.ds.timerDuration === 60, '"No Limit" is saved for the next draft, the draft in progress keeps 60');
+      check(active() === 'No Limit', 'the tapped button is lit');
+      const toast = (document.getElementById('toast') || {}).textContent || '';
+      check(toast.includes(sentence + ' (60 seconds per pick).') && toast.includes('"Pause clock" on the Draft tab'), 'the message says so and names Pause (' + toast + ')');
+      check(app().includes(sentence + ' (60 seconds per pick)'), 'the card still says it after the redraw');
+
+      // 3. The draft is over: the card is as before.
+      S.ds.complete = true;
+      render();
+      check(!app().includes(sentence), 'after the draft the sentence is gone');
+      check(!app().includes('Something went wrong'), 'no render error on the way');
+    } catch (e) {
+      out.push('FAIL exception: ' + (e && e.stack || e));
+    }
+    finish();
+  })();
+</script>
