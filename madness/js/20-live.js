@@ -614,11 +614,33 @@ function finalWaitsOnFeeder(g) {
   }
   return true;
 }
+/* The round two teams can meet in is fixed by their regions and seeds: 0 = a play-in between two teams of one seed,
+ * 1 = first round ... 4 = regional final, 5 = Final Four (semifinal or title game). null = a team is not in the pool
+ * or has no bracket seed. */
+function meetRound(g) {
+  const a = S.teams.find(t => t.ncaaId === g.away.ncaaId), b = S.teams.find(t => t.ncaaId === g.home.ncaaId);
+  if (!a || !b) return null;
+  if (a.region !== b.region) return 5;
+  const order = R1_SEEDS.flat();
+  const i = order.indexOf(Number(a.seed)), j = order.indexOf(Number(b.seed));
+  if (i < 0 || j < 0) return null;
+  let r = 0;
+  for (let x = i ^ j; x; x >>= 1) r++;
+  return r;
+}
 /* The earlier game is in today's list (a slot emptied again after it was filled, or a final of this afternoon not
- * placed yet): the poll owns that one, and no day before has it. */
+ * placed yet): the poll owns that one, and no day before has it. Only a game of an EARLIER round is a feeder: a later
+ * final won by the same team (the Elite Eight winner's semifinal, with the regional final still waiting) is itself
+ * waiting on this one, and counting it left this one out of the walk. */
 function feederIsToday(w) {
-  return (liveScores || []).some(g => g.id !== w.id && g.tournament && g.state === 'post' && g.completed &&
-    [w.away.ncaaId, w.home.ncaaId].includes((g.away.winner ? g.away : g.home).ncaaId) && finalWaitsOnFeeder(g));
+  const wr = meetRound(w);
+  return (liveScores || []).some(g => {
+    if (g.id === w.id || !g.tournament || g.state !== 'post' || !g.completed) return false;
+    if (![w.away.ncaaId, w.home.ncaaId].includes((g.away.winner ? g.away : g.home).ncaaId)) return false;
+    const gr = meetRound(g);
+    if (wr !== null && gr !== null && gr >= wr) return false; // the same round or a later one: not a feeder of w
+    return finalWaitsOnFeeder(g);
+  });
 }
 function waitingFinals() {
   const out = [];
