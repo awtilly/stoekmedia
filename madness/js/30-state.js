@@ -220,11 +220,23 @@ function updateAppBadge(){
 }
 
 /* ── Notification Permission Prompt ── */
+/* "Not now" used to be kept for good: one tap switched the question off on this phone for every pool and every
+ * season, and nothing else in the app asks. It now holds for two weeks, like the install banner's. An answer stored
+ * by an older version carries no date ('1') and counts as run out, so those phones are asked once more. */
+const NOTIF_DISMISS_KEY = 'mm4_notif_dismissed';
+const NOTIF_DISMISS_DAYS = 14;
+function notifPromptDismissed(){
+  try {
+    const ts = Number(localStorage.getItem(NOTIF_DISMISS_KEY));
+    return ts > 1 && Date.now() - ts < NOTIF_DISMISS_DAYS * 86400 * 1000;
+  } catch(e){ return false; }
+}
+function dismissNotifPrompt(){ try { localStorage.setItem(NOTIF_DISMISS_KEY, String(Date.now())); } catch(e){} }
 function showNotificationPrompt(){
   if (typeof isNativeShell !== 'undefined' && isNativeShell) { showNativePushPrompt(); return; }
   if (!('Notification' in window)) return;
   if (Notification.permission !== 'default') return;
-  if (localStorage.getItem('mm4_notif_dismissed')) return;
+  if (notifPromptDismissed()) return;
   if (document.querySelector('.notif-banner, .notif-overlay')) return;
 
   const isIOS = isIOSDevice();
@@ -236,7 +248,7 @@ function showNotificationPrompt(){
     overlay.innerHTML = `<div class="notif-overlay-card">
       <h3>Enable Notifications</h3>
       <p>To receive notifications, first add this app to your Home Screen using the Share button, then open it from there.</p>
-      <button onclick="this.closest('.notif-overlay').remove(); localStorage.setItem('mm4_notif_dismissed','1');">Got it</button>
+      <button onclick="this.closest('.notif-overlay').remove(); dismissNotifPrompt();">Got it</button>
     </div>`;
     document.body.appendChild(overlay);
     return;
@@ -253,7 +265,7 @@ function appendNotificationBanner(){
   banner.innerHTML = `<div class="notif-banner-text">Get notified when it's your turn to draft?</div>
     <div class="notif-banner-actions">
       <button class="notif-btn-enable" onclick="requestNotificationPermission(); this.closest('.notif-banner').remove();">Enable</button>
-      <button class="notif-btn-dismiss" onclick="localStorage.setItem('mm4_notif_dismissed','1'); this.closest('.notif-banner').remove();">Not now</button>
+      <button class="notif-btn-dismiss" onclick="dismissNotifPrompt(); this.closest('.notif-banner').remove();">Not now</button>
     </div>`;
   scroll.prepend(banner);
 }
@@ -261,7 +273,7 @@ function appendNotificationBanner(){
 /* Capacitor shell: the iOS permission state replaces Notification.permission. The first call only asks the
  * plugin where things stand; the banner appears once that says 'prompt'. Granted keeps the token doc current. */
 function showNativePushPrompt(){
-  if (localStorage.getItem('mm4_notif_dismissed')) return;
+  if (notifPromptDismissed()) return;
   if (_nativePushPerm === null) {
     initNativePush({ prompt: false }).then(() => { if (_nativePushPerm !== null && _nativePushPerm !== 'granted' && _nativePushPerm !== 'denied') showNativePushPrompt(); }).catch(() => {});
     return;
