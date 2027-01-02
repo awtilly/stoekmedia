@@ -341,10 +341,19 @@ function _plainSharedWrite(ref, json){
   if(roomId && ref.id === roomId){
     const cur = {};
     for(const k in S){ if(!VIEW_LOCAL.includes(k)) cur[k] = S[k]; }
+    // The games list sent (and shown from here on) is the one this bracket makes, as in a transaction that carries the bracket.
+    if(cur.bracket && Array.isArray(cur.teams)){ try { cur.games = _gamesOfBracket(cur); S.games = cur.games; } catch(e){} }
     json = JSON.stringify(cur);
     _lastSyncedState = json;
     _syncBase = json;
     _sharedAtSync = json;
+    // The copy the pending-edit check compares the screen with moves on too, as it does when a transaction starts:
+    // left behind, a winner this write carries looked like a final filled since the last save, every later update
+    // kept it on this screen, and nothing sent it again when another phone's write had replaced it in the room.
+    _syncedShared = JSON.parse(json);
+    // An older bracket save still on its way (one of an earlier visit) no longer holds winners on this screen: this
+    // write carries the whole bracket shown, so from here on an update shows what the room has.
+    delete _inFlight.bracket;
   }
   const visit = _roomGeneration;
   ref.set({ state: json, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, {merge: true})
