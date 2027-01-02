@@ -41,7 +41,8 @@ test('the My Teams page asks through undoFinishedDraft; the Draft tab during a d
   assert.match(c.innerHTML, /<button onclick="undoFinishedDraft\(\)" >Undo last pick<\/button>/);
   assert.doesNotMatch(c.innerHTML, /onclick="undoDraft\(\)"/);
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', '80-pages.js'), 'utf8');
-  assert.equal(src.split('onclick="undoDraft()"').length - 1, 1, 'one direct caller is left: the Draft tab, while the draft runs');
+  assert.equal(src.split('onclick="undoDraft()"').length - 1, 0, 'no button calls undoDraft() directly');
+  assert.equal(src.split('onclick="undoTapped()"').length - 1, 1, 'the Draft tab, while the draft runs, undoes at one tap through undoTapped (which drops the second tap of a double tap)');
 });
 
 test('Cancel: the question names the pick, and nothing is taken back', async () => {
