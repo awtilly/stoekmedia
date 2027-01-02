@@ -1,0 +1,85 @@
+<!doctype html>
+<!--
+  Browser check: "Add" and the bulk "Import" in Settings still take a team while a draft runs; the app now says that
+  the draft has no pick for it. Before the draft the same taps say nothing (js/70-logic.js teamsBeyondDraftNote).
+  Run: `node madness/scripts/browser-check.js team-added-mid` where that runner exists. Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<div id="app" class="container"></div>
+<pre id="out"></pre>
+<script>
+  const fakeFirestore = () => ({ enablePersistence: () => Promise.resolve(), collection: () => ({ doc: () => ({}) }) });
+  fakeFirestore.FieldValue = { serverTimestamp: () => 0 };
+  fakeFirestore.Timestamp = { fromDate: d => ({ toMillis: () => d.getTime(), seconds: Math.floor(d.getTime() / 1000) }) };
+  window.firebase = { initializeApp() {}, firestore: fakeFirestore, messaging: () => ({}) };
+</script>
+<script src="../../js/00-constants.js"></script>
+<script src="../../js/10-ncaa.js"></script>
+<script src="../../js/20-live.js"></script>
+<script src="../../js/30-state.js"></script>
+<script src="../../js/40-ui.js"></script>
+<script src="../../js/50-auth.js"></script>
+<script src="../../js/60-rooms.js"></script>
+<script src="../../js/70-logic.js"></script>
+<script src="../../js/80-pages.js"></script>
+<script>
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const finish = () => { document.getElementById('out').textContent = out.join('\n'); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  (async () => {
+    try {
+      requireAdmin = async () => true;
+      saveState = () => {};
+      adminUnlocked = true;
+      getMyPlayerId = () => 'p1';
+      window.repositionInstallBanner = () => {};
+      const said = [];
+      const realToast = showToast;
+      showToast = (m, d) => { said.push(String(m)); return realToast(m, d); };
+      const setUp = started => {
+        S.teams = Array.from({ length: 4 }, (_, i) => ({ id: 's' + i, name: 'Team ' + i, seed: 1, region: REGIONS[i] }));
+        S.players = [{ id: 'p1', name: 'Ann', teamIds: [] }, { id: 'p2', name: 'Bo', teamIds: [] }];
+        S.ds = started ? { order: ['p1', 'p2', 'p2', 'p1'], cp: 0, started: true, complete: false, timerDuration: 0 } : { order: [], cp: 0, started: false, complete: false };
+        S.games = []; S.phase = 'settings';
+        said.length = 0;
+        render();
+      };
+      const button = (label, near) => [...document.querySelectorAll('#app button')].find(b => b.innerText.trim() === label && (!near || b.parentElement.querySelector(near)));
+      const type = (id, v) => { const el = document.getElementById(id); el.value = v; return el; };
+      const toastText = () => { const t = document.getElementById('toast'); return t ? t.innerText.replace(/\s+/g, ' ').trim() : ''; };
+
+      // 1. Before the draft: a team is added, nothing is said.
+      setUp(false);
+      check(!!document.getElementById('tn') && !!document.getElementById('bt'), 'Settings shows the Add Team form and the bulk box');
+      type('tn', 'Kansas'); type('ts', '2'); type('tr', REGIONS[0]);
+      button('Add', '#tn').click();
+      await wait(300);
+      check(S.teams.length === 5 && said.length === 0, 'before the draft: Add adds the team (' + S.teams.length + ') and says nothing (' + said.length + ')');
+
+      // 2. During a draft: the team is still added, and the app says it has no pick.
+      setUp(true);
+      type('tn', 'Kansas'); type('ts', '2'); type('tr', REGIONS[0]);
+      button('Add', '#tn').click();
+      await wait(300);
+      check(S.teams.length === 5 && S.ds.order.length === 4, 'during a draft: Add still adds the team (' + S.teams.length + '), the draft keeps its 4 picks');
+      check(said.length === 1 && said[0] === 'This draft has 4 picks for 5 teams now: 1 team will be left undrafted. To draft them all, reset the draft.', 'and says so once (' + said.join(' | ') + ')');
+      check(toastText() === said[0], 'the message is on the page (' + toastText() + ')');
+      check(document.getElementById('tn').value === '', 'the name box is empty again');
+
+      // 3. The bulk box during a draft: one message, the skipped line first, then the note.
+      said.length = 0;
+      type('bt', 'Purdue, 3, ' + REGIONS[1] + '\nno commas here');
+      button('Import', '#bt').click();
+      await wait(300);
+      check(S.teams.length === 6, 'during a draft: the bulk list adds its good line (' + S.teams.length + ')');
+      check(said.length === 1 && /^1 line\(s\) skipped and left in the box\./.test(said[0]) && /This draft has 4 picks for 6 teams now: 2 teams will be left undrafted\. To draft them all, reset the draft\.$/.test(said[0]), 'one message: the skipped line, then the picks (' + said.join(' | ') + ')');
+      check(document.getElementById('bt').value === 'no commas here', 'the skipped line stays in the box');
+      check(!document.getElementById('app').innerText.includes('Something went wrong'), 'no render error on the way');
+    } catch (e) {
+      out.push('FAIL exception: ' + (e && e.stack || e));
+    }
+    finish();
+  })();
+</script>
