@@ -325,8 +325,10 @@ async function resetAll(){
     await Promise.race([write, new Promise(r => { timer = setTimeout(r, RESET_WRITE_TIMEOUT_MS); })]);
     clearTimeout(timer);
   }
-  localStorage.removeItem(savedKey);
-  if(room) localStorage.removeItem('mm4_me_' + room);
+  // Storage refused altogether (a browser set to block all site data): there is no saved copy to remove, and the
+  // reload has to happen all the same. Without it this phone emptied the room for everybody and stayed on the old
+  // tournament itself, no longer listening to the room.
+  try { localStorage.removeItem(savedKey); if(room) localStorage.removeItem('mm4_me_' + room); } catch(e){}
   location.reload();
 }
 
