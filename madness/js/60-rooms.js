@@ -640,7 +640,7 @@ function _writeSharedState(){
       // confirmed, so the baseline stays the value this save sent until its echo or the newer save.
       // Nor when that snapshot is stamped no later than the room this save was built on: it is older than the save,
       // and the save's own snapshot (or a later one) is still to come.
-      if(f.held && (_serverSeen !== preState || _laterThan(_lastRoomDoc, f.preAt)) && JSON.stringify(S[k]) === f.v && !_notAfter(_lastRoomDoc && _lastRoomDoc.exists ? _docAt(_lastRoomDoc.data()) : null, f.preAt, !!(_lastRoomDoc && _lastRoomDoc.exists) && _lastRoomDoc.data().state === f.pre)){ delete _inFlight[k]; reapply = true; }
+      if(f.held && (_serverSeen !== preState || _laterThan(_lastRoomDoc, f.preAt)) && (JSON.stringify(S[k]) === f.v || (k === 'bracket' && !!S.bracket && _bracketHasAll(S.bracket, f.v))) && !_notAfter(_lastRoomDoc && _lastRoomDoc.exists ? _docAt(_lastRoomDoc.data()) : null, f.preAt, !!(_lastRoomDoc && _lastRoomDoc.exists) && _lastRoomDoc.data().state === f.pre)){ delete _inFlight[k]; reapply = true; }
     }
     if(reapply && roomId && ref.id === roomId && _lastRoomDoc && !_pickInFlight){
       _lastSyncedState = null;
