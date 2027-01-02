@@ -171,6 +171,10 @@ let _scoreChecks = 0;
 // the next update is applied with no bracket save on its way, winners this screen has and the room does not are
 // that save's, not fills of a score check: see midCheck.
 let _bracketGivenUp = false;
+// A save of an earlier visit was given up while another save of this phone was still running, so the room could not
+// be shown again there: it is shown when that save is over (its own update can read exactly like the last one
+// applied and is then not drawn, which left the given-up value on this screen until the next update from anybody).
+let _roomShowOwed = false;
 function _pendingLocalEdits(remote, baseRaw, seenRaw, at){
   _pendingBase = {};
   const flying = Object.keys(_inFlight);
@@ -821,12 +825,12 @@ function _writeSharedState(){
     // this phone still running: the bracket is that save's to send again. Left as it was, the earlier save's next run
     // sent the room's bracket instead of its own winner, and a winner nobody had refused was lost with the refused one.
     if(!here() && mine && mine.includes('bracket') && _keyWriteNo.bracket === writeNo && _inFlight.bracket && _inFlight.bracket.no < writeNo && _savesRunning[_inFlight.bracket.no]){ if(_keyWriteNo.games === writeNo) _keyWriteNo.games = _inFlight.bracket.no; _keyWriteNo.bracket = _inFlight.bracket.no; }
-    if(!here() && roomId && ref.id === roomId && _lastRoomDoc && !_pickInFlight && !Object.keys(_inFlight).some(k => _savesRunning[_inFlight[k].no] && _inFlight[k].no !== writeNo)){ _lastSyncedState = null; _applyRoomSnapshot(_lastRoomDoc); }
+    if(!here() && roomId && ref.id === roomId && _lastRoomDoc && !_pickInFlight){ if(!Object.keys(_inFlight).some(k => _savesRunning[_inFlight[k].no] && _inFlight[k].no !== writeNo)){ _lastSyncedState = null; _applyRoomSnapshot(_lastRoomDoc); } else _roomShowOwed = true; }
   });
   // Counted until its last run is over: connectToRoom keeps what this save's visit knew for as long as it runs.
   _visitSaves[visit] = (_visitSaves[visit] || 0) + 1;
   _savesRunning[writeNo] = true;
-  const over = () => { if(again){ again = false; if(againIn){ const d = againIn; againIn = 0; setTimeout(run, d); } else run(); return; } delete _savesRunning[writeNo]; delete _saveWrote[writeNo]; delete _landedSeen[writeNo]; delete _saveSends[writeNo]; delete _saveBuilt[writeNo]; for(const id of Object.keys(_handedOver)){ if(_handedOver[id] === writeNo) delete _handedOver[id]; } if(--_visitSaves[visit] <= 0) delete _visitSaves[visit]; };
+  const over = () => { if(again){ again = false; if(againIn){ const d = againIn; againIn = 0; setTimeout(run, d); } else run(); return; } delete _savesRunning[writeNo]; delete _saveWrote[writeNo]; delete _landedSeen[writeNo]; delete _saveSends[writeNo]; delete _saveBuilt[writeNo]; for(const id of Object.keys(_handedOver)){ if(_handedOver[id] === writeNo) delete _handedOver[id]; } if(--_visitSaves[visit] <= 0) delete _visitSaves[visit]; if(_roomShowOwed && !Object.keys(_inFlight).some(k => _savesRunning[_inFlight[k].no])){ _roomShowOwed = false; if(roomId && ref.id === roomId && _lastRoomDoc && !_pickInFlight){ _lastSyncedState = null; _applyRoomSnapshot(_lastRoomDoc); } } };
   const run = () => attempt().then(over, over);
   run();
 }
@@ -958,6 +962,7 @@ function connectToRoom(code){
   _rosterRemoving = {};
   _refusedAdds = {};
   _echoWriteNo = 0;
+  _roomShowOwed = false;
   _lastRoomDoc = null;
   saveRecentRoom(code);
   const gen = ++_roomGeneration;
