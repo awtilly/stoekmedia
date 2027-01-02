@@ -454,10 +454,13 @@ async function importFromNCAA(){
   if(_importInFlight) return; // (the PIN question can be on screen while another import starts)
   const locked = teamEditBlockedReason();
   if(locked){ showToast(locked); return; }
-  // Year sanity: if S.year is stale (last tournament's year), offer to bump
+  // Year sanity: if S.year is stale (last tournament's year), offer to bump. The same for a year set AHEAD (a slip
+  // in the Year box): no bracket exists for it, and the answer to that reads as if waiting or the connection
+  // were the matter ("Try after Selection Sunday").
   const thisYear = tournamentYear();
-  if(S.year < thisYear){
-    const bump = await appConfirm(`Your tournament year is ${S.year}. Update to ${thisYear} before importing?`, { title: 'Update Tournament Year', confirmLabel: 'Update' });
+  if(S.year < thisYear || S.year > thisYear){
+    const why = S.year > thisYear ? `Your tournament year is ${S.year}, but this season's tournament is ${thisYear}.` : `Your tournament year is ${S.year}.`;
+    const bump = await appConfirm(`${why} Update to ${thisYear} before importing?`, { title: 'Update Tournament Year', confirmLabel: 'Update' });
     if(bump){ S.year = thisYear; saveState(); }
   }
   if(S.teams.length > 0 && !await appConfirm('This will replace all current teams. Continue?', { title: 'Replace Teams', confirmLabel: 'Replace' })) return;
