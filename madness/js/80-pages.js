@@ -359,27 +359,26 @@ async function addTeam(){
   setTimeout(() => document.getElementById("tn")?.focus(), 0);
 }
 
+/* A line of the bulk list that added no team stays in the box, so it can be corrected. Before, every line was thrown
+ * away with the list, and a line the pattern did not match at all (no commas, e.g. pasted from a spreadsheet) was
+ * not even counted: the box emptied, no team appeared and nothing was said. A tab separates as a comma does. */
 async function parseBulkImport(){
   if(!await requireAdmin()) return;
-  const lines = document.getElementById("bt").value.split("\n").filter(l => l.trim());
-  let skipped = 0;
-  for(const l of lines){
-    const m = l.match(/^(.+?)\s*,\s*(\d{1,2})\s*,\s*(\w[\w\s]*?)\s*$/);
-    if(m){
-      const seed = Number(m[2]);
-      if(seed < 1 || seed > 16){ skipped++; continue; }
-      const reg = REGIONS.find(r => r.toLowerCase() === m[3].trim().toLowerCase());
-      if(!reg){ skipped++; continue; }
-      const name = m[1].trim();
-      // Skip duplicates (same name+seed+region)
-      if(S.teams.some(t => t.name === name && t.seed === seed && t.region === reg)){ skipped++; continue; }
-      if(teamInSlot(seed, reg)){ skipped++; continue; } // the seed is taken in that region (also by an earlier line of this list)
-      S.teams.push({id: generateId(), name, seed, region: reg});
-    }
-  }
-  if(skipped > 0) showToast(`${skipped} line(s) skipped (invalid seed, region, or duplicate)`);
   const _bulk = document.getElementById("bt");
-  if(_bulk) _bulk.value = ''; // imported: the list is used up
+  const lines = _bulk.value.split("\n").filter(l => l.trim());
+  const left = []; // lines that added no team
+  for(const l of lines){
+    const m = l.match(/^(.+?)\s*[,\t]\s*(\d{1,2})\s*[,\t]\s*(\w[\w\s]*?)\s*$/);
+    const seed = m ? Number(m[2]) : 0;
+    const reg = m ? REGIONS.find(r => r.toLowerCase() === m[3].trim().toLowerCase()) : null;
+    if(!m || seed < 1 || seed > 16 || !reg){ left.push(l.trim()); continue; }
+    const name = m[1].trim();
+    if(S.teams.some(t => t.name === name && t.seed === seed && t.region === reg)) continue; // already in the list: nothing to correct
+    if(teamInSlot(seed, reg)){ left.push(l.trim()); continue; } // the seed is taken in that region (also by an earlier line of this list)
+    S.teams.push({id: generateId(), name, seed, region: reg});
+  }
+  if(left.length) showToast(left.length + ' line(s) skipped and left in the box. Each needs: Team, Seed (1 to 16), Region (' + REGIONS.join(', ') + '), with a seed that region does not have yet.', 7000);
+  _bulk.value = left.join("\n"); // what was added is used up
   saveState();
   render();
 }
