@@ -1908,6 +1908,9 @@ table.log td.who .nm { display: inline-block; width: max-content; max-width: cal
 .live-filter-btn { background: none; border: 0; border-radius: 0; border-bottom: 2px solid transparent; padding: 0 0 6px; font-size: 14px; color: var(--g500); min-height: 0 !important; }
 .live-filter-btn.active { background: none; color: var(--black); border-color: var(--black); }
 .scores-grid { gap: 0; }
+/* Two or three columns of cards (iPad, desktop): without room between them the score of one card ran into the
+   seed of the card beside it ("102" and "12" read as "10212"). One column (a phone) has no column gap to show. */
+.scores-grid { column-gap: 24px; }
 .score-card, .score-card.live { border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; margin: 0; flex-direction: column-reverse; }
 .score-teams { padding: 4px 0 14px; }
 .score-meta, .score-card .score-meta { flex-direction: row; justify-content: space-between; align-items: center; background: none; border: 0; padding: 14px 0 4px; min-width: 0; gap: 8px; }
