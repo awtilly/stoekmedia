@@ -1374,7 +1374,7 @@ function renderSettings(c){
       </div>
       <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
         <div style="flex:1;min-width:160px"><div style="font-weight:700;font-size:13px">Final Four pairing</div><div style="font-size:12px;color:var(--g500)">Set from the NCAA.com bracket on import; it changes every year.</div></div>
-        <select style="width:190px" onchange="setFinalFourPairing(this.value)">${FF_PAIRINGS.map((p, i) => `<option value="${i}" ${ffPairingIndex()===i?'selected':''}>${p[0][0]}–${p[0][1]} / ${p[1][0]}–${p[1][1]}</option>`).join('')}</select>
+        <select style="width:auto;max-width:100%" onchange="setFinalFourPairing(this.value)">${FF_PAIRINGS.map((p, i) => `<option value="${i}" ${ffPairingIndex()===i?'selected':''}>${p[0][0]}–${p[0][1]} / ${p[1][0]}–${p[1][1]}</option>`).join('')}</select>
       </div>`}
     <div style="margin-bottom:14px"><span class="label">Bulk Import (Team, Seed, Region per line)</span>
       <textarea id="bt" rows="4" placeholder="Duke, 1, East\nAuburn, 1, South" style="width:100%"></textarea>
