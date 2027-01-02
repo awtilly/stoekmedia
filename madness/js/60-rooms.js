@@ -810,6 +810,10 @@ function _writeSharedState(){
     // (Not while another save of this phone that is STILL RUNNING has a key on its way: its update is to come and settles the
     // screen. Showing the room in between left a winner of the given-up save on the screen with nothing to send it.)
     if(!here() && roomId && ref.id === roomId && mine && mine.includes('bracket')) _bracketGivenUp = true; // read by the next update, see _pendingLocalEdits
+    // The bracket was this save's to send (the newest save carrying it). Given up, with an earlier bracket save of
+    // this phone still running: the bracket is that save's to send again. Left as it was, the earlier save's next run
+    // sent the room's bracket instead of its own winner, and a winner nobody had refused was lost with the refused one.
+    if(!here() && mine && mine.includes('bracket') && _keyWriteNo.bracket === writeNo && _inFlight.bracket && _inFlight.bracket.no < writeNo && _savesRunning[_inFlight.bracket.no]){ if(_keyWriteNo.games === writeNo) _keyWriteNo.games = _inFlight.bracket.no; _keyWriteNo.bracket = _inFlight.bracket.no; }
     if(!here() && roomId && ref.id === roomId && _lastRoomDoc && !_pickInFlight && !Object.keys(_inFlight).some(k => _savesRunning[_inFlight[k].no] && _inFlight[k].no !== writeNo)){ _lastSyncedState = null; _applyRoomSnapshot(_lastRoomDoc); }
   });
   // Counted until its last run is over: connectToRoom keeps what this save's visit knew for as long as it runs.
