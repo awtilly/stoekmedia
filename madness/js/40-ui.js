@@ -102,6 +102,18 @@ function _dropTapsWhereModalStood(overlay) {
   setTimeout(() => document.removeEventListener('click', drop, true), MODAL_TAP_GUARD_MS);
 }
 
+/* Tab and Shift+Tab (an iPad keyboard, a desktop) stay inside the open dialog. Without this the third Tab, or the
+   first Shift+Tab, put the focus on a button of the page BEHIND the dialog, where Enter pressed it unseen. */
+function _keepTabInModal(overlay, e) {
+  const stops = [...overlay.querySelectorAll('button, input, select, textarea, a[href]')].filter(el => !el.disabled && el.getClientRects().length);
+  if (!stops.length) { e.preventDefault(); return; }
+  const at = stops.indexOf(document.activeElement), last = stops.length - 1;
+  // inside and not at the edge: the browser's own Tab does the right thing
+  if (at >= 0 && (e.shiftKey ? at > 0 : at < last)) return;
+  e.preventDefault();
+  stops[e.shiftKey ? last : 0].focus();
+}
+
 function _showModal(html) {
   return new Promise(resolve => {
     const opener = document.activeElement; // whatever was tapped or clicked to open this
@@ -126,7 +138,11 @@ function _showModal(html) {
     overlay.addEventListener('click', e => { if (Date.now() - openedAt < MODAL_TAP_GUARD_MS) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     overlay.addEventListener('click', e => { if (e.target === overlay) overlay._close(null); });
     // Escape (desktop, iPad keyboard) is the same as a tap outside the box; only the modal on top answers.
-    const onKey = e => { if (e.key !== 'Escape') return; const all = document.querySelectorAll('.modal-overlay'); if (all[all.length - 1] === overlay) overlay._close(null); };
+    const onKey = e => {
+      if (e.key !== 'Escape' && e.key !== 'Tab') return;
+      const all = document.querySelectorAll('.modal-overlay'); if (all[all.length - 1] !== overlay) return;
+      if (e.key === 'Escape') overlay._close(null); else _keepTabInModal(overlay, e);
+    };
     document.addEventListener('keydown', onKey);
 
     const input = overlay.querySelector('.modal-input');
