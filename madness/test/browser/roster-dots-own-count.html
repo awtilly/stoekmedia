@@ -1,0 +1,90 @@
+<!doctype html>
+<!--
+  Browser check: with a number of players that does not divide the 64 teams (six players: four get 11 teams, two get
+  10), the roster strip on the Draft tab and the dots in Standings count each player's OWN teams
+  (js/80-pages.js rosterTurns, aliveDotsHTML). Run (from repo root):
+    python -m http.server 8787 --bind 127.0.0.1
+    chrome --headless=new --dump-dom --virtual-time-budget=5000 http://127.0.0.1:8787/madness/test/browser/roster-dots-own-count.html | grep -A20 'id="out"'
+  (or `node madness/scripts/browser-check.js roster-dots` where that runner exists). Every line in #out must start with "ok".
+-->
+<meta charset="utf-8">
+<div id="app" class="container"></div>
+<pre id="out"></pre>
+<script>
+  const fakeFirestore = () => ({ enablePersistence: () => Promise.resolve(), collection: () => ({ doc: () => ({}) }) });
+  fakeFirestore.FieldValue = { serverTimestamp: () => 0 };
+  window.firebase = { initializeApp() {}, firestore: fakeFirestore, messaging: () => ({}) };
+</script>
+<script src="../../js/00-constants.js"></script>
+<script src="../../js/10-ncaa.js"></script>
+<script src="../../js/20-live.js"></script>
+<script src="../../js/30-state.js"></script>
+<script src="../../js/40-ui.js"></script>
+<script src="../../js/50-auth.js"></script>
+<script src="../../js/60-rooms.js"></script>
+<script src="../../js/70-logic.js"></script>
+<script src="../../js/80-pages.js"></script>
+<script>
+  const out = [];
+  const check = (cond, label) => out.push((cond ? 'ok   ' : 'FAIL ') + label);
+  const finish = () => { document.getElementById('out').textContent = out.join('\n'); };
+
+  (async () => {
+    try {
+      requireAdmin = async () => true;
+      saveState = () => {};
+      adminUnlocked = false;
+      let me = 'p6';
+      getMyPlayerId = () => me;
+      window.repositionInstallBanner = () => {};   // lives in js/90-boot.js, which also starts the app: not loaded here
+
+      // Six players, 64 teams, drafted in the app's own snake order (best seed first) up to the last pick.
+      S.teams = [];
+      for (const region of REGIONS) for (let seed = 1; seed <= 16; seed++) S.teams.push({ id: 't_' + region + '_' + seed, name: region + ' ' + seed, seed, region });
+      S.players = Array.from({ length: 6 }, (_, i) => ({ id: 'p' + (i + 1), name: 'Player ' + (i + 1), teamIds: [] }));
+      const order = snakeOrder(S.players.map(p => p.id), S.teams.length);
+      const byseed = S.teams.slice().sort((a, b) => a.seed - b.seed);
+      for (let k = 0; k < 63; k++) S.players.find(p => p.id === order[k]).teamIds.push(byseed[k].id);
+      S.ds = { order, cp: 63, started: true, complete: false, timerDuration: 0, pickDeadline: null, timerPaused: false, pausedRemaining: null };
+      S.games = []; S.fr = 'All'; S.fs = 'All';
+      check(S.players.map(p => order.filter(id => id === p.id).length).join(',') === '11,11,11,11,10,10', 'the draft order gives four players 11 turns and two players 10');
+
+      // 1. Draft tab, the player whose ten turns are used up.
+      S.phase = 'draft';
+      render();
+      const slots = () => document.querySelectorAll('#app .slots i').length;
+      const filled = () => document.querySelectorAll('#app .slots i.f').length;
+      const label = () => (document.querySelector('#app .slots-lbl') || {}).textContent || '';
+      check(slots() === 10 && filled() === 10, 'a player with ten turns has ten slots, all filled (' + filled() + ' of ' + slots() + ')');
+      check(/^10\/10/.test(label()), 'and the line under them starts "10/10" (' + label().slice(0, 8) + ')');
+
+      // 2. The player who still has the last pick.
+      me = 'p4';
+      render();
+      check(slots() === 11 && filled() === 10 && /^10\/11/.test(label()), 'the player with the last pick has eleven slots, ten filled (' + filled() + ' of ' + slots() + ')');
+
+      // 3. Standings after the last pick: nobody has lost a game, so no dot is dark.
+      S.players.find(p => p.id === order[63]).teamIds.push(byseed[63].id);
+      S.ds.cp = 64; S.ds.complete = true;
+      S.phase = 'leaderboard';
+      render();
+      const rows = () => [...document.querySelectorAll('#app table.stand tr')].map(tr => ({ name: tr.querySelector('.who b').textContent, all: tr.querySelectorAll('.alive-dots i').length, lit: tr.querySelectorAll('.alive-dots i.a').length }));
+      let r = rows();
+      check(r.length === 6 && r.map(x => x.all).sort().join(',') === '10,10,11,11,11,11', 'Standings draws one dot per team: 11,11,11,11,10,10');
+      check(r.every(x => x.lit === x.all), 'before a game is played every dot is lit');
+
+      // 4. One team of Player 6 loses: that row, and only that row, gets a dark dot.
+      const lost = S.players[5].teamIds[0], other = S.players[0].teamIds[0];
+      S.games = [{ id: 'g1', round: 1, t1: lost, t2: other, wid: other }];
+      render();
+      r = rows();
+      const p6 = r.find(x => x.name === 'Player 6');
+      check(p6 && p6.all === 10 && p6.lit === 9, 'an eliminated team is one dark dot on its owner\'s row (' + (p6 && p6.lit) + ' of ' + (p6 && p6.all) + ' lit)');
+      check(r.filter(x => x.name !== 'Player 6').every(x => x.lit === x.all), 'and on nobody else\'s');
+      check(!document.getElementById('app').innerText.includes('Something went wrong'), 'no render error on the way');
+    } catch (e) {
+      out.push('FAIL exception: ' + (e && e.stack || e));
+    }
+    finish();
+  })();
+</script>
