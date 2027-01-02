@@ -76,7 +76,10 @@ async function autoResolvePlayIns() {
   try { data = await ncaa.fetchBracket(S.year); } finally { _autoResolveFetching = false; }
   // Only arm the hourly throttle once the bracket actually answered; a dead network on First Four
   // night must not lock auto-resolve out for an hour.
-  if (!data) return false; // the request failed: the manual check says so instead of "not final yet"
+  // The relay answers 200 { championships: [], upstreamStatus } when NCAA.com refused the bracket request. A pool with
+  // an open First Four slot HAS a bracket, so that is a failed fetch too: it used to count as "the bracket answered,
+  // no game is final", armed the throttle and made the manual check say "not final yet".
+  if (!data || data.upstreamStatus) return false; // the request failed: the manual check says so instead of "not final yet"
   if ((roomId || '') !== room) return; // another pool was opened while the request was out: its own check settles its slots
   _lastAutoResolve = now;
   _autoResolveRoom = room;
