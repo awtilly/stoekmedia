@@ -156,6 +156,17 @@ function _bracketFillsOnto(base, mineB, theirs, keepMine){
   }
   return out;
 }
+// `base` without the winners that the room (`theirs`) also holds and this phone's copy (`mineB`) lacks. `base` itself when the shapes differ.
+function _bracketWithoutUnshown(base, mineB, theirs){
+  if(!base || !mineB || !theirs) return base;
+  const out = {};
+  for(const k of Object.keys(base)){
+    const b = base[k], m = mineB[k], t = theirs[k];
+    if(!Array.isArray(b) || !Array.isArray(m) || !Array.isArray(t) || b.length !== m.length || t.length !== m.length) return base;
+    out[k] = b.map((v, i) => (v && !m[i] && t[i] === v) ? null : v);
+  }
+  return out;
+}
 // The games list is derived from the bracket (syncGames reads S): rebuilt here for a merged bracket.
 function _gamesOfBracket(st){
   const shown = S;
@@ -463,6 +474,8 @@ function _writeSharedState(){
   // (prev: the bracket save whose place this one takes, confirmed or not. A confirmed one is still listed only while
   // its own update has not been seen; if this save fails, that hold must come back, or an older update arriving next
   // empties the confirmed winners on this screen and the retry writes them empty.)
+  // Read now: entering the room again resets the marker while this save can still be on its way.
+  const handAtStart = !!(_bracketByHand && _bracketByHand <= writeNo);
   if(mine) for(const k of mine){ if(k !== 'ds' && k !== 'players') { const was = _inFlight[k]; _inFlight[k] = { v: JSON.stringify(shared[k]), no: writeNo, sent: false, held: false, acked: false, prev: k === 'bracket' && was && was.no !== writeNo ? was : null }; } }
   _saveSends[writeNo] = (shared.players || []).map(p => p && p.id);
   const adding = []; // the players this save is adding
@@ -512,7 +525,14 @@ function _writeSharedState(){
       // stay in the room. (The whole bracket used to go out: a save that was slow to land emptied their slots
       // again, and a phone that had already reported those finals did not fill them a second time.)
       if(mine.includes('bracket') && !(_keyWriteNo.bracket > writeNo) && base){
-        const both = _bracketFillsOnto(base.bracket, shared.bracket, remote.bracket, true);
+        // base can be ahead of this screen (it is the last update applied, other phones' winners included, and the
+        // screen can have kept its own bracket for a newer fill at that update): a winner base and the room both hold and
+        // this copy lacks was never shown here, so it was not cleared here. A hand tap in this save is sent as it is,
+        // and so is a save that carries anything besides the bracket and its games list (a Final Four pairing change
+        // takes semifinal winners back by rule: that clear has to reach the room).
+        const asItIs = handAtStart || (_bracketByHand && _bracketByHand <= writeNo) || mine.some(k => k !== 'bracket' && k !== 'games');
+        const baseB = asItIs ? base.bracket : _bracketWithoutUnshown(base.bracket, shared.bracket, remote.bracket);
+        const both = _bracketFillsOnto(baseB, shared.bracket, remote.bracket, true);
         if(both){ ours.bracket = both; ours.games = _gamesOfBracket(ours); }
       }
       // The games list always goes out as the bracket being written makes it: a save that carried an older list
