@@ -438,8 +438,11 @@ async function checkPlayIns(){
 
 /* ── Live Scores Page ── */
 function renderLive(c){
-  const hasLive = liveScores.some(g => g.state === 'in');
   const currentDate = S.liveScoresDate || scoreboardDay();
+  // The list on hand was filled from another day (back on today after a look at an earlier day, or the scoreboard
+  // day turned over) and the day now shown has not answered: those games are not drawn under this day's date.
+  if(liveScores.length > 0 && _liveScoresDay !== null && _liveScoresDay !== currentDate) liveScores = [];
+  const hasLive = liveScores.some(g => g.state === 'in');
   const displayDate = new Date(+currentDate.slice(0,4), +currentDate.slice(4,6) - 1, +currentDate.slice(6,8)).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
 
   let filtered = liveScores.slice(); // copy: the sort below must not reorder the shared liveScores array
