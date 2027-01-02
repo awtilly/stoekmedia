@@ -364,6 +364,7 @@ was not touched.
  });
 ```
 
+(Section 15.2 has the result as a ready file, with tests.)
 Then `firebase deploy --only functions:ncaa --project march-madness-snake-draft`, and `curl -sI` the scoreboard
 route twice within 30 s: the second answer should carry `X-Cache: hit` and return in well under a second.
 
@@ -395,8 +396,8 @@ The server copy needs the identical two lines. In `functions/ncaa-parse.js`:
 -    const tournament = !!(g.bracketId || g.bracketRound || g.championshipId);
 -    const roundTitle = g.championshipGame && g.championshipGame.round && g.championshipGame.round.title || '';
 +    const tournament = parseInt(g.bracketId, 10) > 0;
-+    // ncaa.com writes "First Four&#174;"; the Live tab escapes the note, so strip the entity rather than print it.
-+    const roundTitle = String(g.championshipGame && g.championshipGame.round && g.championshipGame.round.title || '').replace(/&#174;|&reg;|®/g, '').trim();
++    // ncaa.com writes "First Four&#174;" and, from 2027, "Opening Round&#8482;"; the Live tab escapes the note, so strip the mark rather than print it.
++    const roundTitle = String(g.championshipGame && g.championshipGame.round && g.championshipGame.round.title || '').replace(/&#174;|&reg;|\u00ae|&#8482;|&trade;|\u2122/g, '').trim();
 ```
 
 and in the header comment replace "Only NCAA tournament games carry bracketId/championshipId" with the wording now in
@@ -408,7 +409,8 @@ marked todo until this lands), run `node --test "test/*.test.js"`, and deploy:
 firebase deploy --only functions:pollScoreboard --project march-madness-snake-draft
 ```
 
-Nothing is urgent before March; `pollScoreboard` does not write outside the 3/10-4/10 window. The replay script that
+**Needed before 2027-03-10** (section 15 has the ready file and the reason for the date): `pollScoreboard` does not
+write outside the 3/10-4/10 window, and from 3/10 on every phone takes its games from it. The replay script that
 found this is `caddyshack/tools/night-shift/progress/madness-scripts/ncaa-tournament-replay.js` (`--harness` points it
 at any checkout); with the fix it reports 67 writes, 0 pending, champion Michigan, in order and out of order.
 
@@ -466,7 +468,8 @@ request for today uses up the whole invocation and yesterday is not polled that 
 firebase deploy --only functions:pollScoreboard --project march-madness-snake-draft
 ```
 
-Nothing is urgent before March; `pollScoreboard` does not write outside the 3/10-4/10 window.
+Deploy it with section 10, before 2027-03-10 (section 15 has both as ready files); `pollScoreboard` does not write
+outside the 3/10-4/10 window.
 
 ## 12. functions/index.js: "Game Final" goes to seats that are still in the room, each token once (found Shift 61, 2026-11-10)
 
@@ -523,7 +526,7 @@ the one document it was counted from. Costs one delete per orphan document, once
 firebase deploy --only functions:notifyGameFinal --project march-madness-snake-draft
 ```
 
-Nothing is urgent before March; the function only runs when a final is written. Worth doing before the first draft
+Section 15.1 has this as a ready file. Nothing is urgent before March; the function only runs when a final is written. Worth doing before the first draft
 night if any room code is reused from 2026.
 
 ## 13. sw.js: the score relay's answers are cached forever (found Shift 66, 2026-11-12; LIVE on the website today)
@@ -596,3 +599,123 @@ served with it talks to the score relay directly (no service-worker answer for t
 seconds; the page reports no errors). Offline shell (7c): open the app, open `privacy.html`, stop the web server,
 open the app address again: the app's lobby is shown, not the privacy page. Not checked here: the push paths (7a,
 7b, 7d) need a real push to a real device, and none of this was run in Safari.
+
+## 15. One folder for sections 9 to 12: `docs/functions.proposed/` (Shift 143, 2026-12-12; needed before 2027-03-10)
+
+The folder holds four files. The two with a date are here; `index.js` is in 15.1, `ncaa.js` in 15.2, and 15.3 is
+worth reading before deploying `scoreboard.js` without `ncaa.js`.
+
+`docs/functions.proposed/ncaa-parse.js` and `docs/functions.proposed/scoreboard.js` are the two files on main (54146bff) with
+section 10 and section 11 applied and nothing else changed. They are built by a script, and
+`test/functions-proposed.test.js` fails if they differ from `functions/` in any other line, so a later change to
+`functions/` cannot be undone by copying an old proposal back. To use them, from `madness/`:
+
+```sh
+cp docs/functions.proposed/ncaa-parse.js docs/functions.proposed/scoreboard.js functions/
+# test/conf-tournament-flag.test.js: remove the { todo: ... } option of the last test
+node --test "test/*.test.js"        # 0 fail, 0 todo
+firebase deploy --only functions:pollScoreboard --project march-madness-snake-draft
+```
+
+**Why the date.** With no `scoreboard/_config` document, `pollScoreboard` switches itself on on March 10, and from
+then on the phones take the day's games from `scoreboard/{date}` instead of asking the relay. The app's own parser
+has had the section 10 fix since November; the function's copy has not. So on Selection Sunday evening (2027-03-14),
+once a pool has imported the new bracket, the conference finals of that day would again be reported as tournament
+games: "Game Final" / "UPSET!" pushes, stored results, and conference results kept waiting for a bracket game between
+the same two teams (section 10 has the numbers from the 2026 feed). If a deploy before March 10 is not possible:
+create `scoreboard/_config` with `enabled` = false (boolean) before March 10 and delete it on 2027-03-16, after the
+conference tournaments; until then the phones read the scores through the relay, as they do today.
+
+**What was run** (`test/functions-proposed.test.js`; with today's `functions/` files put in the copies' place 17 of
+its 27 tests fail, 7 of them for these two files):
+
+- the parser copy gives the same output as the parser in the app on both recorded payloads (the Selection Sunday
+  weekend sample: four conference games not flagged, the First Four game flagged, its note without the `&#174;`);
+- the poller copy, run as the scheduler runs it with stand-ins for Firestore and the network: a 404 or 403 leaves a
+  day's cached games as they are and logs one line; a 404 for a day with no document (or an empty one) is still
+  written as an empty day; a good answer is written over whatever was cached; a 500 or a request that throws writes
+  nothing and the next day is still asked for; every request carries the 10 second limit;
+  `_config {enabled:false}` asks for nothing and writes nothing;
+- both halves together: the document the poller copy writes from the recorded payload, handed to the app the way
+  the listener hands it over, is taken, shows the same games as the app's own parser makes of that payload, and
+  stops the phone from asking the relay. (No phone has read a real document of the function yet.)
+
+Not checked here: a real deploy, the real Admin SDK and scheduler. What the phones do while a kept document goes
+stale during a long outage of the score source is in 15.3.
+
+### 15.1 `docs/functions.proposed/index.js`: section 12 (no hard date; before the first draft night)
+
+The third file in the folder is `functions/index.js` with section 12 applied and nothing else: a "Game Final" push
+goes to the players who are in the room, each phone once, and the token document of a seat that is gone is deleted.
+Sections 3 and 6 are not in it. Section 3 changes what iOS shows and needs section 4 (`sw.js`) and the APNs key with
+it. Section 6 would switch the "Leaderboard Shake-up" push on: the app already writes what it needs, the
+push has never been sent so far, and on a first-round day it could mean a second push after most
+games. That one is a decision, not a repair. To use the file, from `madness/`:
+
+```sh
+cp docs/functions.proposed/index.js functions/
+node --test "test/*.test.js"
+firebase deploy --only functions:notifyGameFinal --project march-madness-snake-draft
+```
+
+Run with stand-ins for the Admin SDK and for sending (4 tests; 3 of them fail on today's `functions/index.js`): a
+final goes to the seated players' tokens and a leftover document is left out and deleted; a token that sits in two
+documents is sent to once; with only leftover documents nothing is sent; a token the push service no longer knows is
+still removed from the document it came from. Not checked: a real deploy and a real push.
+
+One limit, not in section 12 as first written: the function decides "gone" from the room document as it is at that
+moment. A seat that drops out of the room for a moment and comes back under the same id (the lost-change cases the
+sync work is about) loses its token document if a final is reported in exactly that moment, and that phone writes
+it again only when the app is next started, not on the next update. Until then it gets no pushes.
+
+### 15.2 `docs/functions.proposed/ncaa.js`: section 9 (no hard date; it protects the fallback)
+
+The fourth file is `functions/ncaa.js` with the diff of section 9 applied (the same text `git apply` of that diff
+gives). The relay then keeps each answer for 30 seconds per instance and serves the last good one, up to 10 minutes
+old, while the score source is in trouble. Today every request to the relay is its own request to the score source,
+which allows about 3 a second from one address; until March 10, and after that whenever the shared score document
+is missing or stale, that is every open Scores tab every 30 seconds. To use the file, from `madness/`:
+
+```sh
+cp docs/functions.proposed/ncaa.js functions/
+node --test "test/*.test.js"
+firebase deploy --only functions:ncaa --project march-madness-snake-draft
+```
+
+Run with stand-ins for the request, the answer, the score source and the clock (9 tests; 7 of them fail on today's
+`functions/ncaa.js`): a second request inside 30 seconds makes no call upstream and the next one after 30 seconds
+does; after a good answer, 40 requests during a 429, a 500, a 404 or a failed request all get the last good answer
+and make one call upstream, and the next call comes 30 seconds later; an answer older than 10 minutes is not served
+and the relay answers as it does today (502, or the empty day); with nothing kept a 404 is the empty day or the
+empty bracket as before, and is not kept; 64 routes are kept and the one asked for longest ago is dropped; other
+methods and routes are refused without a call upstream. One thing the tests pin down that section 9 does not say:
+the 10 minute limit can be passed by up to 30 seconds (an answer served just before the limit is repeated from
+memory until the upstream is asked again). Not checked: a real deploy, and more than one instance (each keeps its
+own answers, so up to 5 calls upstream per route per 30 seconds).
+
+### 15.3 What sections 9 and 11 do together during an outage (read before deploying 11 without 9)
+
+Section 11 changes what the phones do during one kind of outage. Today, when the score source answers 404 (its own
+request to NCAA.com failed), the function writes an empty day every minute. Phones that already show games keep
+them and stay on the shared document; a phone that opens the Scores tab during the outage sees "No games found".
+With section 11 the function writes nothing during that outage, so every phone shows the last known scores. But
+after three minutes without a new document each open Scores tab starts asking the relay every 30 seconds, as it
+already does today when the source fails in any other way (a 500, a 429, no answer). There is no back-off.
+
+Without section 9 each of those requests is passed on to the score source. With it the relay answers them from
+memory for the first ten minutes of an outage and asks the source once per 30 seconds per instance; after ten
+minutes every request is passed on again (a failed answer is not remembered). The source allows about 3 requests a
+second from one address, which is about 90 open Scores tabs. The function's own once-a-minute request may leave
+from the same address as the relay's (not checked); if it does, a crowd in fallback could keep the function locked
+out after the source is back, and the phones would stay in fallback.
+
+With a few pools this is far from the limit, and section 11 is still the better behaviour. Two things follow:
+deploy section 9 together with 10 and 11 when you can; and if the app ever has hundreds of people on the Scores
+tab on a game night, the relay should also remember a failed answer for 30 seconds (not in the proposed file).
+
+Run on 2026-12-12, outside the repository: the phone side with the app's own code (a current document: no relay
+request in 5 ticks; no new document for three minutes: 10 requests in 10 ticks, the games stay on screen with the
+"unavailable" notice), and a simulated 30 minute outage with 100 phones in fallback after one good answer: the
+relay of section 9 passes 3,923 requests on to the score source, a variant that also remembers a failed answer for
+30 seconds passes on 60. The phones get the same answers from both; with the variant fresh scores come up to 30
+seconds later once the source is back.
