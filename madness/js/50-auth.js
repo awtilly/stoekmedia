@@ -215,18 +215,34 @@ function _seatNow(id, was){
   return now && now.pinHash === was.pinHash && now.passphraseHash === was.passphraseHash ? now : null;
 }
 
+/* Wrong player PINs in a row make the next try wait, much as a wrong admin PIN does: one slip is free, then 1 s,
+   2, 4, at most 8. The wait is looked at when a name is tapped, so nothing sits waiting with a page on screen.
+   A correct PIN clears it. */
+const PLAYER_PIN_WAIT_MAX_MS = 8000;
+let _playerPinFails = 0;
+let _playerPinWaitUntil = 0;
+
 async function claimPlayer(id){
   const player = S.players.find(p => p.id === id);
   if(!player) return;
   // If player has a PIN hash, require PIN entry
   if(player.pinHash){
+    const waitMs = _playerPinWaitUntil - Date.now();
+    if(waitMs > 0 && waitMs <= PLAYER_PIN_WAIT_MAX_MS){ // a longer wait is a clock that was set back, not a wait
+      const s = Math.ceil(waitMs / 1000);
+      showToast('Wrong PIN. Try again in ' + s + (s === 1 ? ' second.' : ' seconds.'));
+      return;
+    }
     const pin = await appPrompt('Enter your 4-digit PIN:', { title: 'Verify Identity' });
     if(!pin) return;
     const ok = await verifyPin(pin.trim(), player.pinHash);
     if(!ok){
+      _playerPinFails++;
+      _playerPinWaitUntil = _playerPinFails < 2 ? 0 : Date.now() + Math.min(1000 * Math.pow(2, _playerPinFails - 2), PLAYER_PIN_WAIT_MAX_MS);
       await appAlert('Incorrect PIN.');
       return;
     }
+    _playerPinFails = 0; _playerPinWaitUntil = 0;
     // Migrate unsalted to salted
     if(!player.pinHash.includes(':')){
       const upgraded = await migratePin(pin.trim());
