@@ -1908,6 +1908,8 @@ tr.out .wins { opacity: .6; }
 .alive-dots { display: inline-flex; gap: 2px; }
 .alive-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--rule); }
 .alive-dots i.a { background: var(--green); }
+/* a narrow screen (an older small phone, or a phone set to larger text): the dots fold into rows of eight and the round columns close up, so an ordinary name keeps its one line */
+@media (max-width: 360px) { .stand .alive-dots { flex-wrap: wrap; justify-content: flex-end; max-width: 62px; } table.byround .num { width: 26px; } }
 .byround td { font-size: 14px; }
 .byround .num { width: 34px; color: var(--g600); }
 .byround .num.z { color: var(--g300); }
