@@ -326,7 +326,11 @@ Madness Draft is an independent app. It is not affiliated with or endorsed by an
 
 The "ON YOUR PHONE" block is only true for a build that passes the section 12 gate. If a build is ever submitted without
 #54 (push) or #58 (share sheet, haptics), delete the matching line rather than ship a claim the reviewer cannot find.
-The lead-change line relies on the "Leaderboard Shake-up!" push the function already sends.
+The lead-change line ("and when the lead changes hands", also in the Review Notes below) cannot be promised yet: the
+"Leaderboard Shake-up!" push is in `functions/index.js`, but as deployed the function reads the room in a race with
+the save that carries the result, so it is not dependable (section 6 of `docs/proposed-joe-only-changes.md`, not
+applied as of 2026-12-29), and no lead-change push has been seen on a device. Until section 6 is deployed and one
+has been seen, cut those words from the description and the Review Notes.
 
 **Review Notes** (the text box under App Review Information; fill the placeholders from the section 8 room)
 
@@ -336,7 +340,7 @@ Madness Draft is a bracket pool for friends. It moves no money: no entry fees, n
 There are no user accounts. To see a room with a finished draft and a partly played tournament:
 1. Open the app. Under "Join a Room" enter the room code <REVIEW27> and tap Join.
 2. The draft in this room is finished, so the screen says "This draft is finished". Under "Already in this pool?" tap <Reviewer> and enter the PIN <1234>. You are now that player. (No invite code is needed for a player who is already in the room.)
-3. The tabs: Draft (the completed snake draft), Bracket (results through the third round, each team labelled with its owner), Leaderboard (points by round), Live Scores (the day's college basketball games; outside the season this shows "No games found").
+3. The tabs at the bottom of the screen: My Teams (your drafted teams; this tab is called Draft until a draft is finished), Bracket (results through the third round, each team labelled with its owner), Standings (points by round), Scores (the day's college basketball games; outside the season this shows "No games found").
 4. Commissioner tools (change scoring, edit the bracket, re-import teams) are behind the admin PIN <5678>: tap the gear in the header (or Settings in the top tab row) and then any edit.
 
 Native features in this build:
