@@ -58,6 +58,9 @@
 
       // 3. Enter in the name box (the box has the focus, which a redraw gives back along with its text).
       $('tn').focus(); $('tn').value = 'Baylor';
+      await addTeam(); // the form still says #5 West, which Gonzaga holds: refused, nothing is lost
+      check(S.teams.length === 2 && $('tn').value === 'Baylor', 'a second team for West #5 is refused and its name stays in the box');
+      $('ts').value = '6';
       await addTeam();
       await wait(20);
       check(S.teams.length === 3 && S.teams[2].name === 'Baylor', 'Enter adds Baylor');

@@ -350,6 +350,8 @@ async function addTeam(){
   if(!await requireAdmin()) return;
   const n = document.getElementById("tn").value.trim();
   if(!n) return;
+  const held = teamInSlot(document.getElementById("ts").value, document.getElementById("tr").value); // one team per seed and region
+  if(held){ showToast(held.region + ' already has a ' + held.seed + ' seed (' + teamDisplayName(held) + '). Choose another seed or region.', 5000); return; }
   S.teams.push({id: generateId(), name: n, seed: Number(document.getElementById("ts").value), region: document.getElementById("tr").value});
   document.getElementById("tn").value = ''; // added: the name is used up (it stayed in the box after Enter, and a second Enter added the team again)
   saveState();
@@ -371,6 +373,7 @@ async function parseBulkImport(){
       const name = m[1].trim();
       // Skip duplicates (same name+seed+region)
       if(S.teams.some(t => t.name === name && t.seed === seed && t.region === reg)){ skipped++; continue; }
+      if(teamInSlot(seed, reg)){ skipped++; continue; } // the seed is taken in that region (also by an earlier line of this list)
       S.teams.push({id: generateId(), name, seed, region: reg});
     }
   }
