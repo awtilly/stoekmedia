@@ -407,7 +407,7 @@ function renderJoinScreen(){
         <h3>Join as New Player</h3>
         <p>Pick a name and a 4-digit PIN. You'll use the PIN to get back in on another device.</p>
         <div style="display:flex;flex-direction:column;gap:10px">
-          <input id="join-name" type="text" placeholder="Your name" style="width:100%" autocomplete="off">
+          <input id="join-name" type="text" placeholder="Your name" maxlength="24" style="width:100%" autocomplete="off">
           <input id="join-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4-digit PIN" style="width:100%" autocomplete="off">
           ${needKey ? `<input id="join-key" type="text" placeholder="Invite code" maxlength="12" style="width:100%;text-transform:uppercase" autocomplete="off" autocapitalize="characters">` : ''}
           <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="selfRegister()">Join</button>
