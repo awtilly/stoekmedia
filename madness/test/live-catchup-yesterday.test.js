@@ -46,6 +46,7 @@ function setup(opts) {
   app.getMyPlayerId = () => 'p1';
   app.syncGames = () => {};
   app.autoResolvePlayIns = () => {};
+  app.catchUpOpenSlots = async () => {}; // the walk for open slots has its own file (catchup-open-slots.test.js)
   app.requestWakeLock = () => {};
   app.releaseWakeLock = () => {};
   t.realFetch = app.ncaa.fetchScoreboard;
